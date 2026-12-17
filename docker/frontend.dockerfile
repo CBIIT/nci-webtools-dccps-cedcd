@@ -3,9 +3,9 @@
 # -----------------------------------------------------------------------------
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023 AS builder
 
-RUN dnf -y upgrade --refresh \
+RUN dnf -y update \
     && dnf -y install \
-    "nodejs24 >= 1:24.22.1" \
+    nodejs24 \
     && dnf clean all
 
 RUN npm install -g npm@latest \
@@ -30,10 +30,13 @@ RUN npm run build
 # -----------------------------------------------------------------------------
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023
 
-RUN dnf -y upgrade --refresh \
+RUN dnf -y update \
     && dnf -y install \
     httpd \
-    && dnf clean all
+    && dnf clean all 
+
+# Remove Python 3.9 and its dependents (including dnf/yum) after all package installs.
+RUN dnf -y --setopt=protected_packages= --setopt=clean_requirements_on_remove=False remove python3
 
 COPY --from=builder /app/client/build/ /var/www/html/
 
