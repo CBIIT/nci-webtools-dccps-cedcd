@@ -22,7 +22,6 @@ import Reminder from "../Tooltip/Tooltip";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import "./CancerInfoForm.css";
-import { locale } from "moment";
 
 const { setCancerCount, mergeCancerCounts, mergeCancerInfoFormValues } = allactions.cancerInfoActions;
 

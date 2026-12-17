@@ -10,7 +10,7 @@ import Messenger from "../Snackbar/Snackbar";
 import Reminder from "../Tooltip/Tooltip";
 import CenterModal from "../controls/modal/modal";
 import ReviewModal from "../controls/modal/modal";
-import FileModal from "../controls/modal/FileModal.js";
+import FileModal from "../controls/modal/FileModal";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import { fetchCohort } from "../../reducers/cohort";
 import QuestionnaireFooter from "../QuestionnaireFooter/QuestionnaireFooter";
