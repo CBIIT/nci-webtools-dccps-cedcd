@@ -7,6 +7,7 @@ export default function Reminder(props) {
   return (
     <OverlayTrigger
       trigger={props.trigger}
+      offset={[0, 0]}
       overlay={
         <Tooltip
           className={classNames(

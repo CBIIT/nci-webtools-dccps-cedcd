@@ -108,7 +108,7 @@ class CohortList extends Component {
         <div className={cls} tabIndex="0" onBlur={this.handleBlur}>
           <button
             className="btn btn-default dropdown-toggle"
-            data-toggle="dropdown"
+            data-bs-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded={expanded}
             type="button"

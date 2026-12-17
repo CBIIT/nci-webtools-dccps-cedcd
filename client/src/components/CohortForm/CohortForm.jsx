@@ -889,7 +889,7 @@ const CohortForm = ({ ...props }) => {
             onClick={() => setActivePanel(activePanel === "panelA" ? "" : "panelA")}
             panelTitle="Cohort Information">
             {/* A.1a Cohort Name */}
-            <Form.Group as={Row} controlId="cohort-name">
+            <Form.Group className="form-group" as={Row} controlId="cohort-name">
               <Form.Label column sm="5">
                 A.1a Cohort Name
               </Form.Label>
@@ -899,7 +899,7 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.1b Cohort Abbreviation */}
-            <Form.Group as={Row} controlId="cohort-acronym">
+            <Form.Group className="form-group" as={Row} controlId="cohort-acronym">
               <Form.Label column sm="5">
                 A.1b Cohort Abbreviation
               </Form.Label>
@@ -909,7 +909,7 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.2 Cohort Description */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.2 Cohort Description
               </Form.Label>
@@ -935,7 +935,7 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.3 Cohort Website */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.3 Does the cohort have a website? Please specify if applicable
               </Form.Label>
@@ -967,7 +967,7 @@ const CohortForm = ({ ...props }) => {
               </Col>
             </Form.Group>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.4a Person who completed the form<span className="error-text">*</span>
               </Form.Label>
@@ -989,7 +989,7 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.4b Contact Person */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.4b Contact Person for Clarification of this form<span className="error-text">*</span>
               </Form.Label>
@@ -998,7 +998,7 @@ const CohortForm = ({ ...props }) => {
               </Form.Label>
               <Col sm="6" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Is this the same person who completed this form?</legend>
+                  <legend className="visually-hidden">Is this the same person who completed this form?</legend>
                   {errors.clarification_contact && saved ? (
                     <Reminder message={errors.clarification_contact}>
                       <Form.Check
@@ -1010,7 +1010,7 @@ const CohortForm = ({ ...props }) => {
                         <Form.Check.Input
                           bsPrefix
                           type="radio"
-                          className="mr-2"
+                          className="me-2"
                           checked={cohort.clarification_contact === 0}
                           onClick={(e) => {
                             //setPerson(e, '', '', '', '', 0, 'contacter')
@@ -1045,7 +1045,7 @@ const CohortForm = ({ ...props }) => {
                       <Form.Check.Input
                         bsPrefix
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={cohort.clarification_contact === 0}
                         onClick={(e) => {
                           //setPerson(e, '', '', '', '', 0, 'contacter')
@@ -1082,7 +1082,7 @@ const CohortForm = ({ ...props }) => {
                         <Form.Check.Input
                           bsPrefix
                           type="radio"
-                          className="mr-2"
+                          className="me-2"
                           checked={cohort.clarification_contact === 1}
                           onClick={(e) => {
                             //!isReadOnly && setPerson(e, '', '', '', '', 1, 'contacter')
@@ -1109,7 +1109,7 @@ const CohortForm = ({ ...props }) => {
                       <Form.Check.Input
                         bsPrefix
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={cohort.clarification_contact === 1}
                         onClick={(e) => {
                           //!isReadOnly && setPerson(e, '', '', '', '', 1, 'contacter')
@@ -1153,14 +1153,14 @@ const CohortForm = ({ ...props }) => {
             onClick={() => setActivePanel(activePanel === "panelB" ? "" : "panelB")}
             panelTitle="Principal Investigators">
             {/* A.5 Cohort Principal Investigator(s) */}
-            <Form.Group as={Row} className="mb-2">
+            <Form.Group as={Row} className="form-group mb-2">
               <Form.Label column sm="6">
                 A.5 Cohort Principal Investigator(s)
               </Form.Label>
               <Col sm="6">
                 <Button
                   variant="primary"
-                  className="float-right"
+                  className="float-end"
                   disabled={isReadOnly}
                   onClick={(e) => {
                     e.preventDefault();
@@ -1174,7 +1174,7 @@ const CohortForm = ({ ...props }) => {
                 </Button>
               </Col>
             </Form.Group>
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               {/* </Col> */}
               {cohort.investigators.map((item, idx) => (
                 <Col className="mb-1" sm="12" key={"investigator_key_" + idx}>
@@ -1194,7 +1194,7 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.6 Investigator Contact */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.6 If an investigator is interested in collaborating with your cohort on a new project, whom should
                 they contact?
@@ -1216,11 +1216,11 @@ const CohortForm = ({ ...props }) => {
               </Col>
               <Col sm="6">
                 <div key="checkbox">
-                  <Form.Check type="checkbox" className="pl-0" id="default-completerName-check" name="sameAsCompleted">
+                  <Form.Check type="checkbox" className="ps-0" id="default-completerName-check" name="sameAsCompleted">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.sameAsSomeone === 0}
                       onClick={(e) => {
                         //!isReadOnly && setPerson(e, '', '', '', '', 0, 'collaborator')
@@ -1246,11 +1246,11 @@ const CohortForm = ({ ...props }) => {
                       Same as the person who completed the form(4a)
                     </Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-contacterName-check" name="sameAsContacted">
+                  <Form.Check type="checkbox" className="ps-0" id="default-contacterName-check" name="sameAsContacted">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.sameAsSomeone === 1}
                       onClick={(e) => {
                         if (!isReadOnly) {
@@ -1286,7 +1286,7 @@ const CohortForm = ({ ...props }) => {
             onClick={() => setActivePanel(activePanel === "panelC" ? "" : "panelC")}
             panelTitle="Eligibility & Enrollment">
             {/* A.7 Eligibility Criteria */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.7 Eligibility Criteria
                 {/* {errors.eligible_gender_id && saved && 
@@ -1300,38 +1300,38 @@ const CohortForm = ({ ...props }) => {
               <Col sm="12" className="p-0 mb-3">
                 <Form.Label column sm="12" style={{ fontWeight: "normal" }}>
                   Eligible sex<span className="error-text">*</span>
-                  {errors.eligible_gender_id && saved && <span className="text-danger ml-3">{errorMsg}</span>}
+                  {errors.eligible_gender_id && saved && <span className="text-danger ms-3">{errorMsg}</span>}
                 </Form.Label>
                 <Col sm="12">
                   <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                    <legend className="sr-only">Eligible sex</legend>
-                    <Form.Check type="radio" className="pl-0" id="default-gender-all" name="eligible_gender_id">
+                    <legend className="visually-hidden">Eligible sex</legend>
+                    <Form.Check type="radio" className="ps-0" id="default-gender-all" name="eligible_gender_id">
                       <Form.Check.Input
                         bsPrefix
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         value="4"
                         checked={cohort.eligible_gender_id === 4}
                         onChange={() => !isReadOnly && removeEligbleGenderError(4)}
                       />
                       <Form.Check.Label htmlFor="default-gender-all" style={{ fontWeight: "normal" }}>All</Form.Check.Label>
                     </Form.Check>
-                    <Form.Check type="radio" className="pl-0" id="default-gender-males" name="eligible_gender_id">
+                    <Form.Check type="radio" className="ps-0" id="default-gender-males" name="eligible_gender_id">
                       <Form.Check.Input
                         bsPrefix
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         value="2"
                         checked={cohort.eligible_gender_id === 2}
                         onChange={() => !isReadOnly && removeEligbleGenderError(2)}
                       />
                       <Form.Check.Label htmlFor="default-gender-males" style={{ fontWeight: "normal" }}>Males only</Form.Check.Label>
                     </Form.Check>
-                    <Form.Check type="radio" className="pl-0" id="default-gender-females" name="eligible_gender_id">
+                    <Form.Check type="radio" className="ps-0" id="default-gender-females" name="eligible_gender_id">
                       <Form.Check.Input
                         bsPrefix
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         value="1"
                         checked={cohort.eligible_gender_id === 1}
                         onChange={() => !isReadOnly && removeEligbleGenderError(1)}
@@ -1347,11 +1347,11 @@ const CohortForm = ({ ...props }) => {
                 </Form.Label>
                 <Col sm="12" className="mb-3">
                   <div key="checkbox">
-                    <Form.Check type="checkbox" className="pl-0" id="default-cancerSurvivors" name="cancerSurvivors">
+                    <Form.Check type="checkbox" className="ps-0" id="default-cancerSurvivors" name="cancerSurvivors">
                       <Form.Check.Input
                         bsPrefix
                         type="checkbox"
-                        className="mr-2"
+                        className="me-2"
                         checked={cohort.eligible_disease === 1}
                         onClick={(e) => {
                           if (!isReadOnly) dispatch(allactions.cohortActions.eligible_disease(+e.target.checked));
@@ -1396,7 +1396,7 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.8 Enrollment Information */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.8 Enrollment Information
               </Form.Label>
@@ -1479,7 +1479,7 @@ const CohortForm = ({ ...props }) => {
                 </Form.Label>
                 <Col sm="2" className="mt-3">
                   <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                    <legend className="sr-only">Is enrollment ongoing?</legend>
+                    <legend className="visually-hidden">Is enrollment ongoing?</legend>
                     <Reminder message="Required Field" disabled={!(errors.enrollment_ongoing && saved)}>
                       <Form.Check
                         type="radio"
@@ -1492,7 +1492,7 @@ const CohortForm = ({ ...props }) => {
                         <Form.Check.Input
                           bsPrefix
                           type="radio"
-                          className="mr-2"
+                          className="me-2"
                           // value='0'
                           checked={cohort.enrollment_ongoing === 0}
                           onClick={() => {
@@ -1524,7 +1524,7 @@ const CohortForm = ({ ...props }) => {
                         <Form.Check.Input
                           bsPrefix
                           type="radio"
-                          className="mr-2"
+                          className="me-2"
                           checked={cohort.enrollment_ongoing === 1}
                           onClick={() => {
                             if (!isReadOnly) {
@@ -1715,9 +1715,7 @@ const CohortForm = ({ ...props }) => {
                         }}
                       />
                     </Reminder>
-                    <InputGroup.Append>
-                      <InputGroup.Text style={{ fontSize: "16px" }}>to</InputGroup.Text>
-                    </InputGroup.Append>
+                    <InputGroup.Text style={{ fontSize: "16px" }}>to</InputGroup.Text>
                     <Reminder message={errors.enrollment_age_max} disabled={!(errors.enrollment_age_max && saved)}>
                       <Form.Control
                         type="text"
@@ -1837,9 +1835,7 @@ const CohortForm = ({ ...props }) => {
                         }}
                       />
                     </Reminder>
-                    <InputGroup.Append>
-                      <InputGroup.Text style={{ fontSize: "16px" }}>to</InputGroup.Text>
-                    </InputGroup.Append>
+                    <InputGroup.Text style={{ fontSize: "16px" }}>to</InputGroup.Text>
                     <Reminder message={errors.current_age_max} disabled={!(errors.current_age_max && saved)}>
                       <Form.Control
                         type="text"
@@ -1935,7 +1931,7 @@ const CohortForm = ({ ...props }) => {
             onClick={() => setActivePanel(activePanel === "panelD" ? "" : "panelD")}
             panelTitle="Recruitment">
             {/* A.9 Specify the Frequency of Questionnaires */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.9 Specify the frequency of questionnaires, e.g, annually, every 2 years etc.
                 <span className="error-text">*</span>
@@ -1970,7 +1966,7 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.10 Most Recent Year Questionnaire Collected */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="6">
                 A.10 Most recent year when questionnaire data were collected<span className="error-text">*</span>
               </Form.Label>
@@ -2010,11 +2006,11 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.11 How was Info Collected */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.11 How was information from the questionnaire administered/collected?
                 <span className="error-text">*</span>
-                <span className="font-weight-normal"> (Select all that apply)</span>
+                <span className="fw-normal"> (Select all that apply)</span>
                 {errors.dataCollection && saved && (
                   <span className="error-text" style={{ marginLeft: "10px", fontWeight: "normal" }}>{errorMsg}</span>
                 )}
@@ -2023,13 +2019,13 @@ const CohortForm = ({ ...props }) => {
                 <div key="checkbox" className="mb-3">
                   <Form.Check
                     type="checkbox"
-                    className="pl-0"
+                    className="ps-0"
                     id="default-collected-in-person"
                     name="data_collected_in_person">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.data_collected_in_person == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2048,11 +2044,11 @@ const CohortForm = ({ ...props }) => {
                     />
                     <Form.Check.Label htmlFor="default-collected-in-person" style={{ fontWeight: "normal" }}>In person</Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-collected-phone" name="data_collected_phone">
+                  <Form.Check type="checkbox" className="ps-0" id="default-collected-phone" name="data_collected_phone">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.data_collected_phone == 1}
                       onClick={(e) =>
                         !isReadOnly &&
@@ -2071,11 +2067,11 @@ const CohortForm = ({ ...props }) => {
                     />
                     <Form.Check.Label htmlFor="default-collected-phone" style={{ fontWeight: "normal" }}>Phone interview</Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-collected-paper" name="data_collected_paper">
+                  <Form.Check type="checkbox" className="ps-0" id="default-collected-paper" name="data_collected_paper">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.data_collected_paper == 1}
                       onClick={(e) =>
                         !isReadOnly &&
@@ -2094,11 +2090,11 @@ const CohortForm = ({ ...props }) => {
                     />
                     <Form.Check.Label htmlFor="default-collected-paper" style={{ fontWeight: "normal" }}>Self-administered via paper</Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-collected-web" name="data_collected_web">
+                  <Form.Check type="checkbox" className="ps-0" id="default-collected-web" name="data_collected_web">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.data_collected_web == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2119,11 +2115,11 @@ const CohortForm = ({ ...props }) => {
                       Self-administered via web-based device
                     </Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-collected-other" name="data_collected_other">
+                  <Form.Check type="checkbox" className="ps-0" id="default-collected-other" name="data_collected_other">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.data_collected_other == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2195,23 +2191,23 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.12 Specific Requirements */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.12 Does your cohort have any specific requirements or restrictions concerning participanting in
                 collaborative projects involving pooling of data or specimens or use of specimens in genomic studies?
                 <span className="error-text">*</span>
-                <span className="font-weight-normal"> (Select all that apply)</span>
+                <span className="fw-normal"> (Select all that apply)</span>
                 {errors.requirements && saved && (
                   <span className="error-text" style={{ marginLeft: "10px", fontWeight: "normal" }}>{errorMsg}</span>
                 )}
               </Form.Label>
               <Col sm="12">
                 <div key="checkbox" className="mb-3">
-                  <Form.Check type="checkbox" className="pl-0" id="default-require-none" name="requireNone">
+                  <Form.Check type="checkbox" className="ps-0" id="default-require-none" name="requireNone">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.requireNone == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2233,11 +2229,11 @@ const CohortForm = ({ ...props }) => {
                     />
                     <Form.Check.Label htmlFor="default-require-none" style={{ fontWeight: "normal" }}>None</Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-require-collab" name="requireCollab">
+                  <Form.Check type="checkbox" className="ps-0" id="default-require-collab" name="requireCollab">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.requireCollab == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2261,11 +2257,11 @@ const CohortForm = ({ ...props }) => {
                       Require collaboration with cohort investigators
                     </Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-require-irb" name="requireIrb">
+                  <Form.Check type="checkbox" className="ps-0" id="default-require-irb" name="requireIrb">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.requireIrb == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2287,11 +2283,11 @@ const CohortForm = ({ ...props }) => {
                     />
                     <Form.Check.Label htmlFor="default-require-irb" style={{ fontWeight: "normal" }}>Require IRB approvals</Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-require-data" name="requireData">
+                  <Form.Check type="checkbox" className="ps-0" id="default-require-data" name="requireData">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.requireData == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2315,11 +2311,11 @@ const CohortForm = ({ ...props }) => {
                       Require data use agreements and/or material transfer agreement
                     </Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-restrict-geno-info" name="restrictGenoInfo">
+                  <Form.Check type="checkbox" className="ps-0" id="default-restrict-geno-info" name="restrictGenoInfo">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.restrictGenoInfo == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2343,11 +2339,11 @@ const CohortForm = ({ ...props }) => {
                       Restrictions in the consent related to genetic information
                     </Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-restrict-other-db" name="restrictOtherDb">
+                  <Form.Check type="checkbox" className="ps-0" id="default-restrict-other-db" name="restrictOtherDb">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.restrictOtherDb == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2373,13 +2369,13 @@ const CohortForm = ({ ...props }) => {
                   </Form.Check>
                   <Form.Check
                     type="checkbox"
-                    className="pl-0"
+                    className="ps-0"
                     id="default-restrict-commercial"
                     name="restrictCommercial">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.restrictCommercial == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2401,11 +2397,11 @@ const CohortForm = ({ ...props }) => {
                     />
                     <Form.Check.Label htmlFor="default-restrict-commercial" style={{ fontWeight: "normal" }}>Restrictions on commercial use</Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-restrict-other" name="restrictOther">
+                  <Form.Check type="checkbox" className="ps-0" id="default-restrict-other" name="restrictOther">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.restrictOther == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2470,21 +2466,21 @@ const CohortForm = ({ ...props }) => {
             </Form.Group>
 
             {/* A.13 Strategies Used */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.13 What strategies does your cohort use to engage participants?<span className="error-text">*</span>
-                <span className="font-weight-normal"> (Select all that apply)</span>
+                <span className="fw-normal"> (Select all that apply)</span>
                 {errors.strategy && saved && (
                   <span className="error-text" style={{ marginLeft: "10px", fontWeight: "normal" }}>{errorMsg}</span>
                 )}
               </Form.Label>
               <Col sm="12">
                 <div key="checkbox" className="mb-3">
-                  <Form.Check type="checkbox" className="pl-0" id="default-strategy-routine" name="strategy_routine">
+                  <Form.Check type="checkbox" className="ps-0" id="default-strategy-routine" name="strategy_routine">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_routine == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2506,11 +2502,11 @@ const CohortForm = ({ ...props }) => {
                     />
                     <Form.Check.Label style={{ fontWeight: "normal" }}>None</Form.Check.Label>
                   </Form.Check>
-                  <Form.Check type="checkbox" className="pl-0" id="default-strategy-mailing" name="strategy_mailing">
+                  <Form.Check type="checkbox" className="ps-0" id="default-strategy-mailing" name="strategy_mailing">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_mailing == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2537,13 +2533,13 @@ const CohortForm = ({ ...props }) => {
                   </Form.Check>
                   <Form.Check
                     type="checkbox"
-                    className="pl-0"
+                    className="ps-0"
                     id="default-strategy-aggregate-study"
                     name="strategy_aggregate_study">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_aggregate_study == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2569,13 +2565,13 @@ const CohortForm = ({ ...props }) => {
                   </Form.Check>
                   <Form.Check
                     type="checkbox"
-                    className="pl-0"
+                    className="ps-0"
                     id="default-strategy-individual-study"
                     name="strategy_individual_study">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_individual_study == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2602,13 +2598,13 @@ const CohortForm = ({ ...props }) => {
 
                   <Form.Check
                     type="checkbox"
-                    className="pl-0"
+                    className="ps-0"
                     id="default-strategy-committees"
                     name="strategy_committees">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_committees == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2635,13 +2631,13 @@ const CohortForm = ({ ...props }) => {
 
                   <Form.Check
                     type="checkbox"
-                    className="pl-0"
+                    className="ps-0"
                     id="default-strategy-invitation"
                     name="strategy_invitation">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_invitation == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2668,13 +2664,13 @@ const CohortForm = ({ ...props }) => {
 
                   <Form.Check
                     type="checkbox"
-                    className="pl-0"
+                    className="ps-0"
                     id="default-strategy-participant"
                     name="strategy_participant">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_participant_input == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2699,11 +2695,11 @@ const CohortForm = ({ ...props }) => {
                     </Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check type="checkbox" className="pl-0" id="default-strategy-other" name="strategy_other">
+                  <Form.Check type="checkbox" className="ps-0" id="default-strategy-other" name="strategy_other">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={cohort.strategy_other == 1}
                       onChange={(e) =>
                         !isReadOnly &&
@@ -2776,7 +2772,7 @@ const CohortForm = ({ ...props }) => {
             onClick={() => setActivePanel(activePanel === "panelE" ? "" : "panelE")}
             panelTitle="Documents">
             {/* A.14 Required Documents */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 A.14 Required Documents
               </Form.Label>
@@ -2891,6 +2887,7 @@ const CohortForm = ({ ...props }) => {
                                       {!isReadOnly && (
                                         <Form.Control
                                           type="file"
+                                          bsPrefix="form-control-file"
                                           name="cohortFile"
                                           id="inputGroupFile01"
                                           aria-describedby="inputGroupFileAddon01"
@@ -3070,6 +3067,7 @@ const CohortForm = ({ ...props }) => {
                                       {!isReadOnly && (
                                         <Form.Control
                                           type="file"
+                                          bsPrefix="form-control-file"
                                           name="cohortFile"
                                           id="inputGroupFile02"
                                           aria-describedby="inputGroupFileAddon02"
@@ -3238,6 +3236,7 @@ const CohortForm = ({ ...props }) => {
                                                                                 !isReadOnly &&
                                                                                 <Form.Control
                                                                                     type="file"
+                                                                                    bsPrefix="form-control-file"
                                                                                     name='cohortFile'
                                                                                     id="inputGroupFile03"
                                                                                     aria-describedby="inputGroupFileAddon03"
@@ -3397,6 +3396,7 @@ const CohortForm = ({ ...props }) => {
                                                                                 !isReadOnly &&
                                                                                 <Form.Control
                                                                                     type="file"
+                                                                                    bsPrefix="form-control-file"
                                                                                     name='cohortFile'
                                                                                     id="inputGroupFile04"
                                                                                     aria-describedby="inputGroupFileAddon04"
@@ -3566,6 +3566,7 @@ const CohortForm = ({ ...props }) => {
                                       {!isReadOnly && (
                                         <Form.Control
                                           type="file"
+                                          bsPrefix="form-control-file"
                                           name="cohortFile"
                                           id="inputGroupFile05"
                                           aria-describedby="inputGroupFileAddon05"
@@ -3670,7 +3671,7 @@ const CohortForm = ({ ...props }) => {
                               style={{ paddingRight: "0", marginRight: "0" }}
                               md={!isReadOnly ? "12" : "1"}
                               xl={!isReadOnly ? "4" : "1"}
-                              className="pr-0">
+                              className="pe-0">
                               {!isReadOnly && (
                                 <Button
                                   variant="primary"
@@ -3746,10 +3747,11 @@ const CohortForm = ({ ...props }) => {
 
                         <td>
                           <Row className="w-100">
-                            <Col sm={!isReadOnly ? "3" : "1"} className="pr-0">
+                            <Col sm={!isReadOnly ? "3" : "1"} className="pe-0">
                               {!isReadOnly && (
                                 <Form.Control
                                   type="file"
+                                  bsPrefix="form-control-file"
                                   name="cohortFile"
                                   id="inputGroupFile01"
                                   aria-describedby="inputGroupFileAddon01"
@@ -3766,7 +3768,7 @@ const CohortForm = ({ ...props }) => {
                                 />
                               )}
                             </Col>
-                            <Col sm="9" className="pl-0">
+                            <Col sm="9" className="ps-0">
                               {QfileLoading && <span>Loading...</span>}
                               {!QfileLoading && cohort.questionnaireFileName.length === 0 && (
                                 <span>{isReadOnly ? "No file(s) uploaded" : "No file chosen"}</span>
@@ -3833,7 +3835,7 @@ const CohortForm = ({ ...props }) => {
                               style={{ paddingRight: "0", marginRight: "0" }}
                               md={!isReadOnly ? "12" : "1"}
                               xl={!isReadOnly ? "4" : "1"}
-                              className="pr-0">
+                              className="pe-0">
                               {!isReadOnly && (
                                 <Button
                                   variant="primary"
@@ -3906,10 +3908,11 @@ const CohortForm = ({ ...props }) => {
                         </td>
                         <td>
                           <Row className="w-100">
-                            <Col sm={!isReadOnly ? "3" : "1"} className="pr-0">
+                            <Col sm={!isReadOnly ? "3" : "1"} className="pe-0">
                               {!isReadOnly && (
                                 <Form.Control
                                   type="file"
+                                  bsPrefix="form-control-file"
                                   name="cohortFile"
                                   id="inputGroupFile02"
                                   aria-describedby="inputGroupFileAddon02"
@@ -3926,7 +3929,7 @@ const CohortForm = ({ ...props }) => {
                                 />
                               )}
                             </Col>
-                            <Col sm="9" className="pl-0">
+                            <Col sm="9" className="ps-0">
                               {MfileLoading && <span>Loading...</span>}
                               {!MfileLoading && cohort.mainFileName.length === 0 && (
                                 <span>{isReadOnly ? "No file(s) uploaded" : "No file chosen"}</span>
@@ -3983,7 +3986,7 @@ const CohortForm = ({ ...props }) => {
                                                 <td className="bg-light-grey">Data sharing policy</td>
                                                 <td>
                                                     <Row className="w-100">
-                                                        <Col md={!isReadOnly ? "12" : "1"} xl={!isReadOnly ? "4" : "1"} className="pr-0">
+                                                        <Col md={!isReadOnly ? "12" : "1"} xl={!isReadOnly ? "4" : "1"} className="pe-0">
                                                             {
 
                                                                 !isReadOnly &&
@@ -4056,11 +4059,12 @@ const CohortForm = ({ ...props }) => {
                                                 </td>
                                                 <td>
                                                     <Row className="w-100">
-                                                        <Col sm={!isReadOnly ? "3" : "1"} className="pr-0">
+                                                        <Col sm={!isReadOnly ? "3" : "1"} className="pe-0">
                                                             {
                                                                 !isReadOnly &&
                                                                 <Form.Control
                                                                     type="file"
+                                                                    bsPrefix="form-control-file"
                                                                     name='cohortFile'
                                                                     id="inputGroupFile03"
                                                                     aria-describedby="inputGroupFileAddon03"
@@ -4075,7 +4079,7 @@ const CohortForm = ({ ...props }) => {
                                                                     }} />
                                                             }
                                                         </Col>
-                                                        <Col sm="9" className="pl-0">
+                                                        <Col sm="9" className="ps-0">
                                                             {DfileLoading && (
                                                                 <span>
                                                                     Loading...
@@ -4132,7 +4136,7 @@ const CohortForm = ({ ...props }) => {
                                                 <td className="bg-light-grey">Biospecimen sharing policy</td>
                                                 <td>
                                                     <Row className="w-100">
-                                                        <Col md={!isReadOnly ? "12" : "1"} xl={!isReadOnly ? "4" : "1"} className="pr-0">
+                                                        <Col md={!isReadOnly ? "12" : "1"} xl={!isReadOnly ? "4" : "1"} className="pe-0">
                                                             {
 
                                                                 !isReadOnly &&
@@ -4205,11 +4209,12 @@ const CohortForm = ({ ...props }) => {
                                                 </td>
                                                 <td>
                                                     <Row className="w-100">
-                                                        <Col sm={!isReadOnly ? "3" : "1"} className="pr-0">
+                                                        <Col sm={!isReadOnly ? "3" : "1"} className="pe-0">
                                                             {
                                                                 !isReadOnly &&
                                                                 <Form.Control
                                                                     type="file"
+                                                                    bsPrefix="form-control-file"
                                                                     name='cohortFile'
                                                                     id="inputGroupFile04"
                                                                     aria-describedby="inputGroupFileAddon04"
@@ -4224,7 +4229,7 @@ const CohortForm = ({ ...props }) => {
                                                                     }} />
                                                             }
                                                         </Col>
-                                                        <Col sm="9" className="pl-0">
+                                                        <Col sm="9" className="ps-0">
                                                             {SfileLoading && (
                                                                 <span>
                                                                     Loading...
@@ -4281,7 +4286,7 @@ const CohortForm = ({ ...props }) => {
                         <td className="bg-light-grey">Publication(authorship) policy</td>
                         <td>
                           <Row className="w-100">
-                            <Col md={!isReadOnly ? "12" : "1"} xl={!isReadOnly ? "4" : "1"} className="pr-0">
+                            <Col md={!isReadOnly ? "12" : "1"} xl={!isReadOnly ? "4" : "1"} className="pe-0">
                               {!isReadOnly && (
                                 <Button
                                   variant="primary"
@@ -4354,10 +4359,11 @@ const CohortForm = ({ ...props }) => {
                         </td>
                         <td>
                           <Row className="w-100">
-                            <Col sm={!isReadOnly ? "3" : "1"} className="pr-0">
+                            <Col sm={!isReadOnly ? "3" : "1"} className="pe-0">
                               {!isReadOnly && (
                                 <Form.Control
                                   type="file"
+                                  bsPrefix="form-control-file"
                                   name="cohortFile"
                                   id="inputGroupFile05"
                                   aria-describedby="inputGroupFileAddon05"
@@ -4374,7 +4380,7 @@ const CohortForm = ({ ...props }) => {
                                 />
                               )}
                             </Col>
-                            <Col sm="9" className="pl-0">
+                            <Col sm="9" className="ps-0">
                               {PfileLoading && <span>Loading...</span>}
                               {!PfileLoading && cohort.publicationFileName.length === 0 && (
                                 <span>{isReadOnly ? "No file(s) uploaded" : "No file chosen"}</span>

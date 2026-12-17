@@ -1039,7 +1039,7 @@ class Details extends Component {
           {/*<div className="col-12 px-0">
 						<span className="col-3 px-0"><a id="switchSearchButton" className="switchSearchButtonToAdvanced" style={{ "marginTop": "2rem" }} href="javascript:void(0);" onClick={this.switchSearchType}>Advanced Search</a></span>
 						<span className="col-6 px-0"><a id="filterClear"  href="javascript:void(0);" onClick={this.clearFilter}><i className="fas fa-times"></i> Clear All</a></span>
-						{/*<input type="submit" name="filterEngage"  value="Search Cohorts" className="btn btn-primary mr-3" onClick={this.toFilter} /> 	<span className="col-3">
+						{/*<input type="submit" name="filterEngage"  value="Search Cohorts" className="btn btn-primary me-3" onClick={this.toFilter} /> 	<span className="col-3">
 							<Button 
 								variant="primary"
 								onClick={this.toFilter}>
@@ -1056,7 +1056,7 @@ class Details extends Component {
                 Advanced Search
               </button>
             </Col>
-            <Col xs={5} sm={9} className="mr-0">
+            <Col xs={5} sm={9} className="me-0">
               <Button className="pull-right" variant="primary" onClick={this.toFilter}>
                 Search Cohorts
               </Button>
@@ -1398,7 +1398,7 @@ class Details extends Component {
 						<a id="filterClear" className="btn-filter" href="javascript:void(0);" style={{ "marginLeft": "auto" }} onClick={this.clearAdvancedFilter}><i className="fas fa-times"></i> Clear All</a>
 						{/*<input type="submit"  name="filterEngage" value="Search Cohorts" className="btn btn-primary " style={{ "marginRight": "1rem" }} onClick={this.toAdvancedFilter} />
 						<Button 
-							className="mr-4" 
+							className="me-4" 
 							variant="primary" 
 							disabled={this.state.advancedFilter.gender.length === 0 && this.state.advancedFilter.age.length === 0 && this.state.advancedFilter.race.length === 0 && this.state.advancedFilter.ethnicity.length === 0 && this.state.advancedFilter.data.length === 0 && this.state.advancedFilter.specimen.length === 0 && this.state.advancedFilter.cancer.length === 0}
 							onClick={this.toFilter}>
@@ -1415,7 +1415,7 @@ class Details extends Component {
                 Basic Search
               </button>
             </Col>
-            <Col xs={5} sm={9} className="mr-0">
+            <Col xs={5} sm={9} className="me-0">
               <Button className="pull-right" variant="primary" onClick={this.toAdvancedFilter}>
                 Search Cohorts
               </Button>

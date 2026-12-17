@@ -326,18 +326,18 @@ class Enrollment extends Component {
               </div>
               {/*<div className="row">
 								<a id="filterClear" className="btn-filter" style={{ "marginLeft": "auto" }} href="javascript:void(0);" onClick={this.clearFilter}><i className="fas fa-times"></i> Clear All</a>
-								{/*<input type="submit" name="filterEngage"  value="Search Cohorts" className="btn btn-primary mr-3" onClick={this.toFilter} /> 
+								{/*<input type="submit" name="filterEngage"  value="Search Cohorts" className="btn btn-primary me-3" onClick={this.toFilter} /> 
 								<Button 
 									id="submitBtn" 
-									className="mr-3" 
+									className="me-3" 
 									variant="primary"
 									disabled={this.state.filter.gender.length === 0 && this.state.filter.race.length === 0 && this.state.filter.ethnicity.length === 0 && this.state.filter.cohort.length === 0}
 									onClick={this.toFilter}>
 									Submit
 								</Button>	
 							</div> */}
-              <Row xs={12} className="mr-0 pr-0">
-                <Col className="mr-0 pr-0">
+              <Row xs={12} className="me-0 pe-0">
+                <Col className="me-0 pe-0">
                   <Button className="pull-right" variant="primary" onClick={this.toFilter}>
                     Submit
                   </Button>

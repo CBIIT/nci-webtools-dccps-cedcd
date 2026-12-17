@@ -116,7 +116,7 @@ img {
 }
 .card-header {
   /*padding: 20px 0 0 0;*/
-  color: white;
+  color: white !important;
   font-weight: bold;
   border-bottom: none !important;
   background-color: rgba(0, 0, 0, 0) !important;

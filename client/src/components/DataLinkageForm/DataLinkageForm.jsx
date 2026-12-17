@@ -478,19 +478,19 @@ const DataLinkageForm = ({ ...props }) => {
                 Medicaid Services, State or Surveillance, Epidemiology and End Results (SEER) Cancer Registries)?
                 <span className="error-text">*</span>
                 {saved && errors.haveDataLink && (
-                  <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                  <span className="text-danger ms-3 fw-normal">Required Field</span>
                 )}
               </Form.Label>
 
               <Col sm="12" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Have you linked your cohort data to any other existing databases?</legend>
+                  <legend className="visually-hidden">Have you linked your cohort data to any other existing databases?</legend>
                 {saved && errors.haveDataLink ? (
                   <Reminder>
                     <Form.Check type="radio" id="haveDataLink-no" name="haveDataLink" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.haveDataLink === 0}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -507,7 +507,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="haveDataLink-no" name="haveDataLink" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.haveDataLink === 0}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -525,7 +525,7 @@ const DataLinkageForm = ({ ...props }) => {
                     <Form.Check type="radio" id="haveDataLink-yes" name="haveDataLink" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.haveDataLink === 1}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -541,7 +541,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="haveDataLink-yes" name="haveDataLink" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.haveDataLink === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -557,7 +557,7 @@ const DataLinkageForm = ({ ...props }) => {
               </Col>
             </Form>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 <span style={{ fontWeight: "normal" }}>If yes, please specify:</span>
               </Form.Label>
@@ -605,19 +605,19 @@ const DataLinkageForm = ({ ...props }) => {
                 F.2 Have you participated in projects that required cross-cohort data harmonization?
                 <span className="error-text">*</span>
                 {saved && errors.haveHarmonization && (
-                  <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                  <span className="text-danger ms-3 fw-normal">Required Field</span>
                 )}
               </Form.Label>
 
               <Col sm="12" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Have you participated in projects that required cross-cohort data harmonization?</legend>
+                  <legend className="visually-hidden">Have you participated in projects that required cross-cohort data harmonization?</legend>
                 {saved && errors.haveHarmonization ? (
                   <Reminder>
                     <Form.Check type="radio" id="haveHarmonization-no" name="haveHarmonization" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.haveHarmonization === 0}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -634,7 +634,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="haveHarmonization-no" name="haveHarmonization" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.haveHarmonization === 0}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -652,7 +652,7 @@ const DataLinkageForm = ({ ...props }) => {
                     <Form.Check type="radio" id="haveHarmonization-yes" name="haveHarmonization" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.haveHarmonization === 1}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -668,7 +668,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="haveHarmonization-yes" name="haveHarmonization" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.haveHarmonization === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -684,7 +684,7 @@ const DataLinkageForm = ({ ...props }) => {
               </Col>
             </Form>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 <span style={{ fontWeight: "normal" }}>If yes, please specify:</span>
               </Form.Label>
@@ -731,18 +731,18 @@ const DataLinkageForm = ({ ...props }) => {
               <Form.Label column sm="12">
                 F.3 Have you deposited data in an NIH sponsored data repository?<span className="error-text">*</span>
                 {saved && errors.haveDeposited && (
-                  <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                  <span className="text-danger ms-3 fw-normal">Required Field</span>
                 )}
               </Form.Label>
               <Col sm="12" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Have you deposited data in an NIH sponsored data repository?</legend>
+                  <legend className="visually-hidden">Have you deposited data in an NIH sponsored data repository?</legend>
                 {saved && errors.haveDeposited ? (
                   <Reminder>
                     <Form.Check type="radio" id="haveDeposited-no" name="haveDeposited" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.haveDeposited === 0}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -761,7 +761,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="haveDeposited-no" name="haveDeposited" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.haveDeposited === 0}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -781,7 +781,7 @@ const DataLinkageForm = ({ ...props }) => {
                     <Form.Check type="radio" id="haveDeposited-yes" name="haveDeposited" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.haveDeposited === 1}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -797,7 +797,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="haveDeposited-yes" name="haveDeposited" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.haveDeposited === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -813,18 +813,18 @@ const DataLinkageForm = ({ ...props }) => {
               </Col>
             </Form>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12" style={{ fontWeight: "normal" }}>
                 If yes, please select which repositories (Select all that apply):
-                {saved && errors.deposit && <span className="text-danger ml-3 font-weight-normal">Required Field</span>}
+                {saved && errors.deposit && <span className="text-danger ms-3 fw-normal">Required Field</span>}
               </Form.Label>
               <Col sm="12">
                 <div key="checkbox">
-                  <Form.Check className="pl-0" id="dbGaP-checkbox" name="dbGaP">
+                  <Form.Check className="ps-0" id="dbGaP-checkbox" name="dbGaP">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.dbGaP === 1}
                       disabled={dataLinkage.haveDeposited !== 1}
                       onClick={() => {
@@ -837,11 +837,11 @@ const DataLinkageForm = ({ ...props }) => {
                     <Form.Check.Label htmlFor="dbGaP-checkbox" style={{ fontWeight: "normal" }}>dbGaP</Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check className="pl-0" id="BioLINCC-checkbox" name="BioLINCC">
+                  <Form.Check className="ps-0" id="BioLINCC-checkbox" name="BioLINCC">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.BioLINCC === 1}
                       disabled={dataLinkage.haveDeposited !== 1}
                       onClick={() => {
@@ -854,11 +854,11 @@ const DataLinkageForm = ({ ...props }) => {
                     <Form.Check.Label htmlFor="BioLINCC-checkbox" style={{ fontWeight: "normal" }}>BioLINCC</Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check className="pl-0" id="otherRepo-checkbox" name="otherRepo">
+                  <Form.Check className="ps-0" id="otherRepo-checkbox" name="otherRepo">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.otherRepo === 1}
                       disabled={dataLinkage.haveDeposited !== 1}
                       onClick={() => {
@@ -878,19 +878,19 @@ const DataLinkageForm = ({ ...props }) => {
               <Form.Label column sm="12">
                 F.4 Is your procedure for requesting data displayed online?<span className="error-text">*</span>
                 {saved && errors.dataOnline && (
-                  <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                  <span className="text-danger ms-3 fw-normal">Required Field</span>
                 )}
               </Form.Label>
 
               <Col sm="12" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Is your procedure for requesting data displayed online?</legend>
+                  <legend className="visually-hidden">Is your procedure for requesting data displayed online?</legend>
                 {saved && errors.dataOnline ? (
                   <Reminder>
                     <Form.Check type="radio" id="dataOnline-no" name="dataOnline" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.dataOnline === 0}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -913,7 +913,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="dataOnline-no" name="dataOnline" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.dataOnline === 0}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -941,7 +941,7 @@ const DataLinkageForm = ({ ...props }) => {
                     className={saved && errors.dataOnline ? "error-text" : ""}>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.dataOnline === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -965,19 +965,19 @@ const DataLinkageForm = ({ ...props }) => {
               </Col>
             </Form>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12" style={{ fontWeight: "normal" }}>
                 If yes, please specify website:
               </Form.Label>
               <Col sm="12">
-                {/*                              {saved && errors.dataOnlineSelected && <span className="text-danger ml-3 font-weight-normal">Required Field</span>}
+                {/*                              {saved && errors.dataOnlineSelected && <span className="text-danger ms-3 fw-normal">Required Field</span>}
                                 </Form.Label>
                                 <Col sm="12">
                                     <div key="checkbox" className="mb-3">
-                                        <Form.Check className="pl-0" name='dataOnlinePolicy'>
+                                        <Form.Check className="ps-0" name='dataOnlinePolicy'>
                                             <Form.Check.Input bsPrefix
                                                 type='checkbox'
-                                                className="mr-2"
+                                                className="me-2"
                                                 checked={dataLinkage.dataOnlinePolicy === 1}
                                                 disabled={dataLinkage.dataOnline !== 1}
                                                 onClick={() => {
@@ -991,10 +991,10 @@ const DataLinkageForm = ({ ...props }) => {
                                                 Policy attached (PDF)
                                             </Form.Check.Label>
                                         </Form.Check>
-                                        <Form.Check className="pl-0" name='dataOnlineWebsite'>
+                                        <Form.Check className="ps-0" name='dataOnlineWebsite'>
                                             <Form.Check.Input bsPrefix
                                                 type='checkbox'
-                                                className="mr-2"
+                                                className="me-2"
                                                 checked={dataLinkage.dataOnlineWebsite === 1}
                                                 disabled={dataLinkage.dataOnline !== 1}
                                                 onClick={() => {
@@ -1044,15 +1044,16 @@ const DataLinkageForm = ({ ...props }) => {
               <Form.Label column sm="12" style={{ fontWeight: "normal" }}>
                 If no, please attach data sharing plan (PDF):{" "}
                 {saved && errors.dataFileName && (
-                  <span className="text-danger ml-3 font-weight-normal">{errors.dataFileName}</span>
+                  <span className="text-danger ms-3 fw-normal">{errors.dataFileName}</span>
                 )}
               </Form.Label>
-              {/*<Col sm={!isReadOnly ? "3" : "1"} className="pr-0"> */}
-              <Col sm="12" className="pr-0">
+              {/*<Col sm={!isReadOnly ? "3" : "1"} className="pe-0"> */}
+              <Col sm="12" className="pe-0">
                 {!isReadOnly && (
                   <Col sm="2" className="px-0">
                     <Form.Control
                       type="file"
+                      bsPrefix="form-control-file"
                       accept=".pdf"
                       name="cohortFile"
                       id="inputGroupFile02"
@@ -1146,19 +1147,19 @@ const DataLinkageForm = ({ ...props }) => {
                 F.5 Have you created your own data enclave or a public-facing data repository?
                 <span className="error-text">*</span>
                 {saved && errors.createdRepo && (
-                  <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                  <span className="text-danger ms-3 fw-normal">Required Field</span>
                 )}
               </Form.Label>
 
               <Col sm="12" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Have you created your own data enclave or a public-facing data repository?</legend>
+                  <legend className="visually-hidden">Have you created your own data enclave or a public-facing data repository?</legend>
                 {saved && errors.createdRepo ? (
                   <Reminder>
                     <Form.Check type="radio" id="createdRepo-no" name="createdRepo" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.createdRepo === 0}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -1175,7 +1176,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="createdRepo-no" name="createdRepo" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.createdRepo === 0}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -1193,7 +1194,7 @@ const DataLinkageForm = ({ ...props }) => {
                     <Form.Check type="radio" id="createdRepo-yes" name="createdRepo" inline className="error-text">
                       <Form.Check.Input
                         type="radio"
-                        className="mr-2"
+                        className="me-2"
                         checked={dataLinkage.createdRepo === 1}
                         onClick={() => {
                           if (!isReadOnly) {
@@ -1209,7 +1210,7 @@ const DataLinkageForm = ({ ...props }) => {
                   <Form.Check type="radio" id="createdRepo-yes" name="createdRepo" inline>
                     <Form.Check.Input
                       type="radio"
-                      className="mr-2"
+                      className="me-2"
                       checked={dataLinkage.createdRepo === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -1225,7 +1226,7 @@ const DataLinkageForm = ({ ...props }) => {
               </Col>
             </Form>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 <span style={{ fontWeight: "normal" }}>If yes, please specify:</span>
               </Form.Label>

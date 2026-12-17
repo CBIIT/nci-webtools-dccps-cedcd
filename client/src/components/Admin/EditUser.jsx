@@ -304,7 +304,7 @@ const EditUser = ({ ...props }) => {
           <div id="edituser-header" className="col-md-12">
             <p className="welcome p-0">
               <NavLink to="/admin/manageuser">
-                <i className="fas fa-chevron-left mr-2" />
+                <i className="fas fa-chevron-left me-2" />
                 Back to Manage Users
               </NavLink>
             </p>
@@ -331,7 +331,7 @@ const EditUser = ({ ...props }) => {
               <Form>
                 <p id="ctl11_rg_errorMsg" className="bg-danger"></p>
 
-                <Form.Group id="ctl11_div_loginType" className="pl-0 my-3 col-md-12 col-12">
+                <Form.Group id="ctl11_div_loginType" className="form-group ps-0 my-3 col-md-12 col-12">
                   {errors.loginType_error !== "" && (
                     <Form.Label className="error-text">{errors.loginType_error}</Form.Label>
                   )}
@@ -378,7 +378,7 @@ const EditUser = ({ ...props }) => {
                   </Col>
                 </Form.Group>
 
-                <Form.Group id="ctl11_div_userEmail" className="px-0 my-3 col-md-12 col-12">
+                <Form.Group id="ctl11_div_userEmail" className="form-group px-0 my-3 col-md-12 col-12">
                   <Form.Label className="col-md-12 col-12" htmlFor="user_email" style={{ paddingLeft: "0" }}>
                     Account Email<span className="error-text">*</span>
                   </Form.Label>
@@ -406,7 +406,7 @@ const EditUser = ({ ...props }) => {
                   </span>
                 </Form.Group>
 
-                <Form.Group id="ctl11_div_lastName" className="px-0 my-3 col-md-12 col-12">
+                <Form.Group id="ctl11_div_lastName" className="form-group px-0 my-3 col-md-12 col-12">
                   <Form.Label className="col-md-12 col-12" htmlFor="user_lastName" style={{ paddingLeft: "0" }}>
                     Last Name<span className="error-text">*</span>
                   </Form.Label>
@@ -429,7 +429,7 @@ const EditUser = ({ ...props }) => {
                     />
                   </span>
                 </Form.Group>
-                <Form.Group id="ctl11_div_firstName" className="px-0 my-3 col-md-12 col-12">
+                <Form.Group id="ctl11_div_firstName" className="form-group px-0 my-3 col-md-12 col-12">
                   <Form.Label className="col-md-12 col-12" htmlFor="user_firstName" style={{ paddingLeft: "0" }}>
                     First Name<span className="error-text">*</span>
                   </Form.Label>
@@ -452,7 +452,7 @@ const EditUser = ({ ...props }) => {
                     />
                   </span>
                 </Form.Group>
-                <Form.Group id="ctl11_div_userRole" className="pl-0 my-3 col-md-12 col-12">
+                <Form.Group id="ctl11_div_userRole" className="form-group ps-0 my-3 col-md-12 col-12">
                   {errors.userRole_error !== "" && (
                     <Form.Label className="error-text">{errors.userRole_error}</Form.Label>
                   )}
@@ -488,8 +488,8 @@ const EditUser = ({ ...props }) => {
                   </Col>
                 </Form.Group>
 
-                <Form.Group className="pl-0 my-3 col-md-12 col-12" style={{ paddingLeft: "0" }}>
-                  <Form.Label className="pl-0 col-md-12 col-12" htmlFor="cohort_select">Cohort</Form.Label>
+                <Form.Group className="form-group ps-0 my-3 col-md-12 col-12" style={{ paddingLeft: "0" }}>
+                  <Form.Label className="ps-0 col-md-12 col-12" htmlFor="cohort_select">Cohort</Form.Label>
 
                   {userRole === "Admin" ? (
                     <div className="px-0 col-md-12 col-12">
@@ -512,8 +512,8 @@ const EditUser = ({ ...props }) => {
                     </div>
                   )}
                 </Form.Group>
-                <Form.Group className="pl-0 my-3 col-md-12 col-sm-12 col-12" style={{ paddingLeft: "0" }}>
-                  <div className="pl-0 col-md-12 col-12">
+                <Form.Group className="form-group ps-0 my-3 col-md-12 col-sm-12 col-12" style={{ paddingLeft: "0" }}>
+                  <div className="ps-0 col-md-12 col-12">
                     <span className="col-md-12 col-12" style={{ paddingLeft: "0", paddingRight: "10" }}>
                       <input
                         id="active_status_checkbox"
@@ -528,11 +528,11 @@ const EditUser = ({ ...props }) => {
                     </span>
                   </div>
                 </Form.Group>
-                <div className="pl-0 my-3 col-md-12 col-sm-12 col-12" style={{ paddingLeft: "0" }}>
-                  <Button variant="primary" value="Save" className="col-lg-2 col-md-6 float-right" onClick={handleSave}>
+                <div className="ps-0 my-3 col-md-12 col-sm-12 col-12" style={{ paddingLeft: "0" }}>
+                  <Button variant="primary" value="Save" className="col-lg-2 col-md-6 float-end" onClick={handleSave}>
                     Save
                   </Button>
-                  <Button variant="secondary" className="col-lg-2 col-md-6 float-right" onClick={goBack}>
+                  <Button variant="secondary" className="col-lg-2 col-md-6 float-end" onClick={goBack}>
                     Cancel
                   </Button>
                 </div>

@@ -1,0 +1,81 @@
+// Bootstrap 4.6 grid. Bootstrap 5 pads and sizes every child of a `.row` (`.row > *`), not just the
+// columns, which shifts the many non-column elements this app places directly inside rows.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -$grid-gutter-width * 0.5;
+  margin-left: -$grid-gutter-width * 0.5;
+}
+
+%grid-column {
+  position: relative;
+  width: 100%;
+  padding-right: $grid-gutter-width * 0.5;
+  padding-left: $grid-gutter-width * 0.5;
+}
+
+@each $breakpoint in map-keys($grid-breakpoints) {
+  $infix: breakpoint-infix($breakpoint, $grid-breakpoints);
+
+  @for $i from 1 through $grid-columns {
+    .col#{$infix}-#{$i} {
+      @extend %grid-column;
+    }
+  }
+
+  .col#{$infix},
+  .col#{$infix}-auto {
+    @extend %grid-column;
+  }
+
+  @include media-breakpoint-up($breakpoint, $grid-breakpoints) {
+    .col#{$infix} {
+      flex-basis: 0;
+      flex-grow: 1;
+      max-width: 100%;
+    }
+
+    @for $i from 1 through $grid-row-columns {
+      .row-cols#{$infix}-#{$i} > * {
+        flex: 0 0 percentage(divide(1, $i));
+        max-width: percentage(divide(1, $i));
+      }
+    }
+
+    .col#{$infix}-auto {
+      flex: 0 0 auto;
+      width: auto;
+      max-width: 100%;
+    }
+
+    @for $i from 1 through $grid-columns {
+      .col#{$infix}-#{$i} {
+        flex: 0 0 percentage(divide($i, $grid-columns));
+        max-width: percentage(divide($i, $grid-columns));
+      }
+    }
+
+    .order#{$infix}-first {
+      order: -1;
+    }
+
+    .order#{$infix}-last {
+      order: $grid-columns + 1;
+    }
+
+    @for $i from 0 through $grid-columns {
+      .order#{$infix}-#{$i} {
+        order: $i;
+      }
+    }
+
+    @for $i from 0 through ($grid-columns - 1) {
+      @if not($infix == "" and $i == 0) {
+        .offset#{$infix}-#{$i} {
+          $num: divide($i, $grid-columns);
+          margin-left: if($num == 0, 0, percentage($num));
+        }
+      }
+    }
+  }
+}

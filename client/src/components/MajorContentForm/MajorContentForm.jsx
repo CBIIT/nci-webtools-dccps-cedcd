@@ -654,7 +654,7 @@ const MajorContentForm = ({ ...props }) => {
               }}
             />
           ))}
-          {errors[key] && saved && <span className="text-danger ml-3">Required Field</span>}
+          {errors[key] && saved && <span className="text-danger ms-3">Required Field</span>}
         </Col>
       </Row>
     );
@@ -662,11 +662,11 @@ const MajorContentForm = ({ ...props }) => {
 
   const getMultiSelectList = (questions = [], keys = []) => {
     return (
-      <div className="ml-4">
+      <div className="ms-4">
         {questions.map((item, idx) => (
           <Form.Check
             type="checkbox"
-            className={keys[idx].includes("cancer") ? "ml-4" : "ml-4 pl-0"}
+            className={keys[idx].includes("cancer") ? "ms-4" : "ms-4 ps-0"}
             id={keys[idx]}
             name={keys[idx]}
             key={keys[idx]}
@@ -727,10 +727,10 @@ const MajorContentForm = ({ ...props }) => {
           }
         } else if (idx === 29) {
           return (
-            <Form.Group as={Row} sm="12" key={idx} className="mb-0" style={{ marginTop: "10px" }}>
-              <Form.Label as={Row} sm="12" className="pl-5" style={{ marginBottom: "8px" }}>
+            <Form.Group as={Row} sm="12" key={idx} className="form-group mb-0" style={{ marginTop: "10px" }}>
+              <Form.Label as={Row} sm="12" className="ps-5" style={{ marginBottom: "8px" }}>
                 C.15 Use of tobacco products other than cigarettes{" "}
-                <span className="font-weight-normal ml-1"> (Select all that apply)</span>
+                <span className="fw-normal ms-1"> (Select all that apply)</span>
               </Form.Label>
               <Col sm="12" className="mb-1">
                 <span>If data were collected at baseline, please specify all tobacco products that apply</span>
@@ -741,7 +741,7 @@ const MajorContentForm = ({ ...props }) => {
                   errors.tobaccoBaseLine &&
                   errors.ecigarBaseLine &&
                   errors.noncigarOtherBaseLine &&
-                  saved && <span className="text-danger ml-3">Required Field</span>}
+                  saved && <span className="text-danger ms-3">Required Field</span>}
               </Col>
 
               {getMultiSelectList(
@@ -755,7 +755,7 @@ const MajorContentForm = ({ ...props }) => {
                   "noncigarOtherBaseLine",
                 ],
               )}
-              <Col sm="12" className="pl-4" style={{ marginBottom: "8px" }}>
+              <Col sm="12" className="ps-4" style={{ marginBottom: "8px" }}>
                 <Reminder
                   message="Required Field"
                   disabled={!(majorContent.noncigarOtherBaseLine === 1 && errors.noncigarBaseLineSpecify && saved)}>
@@ -795,7 +795,7 @@ const MajorContentForm = ({ ...props }) => {
                   errors.tobaccoFollowUp &&
                   errors.ecigarFollowUp &&
                   errors.noncigarOtherFollowUp &&
-                  saved && <span className="text-danger ml-3">Required Field</span>}
+                  saved && <span className="text-danger ms-3">Required Field</span>}
               </Col>
               {getMultiSelectList(
                 ["N/A", "Cigars", "Pipes", "Chewing tobacco", "E-Cigarettes", "Other"],
@@ -808,7 +808,7 @@ const MajorContentForm = ({ ...props }) => {
                   "noncigarOtherFollowUp",
                 ],
               )}
-              <Col sm="12" className="pl-4" style={{ marginBottom: "8px" }}>
+              <Col sm="12" className="ps-4" style={{ marginBottom: "8px" }}>
                 <Reminder
                   message="Required Field"
                   disabled={!(majorContent.noncigarOtherFollowUp === 1 && errors.noncigarFollowUpSpecify && saved)}>
@@ -856,16 +856,16 @@ const MajorContentForm = ({ ...props }) => {
 
   const getThirdContent = () => {
     return (
-      <Form.Group className="mb-0" style={{ marginTop: "10px" }}>
+      <Form.Group className="form-group mb-0" style={{ marginTop: "10px" }}>
         <Form.Label style={{ marginBottom: "8px" }}>
           C.33 Do you have information on the following cancer related conditions?
-          <span className="error-text">*</span> <span className="font-weight-normal"> (Select all that apply)</span>
+          <span className="error-text">*</span> <span className="fw-normal"> (Select all that apply)</span>
           {errors.cancerRelatedConditionsNA &&
             errors.cancerToxicity &&
             errors.cancerLateEffects &&
             errors.cancerSymptom &&
             errors.cancerOther &&
-            saved && <span className="font-weight-normal text-danger ml-3">Required Field</span>}
+            saved && <span className="fw-normal text-danger ms-3">Required Field</span>}
         </Form.Label>
         <div style={{ marginLeft: "-3rem" }} className="mb-3">
           {getMultiSelectList(
@@ -962,7 +962,7 @@ const MajorContentForm = ({ ...props }) => {
             condition={activePanel === "panelA"}
             onClick={() => setActivePanel(activePanel === "panelA" ? "" : "panelA")}
             panelTitle="Major Content Domains">
-            <Form.Group as={Row} className="mb-1">
+            <Form.Group as={Row} className="form-group mb-1">
               <Form.Label column sm="12">
                 Please specify whether you collected data within these major content domains. Baseline refers to data
                 collected at or near enrollment into the cohort
@@ -974,7 +974,7 @@ const MajorContentForm = ({ ...props }) => {
             condition={activePanel === "panelB"}
             onClick={() => setActivePanel(activePanel === "panelB" ? "" : "panelB")}
             panelTitle="Other Medical Conditions">
-            <Form.Label as={Row} sm="12" className="pl-4">
+            <Form.Label as={Row} sm="12" className="ps-4">
               C.32 Do you have information on the following medical conditions?
             </Form.Label>
             {getSecondContent()}

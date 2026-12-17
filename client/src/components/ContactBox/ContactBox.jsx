@@ -178,7 +178,7 @@ class ContactBox extends Component {
     const success_back = this.state.background_gray ? "modal" : "non-modal";
     return (
       <div>
-        <div id="contactFlag" className="rightSideFlag" data-toggle="modal" data-target="#contactOverlay">
+        <div id="contactFlag" className="rightSideFlag" data-bs-toggle="modal" data-bs-target="#contactOverlay">
           <button type="button" className="anchor-button" onClick={this.handleClick}>
             <i className="far fa-envelope"></i>
             <span>Contact Us</span>
@@ -302,10 +302,10 @@ class ContactBox extends Component {
                     />
                   </div>
                   <div className="bttn-group">
-                    <Button variant="primary" type="submit" value="Submit" className="col-lg-2 col-md-6 float-right">
+                    <Button variant="primary" type="submit" value="Submit" className="col-lg-2 col-md-6 float-end">
                       Submit
                     </Button>
-                    <Button variant="secondary" className="col-lg-2 col-md-6 float-right" onClick={this.handleClear}>
+                    <Button variant="secondary" className="col-lg-2 col-md-6 float-end" onClick={this.handleClear}>
                       Clear
                     </Button>
                   </div>

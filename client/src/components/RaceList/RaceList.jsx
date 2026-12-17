@@ -132,7 +132,7 @@ class RaceList extends Component {
             className="btn btn-default dropdown-toggle"
             style={borderStyle}
             id={buttonId}
-            data-toggle="dropdown"
+            data-bs-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded={expanded}
             type="button"

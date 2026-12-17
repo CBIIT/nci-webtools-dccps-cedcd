@@ -77,3 +77,32 @@ describe.each([
     expect(api.unhandled).toEqual([]);
   });
 });
+
+describe("CohortForm radio checks", () => {
+  it("selects an answer from its label and keeps the Bootstrap 4 check markup", async () => {
+    setupApi();
+    window.history.replaceState(null, "", "/cohort/questionnaire/5");
+    const { container } = render(
+      <Provider store={createStore()}>
+        <BrowserRouter>
+          <CohortForm sectionPicker={() => {}} />
+        </BrowserRouter>
+      </Provider>,
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+
+    const yes = container.querySelector("#clarification-contact-radio-yes");
+    const no = container.querySelector("#clarification-contact-radio-no");
+    expect(yes.closest(".form-check")).toHaveClass("form-check-inline");
+    expect(yes).not.toHaveClass("form-check-input");
+    expect(yes).not.toBeChecked();
+
+    fireEvent.click(container.querySelector('label[for="clarification-contact-radio-yes"]'));
+    expect(yes).toBeChecked();
+    expect(no).not.toBeChecked();
+
+    fireEvent.click(no);
+    expect(no).toBeChecked();
+    expect(yes).not.toBeChecked();
+  });
+});

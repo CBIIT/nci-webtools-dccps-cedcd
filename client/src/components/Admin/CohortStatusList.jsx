@@ -150,7 +150,7 @@ class CohortStatusList extends Component {
             className="btn btn-default dropdown-toggle cohortstatus-list-for-testing"
             style={borderStyle}
             id={buttonId}
-            data-toggle="dropdown"
+            data-bs-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded={expanded}
             type="button"

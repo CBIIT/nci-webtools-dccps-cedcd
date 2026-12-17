@@ -306,8 +306,8 @@ class Biospecimen extends Component {
 									<input type="submit" name="submitBtn" value="Submit" id="submitBtn" className="btn btn-primary" onClick={this.toFilter} disabled={this.state.filter.specimen.length === 0 && this.state.filter.cancer.length === 0 && this.state.filter.cohort.length === 0} />
 								</div>
 							</div> */}
-              <Row xs={12} className="mr-0 pr-0">
-                <Col className="mr-0 pr-0">
+              <Row xs={12} className="me-0 pe-0">
+                <Col className="me-0 pe-0">
                   <Button className="pull-right" variant="primary" onClick={this.toFilter}>
                     Submit
                   </Button>

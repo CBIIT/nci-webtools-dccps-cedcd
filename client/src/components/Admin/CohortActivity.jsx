@@ -43,9 +43,9 @@ export default function CohortActivity() {
 
   const SortArrow = ({ order }) =>
     order === "asc" ? (
-      <img src="/assets/img/arrow-up.png" className="tableArrow ml-1" alt="change the sort order to [Z-A] "></img>
+      <img src="/assets/img/arrow-up.png" className="tableArrow ms-1" alt="change the sort order to [Z-A] "></img>
     ) : (
-      <img src="/assets/img/arrow-down.png" className="tableArrow ml-1" alt="change the sort order to [Z-A] "></img>
+      <img src="/assets/img/arrow-down.png" className="tableArrow ms-1" alt="change the sort order to [Z-A] "></img>
     );
 
   return (
@@ -53,7 +53,7 @@ export default function CohortActivity() {
       <h1 className="welcome pg-title">{abbreviation} Activities</h1>
       <p className="welcome mb-4">
         <NavLink to="/admin/managecohort">
-          <i className="fas fa-chevron-left mr-2" />
+          <i className="fas fa-chevron-left me-2" />
           Back to Manage Cohorts
         </NavLink>
       </p>
@@ -118,7 +118,7 @@ export default function CohortActivity() {
           </div>
 
           <div className="d-flex">
-            <span className="mt-1 mr-2">
+            <span className="mt-1 me-2">
               Viewing{" "}
               {page === -1
                 ? "All"

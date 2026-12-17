@@ -1,5 +1,5 @@
 .tooltip-disabled {
-  .arrow {
+  .tooltip-arrow {
     display: none !important;
   }
 
@@ -9,7 +9,7 @@
 }
 
 .tooltip-danger {
-  .arrow::before {
+  .tooltip-arrow::before {
     border-top-color: red !important;
   }
 
@@ -19,7 +19,7 @@
 }
 
 .tooltip-info {
-  .arrow::before {
+  .tooltip-arrow::before {
     border-top-color: black !important;
   }
   .tooltip-inner {
@@ -28,7 +28,7 @@
 }
 
 .tooltip-viewcohort {
-  .arrow::before {
+  .tooltip-arrow::before {
     border-top-color: black !important;
   }
   .tooltip-inner {
@@ -41,7 +41,7 @@
 }
 
 .tooltip-cancercounts {
-  .arrow::before {
+  .tooltip-arrow::before {
     border-top-color: black !important;
   }
   .tooltip-inner {

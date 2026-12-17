@@ -13,7 +13,7 @@ const ValidationModal = (props) => {
       </Modal.Body>
       <Modal.Footer className={props.footerClassName}>
         {props.footer || (
-          <div className="w-100 text-sm-right text-center">
+          <div className="w-100 text-sm-end text-center">
             <Button variant="secondary" onClick={props.handleClose}>
               Cancel
             </Button>

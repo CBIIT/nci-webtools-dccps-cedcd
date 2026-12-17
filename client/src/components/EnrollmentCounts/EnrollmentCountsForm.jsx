@@ -316,7 +316,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
             panelTitle="Enrollment Counts"
             onClick={() => setActivePanel(activePanel === "panelA" ? "" : "panelA")}>
             {/* B.1 Racial Categories */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 B.1 Racial Categories
               </Form.Label>
@@ -1352,7 +1352,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
             </Form.Group>
 
             {/* B.2 Most Recent Date Enrollment */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="5">
                 B.2 Most recent date enrollment counts were confirmed<span className="error-text">*</span>
               </Form.Label>

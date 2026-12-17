@@ -137,7 +137,7 @@ class SpecimenList extends Component {
           <button
             className="btn btn-default dropdown-toggle"
             style={borderStyle}
-            data-toggle="dropdown"
+            data-bs-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded={expanded}
             type="button"

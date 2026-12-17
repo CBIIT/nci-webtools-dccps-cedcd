@@ -377,7 +377,7 @@ const MortalityForm = ({ ...props }) => {
       <Form>
         <CollapsiblePanelContainer>
           <CollapsiblePanel condition={activePanels.A} onClick={(_) => toggleActivePanel("A")} panelTitle="Mortality">
-            <Form.Group as={Row} className={saved && errors.mortalityYear && `has-error`}>
+            <Form.Group as={Row} className={classNames("form-group", saved && errors.mortalityYear && `has-error`)}>
               <Form.Label column sm="12">
                 E.1 Most recent year of mortality follow up<span className="error-text">*</span>
               </Form.Label>
@@ -401,21 +401,21 @@ const MortalityForm = ({ ...props }) => {
               </Col>
             </Form.Group>
 
-            <Form.Group as={Row} className={saved && errors.otherDeathSpecify && "has-error"}>
+            <Form.Group as={Row} className={classNames("form-group", saved && errors.otherDeathSpecify && "has-error")}>
               <Form.Label column sm="12">
                 E.2 How did your cohort confirm death?<span className="error-text">*</span>
                 <span style={{ fontWeight: "normal" }}> (Select all that apply)</span>
                 {saved && errors.deathConfirm && (
-                  <span className="font-weight-normal text-danger ml-3">Required Field</span>
+                  <span className="fw-normal text-danger ms-3">Required Field</span>
                 )}
               </Form.Label>
               <Col sm="12">
                 <div key="checkbox" className="mb-3">
-                  <Form.Check className="pl-0" id="deathIndex-checkbox" name="deathIndex">
+                  <Form.Check className="ps-0" id="deathIndex-checkbox" name="deathIndex">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={mortality.deathIndex === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -430,11 +430,11 @@ const MortalityForm = ({ ...props }) => {
                     </Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check className="pl-0" id="deathCertificate-checkbox" name="deathCertificate">
+                  <Form.Check className="ps-0" id="deathCertificate-checkbox" name="deathCertificate">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={mortality.deathCertificate === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -449,11 +449,11 @@ const MortalityForm = ({ ...props }) => {
                     <Form.Check.Label htmlFor="deathCertificate-checkbox" style={{ fontWeight: "normal" }}>Death Certificates</Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check className="pl-0" id="otherDeath-checkbox" name="otherDeath">
+                  <Form.Check className="ps-0" id="otherDeath-checkbox" name="otherDeath">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={mortality.otherDeath === 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -489,20 +489,20 @@ const MortalityForm = ({ ...props }) => {
               </Col>
             </Form.Group>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 E.3 Do you have date of death for most subjects<span className="error-text">*</span>
                 {saved && errors.haveDeathDate && (
-                  <span className="font-weight-normal text-danger ml-3">Required Field</span>
+                  <span className="fw-normal text-danger ms-3">Required Field</span>
                 )}
               </Form.Label>
               <Col sm="6" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Do you have date of death for most subjects?</legend>
+                  <legend className="visually-hidden">Do you have date of death for most subjects?</legend>
                 <Form.Check type="radio" id="haveDeathDate-no" name="haveDeathDate" inline>
                   <Form.Check.Input
                     type="radio"
-                    className="mr-2"
+                    className="me-2"
                     checked={mortality.haveDeathDate === 0}
                     onClick={() => {
                       if (!isReadOnly) {
@@ -517,7 +517,7 @@ const MortalityForm = ({ ...props }) => {
                 <Form.Check type="radio" id="haveDeathDate-yes" name="haveDeathDate" inline>
                   <Form.Check.Input
                     type="radio"
-                    className="mr-2"
+                    className="me-2"
                     checked={mortality.haveDeathDate === 1}
                     onClick={() => {
                       if (!isReadOnly) {
@@ -536,16 +536,16 @@ const MortalityForm = ({ ...props }) => {
               <Form.Label column sm="12">
                 E.4 Do you have cause of death for most subjects<span className="error-text">*</span>
                 {saved && errors.haveDeathCause && (
-                  <span className="font-weight-normal text-danger ml-3">Required Field</span>
+                  <span className="fw-normal text-danger ms-3">Required Field</span>
                 )}
               </Form.Label>
               <Col sm="6" className="align-self-center">
                 <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-                  <legend className="sr-only">Do you have cause of death for most subjects?</legend>
+                  <legend className="visually-hidden">Do you have cause of death for most subjects?</legend>
                 <Form.Check type="radio" id="haveDeathCause-no" name="haveDeathCause" inline>
                   <Form.Check.Input
                     type="radio"
-                    className="mr-2"
+                    className="me-2"
                     checked={mortality.haveDeathCause === 0}
                     onClick={() => {
                       if (!isReadOnly) {
@@ -564,7 +564,7 @@ const MortalityForm = ({ ...props }) => {
                 <Form.Check type="radio" id="haveDeathCause-yes" name="haveDeathCause" inline>
                   <Form.Check.Input
                     type="radio"
-                    className="mr-2"
+                    className="me-2"
                     checked={mortality.haveDeathCause === 1}
                     onClick={() => {
                       if (!isReadOnly) {
@@ -579,18 +579,18 @@ const MortalityForm = ({ ...props }) => {
               </Col>
             </Form>
 
-            <Form.Group as={Row} className={saved && errors.otherCodeSpecify && "has-error"}>
+            <Form.Group as={Row} className={classNames("form-group", saved && errors.otherCodeSpecify && "has-error")}>
               <Form.Label column sm="12" style={{ fontWeight: "normal" }}>
                 If yes, what type of death code was used? (Select all that apply)
-                {saved && errors.coded && <span className="font-weight-normal text-danger ml-3">Required Field</span>}
+                {saved && errors.coded && <span className="fw-normal text-danger ms-3">Required Field</span>}
               </Form.Label>
               <Col sm="12">
                 <div key="checkbox" className="mb-3">
-                  <Form.Check className="pl-0" id="icd9-checkbox" name="icd9">
+                  <Form.Check className="ps-0" id="icd9-checkbox" name="icd9">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={mortality.icd9 === 1}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
@@ -603,11 +603,11 @@ const MortalityForm = ({ ...props }) => {
                     <Form.Check.Label htmlFor="icd9-checkbox" style={{ fontWeight: "normal" }}>ICD-9</Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check className="pl-0" id="icd10-checkbox" name="icd10">
+                  <Form.Check className="ps-0" id="icd10-checkbox" name="icd10">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={mortality.icd10 === 1}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
@@ -620,11 +620,11 @@ const MortalityForm = ({ ...props }) => {
                     <Form.Check.Label htmlFor="icd10-checkbox" style={{ fontWeight: "normal" }}>ICD-10</Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check className="pl-0" id="notCoded-checkbox" name="notCoded">
+                  <Form.Check className="ps-0" id="notCoded-checkbox" name="notCoded">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={mortality.notCoded === 1}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
@@ -637,11 +637,11 @@ const MortalityForm = ({ ...props }) => {
                     <Form.Check.Label htmlFor="notCoded-checkbox" style={{ fontWeight: "normal" }}>Not Coded</Form.Check.Label>
                   </Form.Check>
 
-                  <Form.Check className="pl-0" id="otherCode-checkbox" name="otherCode">
+                  <Form.Check className="ps-0" id="otherCode-checkbox" name="otherCode">
                     <Form.Check.Input
                       bsPrefix
                       type="checkbox"
-                      className="mr-2"
+                      className="me-2"
                       checked={mortality.otherCode === 1}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
@@ -676,7 +676,7 @@ const MortalityForm = ({ ...props }) => {
               </Col>
             </Form.Group>
 
-            <Form.Group as={Row} className={saved && errors.deathNumbers && "has-error"}>
+            <Form.Group as={Row} className={classNames("form-group", saved && errors.deathNumbers && "has-error")}>
               <Form.Label column sm="12">
                 E.5 What is the number of deaths in your cohort as of most recent mortality follow-up?
                 <span className="error-text">*</span>

@@ -315,7 +315,7 @@ class ManageCohort extends Component {
           style={{ verticalAlign: "middle", marginBottom: "-15px" }}>
           <div className="d-flex flex-wrap flex-fill justify-content-left">
             <div
-              className="mr-3 mb-0"
+              className="me-3 mb-0"
               style={{
                 width: "290px",
                 minWidth: "175px",
@@ -344,7 +344,7 @@ class ManageCohort extends Component {
                 }}></i>
             </div>
 
-            <div id="cohortStatus" className="filter-component mr-2" style={{ minWidth: "125px" }}>
+            <div id="cohortStatus" className="filter-component me-2" style={{ minWidth: "125px" }}>
               <CohortStatusList
                 hasUnknown={true}
                 values={this.state.filter.cohortStatus}

@@ -103,7 +103,7 @@ const QuestionnaireHeader = ({ ...props }) => {
           <div>
             <p className="welcome p-0">
               <NavLink to="/admin/managecohort">
-                <i className="fas fa-chevron-left mr-2" />
+                <i className="fas fa-chevron-left me-2" />
                 Back to Manage Cohorts
               </NavLink>
             </p>

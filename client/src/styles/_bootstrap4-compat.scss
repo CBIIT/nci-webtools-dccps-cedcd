@@ -1,0 +1,119 @@
+// Bootstrap 4 rules that Bootstrap 5 dropped or changed but the app's markup still relies on.
+// Loaded straight after Bootstrap, as Bootstrap 4 was, so the Bootstrap 3 sheet and app styles still override it.
+
+ol,
+ul {
+  padding-left: 40px;
+}
+
+label {
+  margin-bottom: 0.5rem;
+}
+
+// Bootstrap 4 had no .form-label rule, so elements other than <label> rendered as Form.Label had no margin.
+.form-label:where(:not(label)) {
+  margin-bottom: 0;
+}
+
+legend {
+  float: none;
+  max-width: 100%;
+  line-height: inherit;
+  white-space: normal;
+
+  + * {
+    clear: none;
+  }
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-control[readonly] {
+  background-color: $input-disabled-bg;
+  opacity: 1;
+}
+
+.form-control-file {
+  display: block;
+  width: 100%;
+}
+
+.close {
+  float: right;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: $black;
+  text-shadow: 0 1px 0 $white;
+  opacity: 0.5;
+}
+
+button.close {
+  padding: 0;
+  background-color: transparent;
+  border: 0;
+}
+
+// The Contact and cohort-saved popups are hand-made `.modal-header`s outside a Bootstrap `.modal`,
+// so Bootstrap 5's `--bs-modal-*` variables are not defined for them.
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1rem;
+  border-bottom: 1px solid $border-color;
+  border-top-left-radius: calc(0.3rem - 1px);
+  border-top-right-radius: calc(0.3rem - 1px);
+
+  .close {
+    padding: 1rem;
+    margin: -1rem -1rem -1rem auto;
+  }
+}
+
+// Bootstrap 4 tooltips keep the arrow inside a padded tooltip box placed right against the target.
+// Bootstrap 5 puts the arrow outside the box and react-bootstrap offsets the box by 6px instead,
+// so Reminder sets `offset={[0, 0]}` to keep the Bootstrap 4 position.
+.bs-tooltip-top,
+.bs-tooltip-bottom {
+  padding: $tooltip-arrow-height 0;
+}
+
+.bs-tooltip-start,
+.bs-tooltip-end {
+  padding: 0 $tooltip-arrow-height;
+}
+
+.bs-tooltip-top .tooltip-arrow {
+  bottom: 0;
+
+  &::before {
+    top: 0;
+  }
+}
+
+.bs-tooltip-bottom .tooltip-arrow {
+  top: 0;
+
+  &::before {
+    bottom: 0;
+  }
+}
+
+.bs-tooltip-start .tooltip-arrow {
+  right: 0;
+
+  &::before {
+    left: 0;
+  }
+}
+
+.bs-tooltip-end .tooltip-arrow {
+  left: 0;
+
+  &::before {
+    right: 0;
+  }
+}

@@ -1,6 +1,7 @@
 /* EXTERNAL GLOBAL CSS */
-// Bootstrap v4.5.3
-@import "bootstrap/scss/bootstrap";
+// Bootstrap v5.3, configured to look like the Bootstrap 4 the app was built on
+@import "./styles/bootstrap";
+@import "./styles/bootstrap4-compat";
 // Bootstrap v3.3.7
 @import "../public/assets/css/bootstrap-v3";
 // Font styles

@@ -178,7 +178,7 @@ class Contact extends Component {
         <div id="myModal" className={success_back} onClick={this.handleModalClick}>
           <div className={submit_cls} style={{ "textAlign": "center", "borderRadius": "10px" }}>
             <div className="modal-header">
-              <button type="button" className="close" data-dismiss="modal">
+              <button type="button" className="close" data-bs-dismiss="modal">
                 &times;
               </button>
             </div>
@@ -292,10 +292,10 @@ class Contact extends Component {
                   />
                 </div>
                 <div className="bttn-group">
-                  <Button variant="primary" type="submit" value="Submit" className="col-lg-2 col-md-6 float-right">
+                  <Button variant="primary" type="submit" value="Submit" className="col-lg-2 col-md-6 float-end">
                     Submit
                   </Button>
-                  <Button variant="secondary" className="col-lg-2 col-md-6 float-right" onClick={this.handleClear}>
+                  <Button variant="secondary" className="col-lg-2 col-md-6 float-end" onClick={this.handleClear}>
                     Clear
                   </Button>
                 </div>

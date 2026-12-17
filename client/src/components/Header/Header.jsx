@@ -52,13 +52,13 @@ export default function Header(props) {
         <div className="row">
           {(isLoggedIn && (
             <div className="col-12">
-              <a className="login-button float-right" href="/api/logout" style={{ margin: "5px" }} target="_self">
+              <a className="login-button float-end" href="/api/logout" style={{ margin: "5px" }} target="_self">
                 Logout
               </a>
             </div>
           )) || (
             <div className="col-12">
-              <a className="login-button float-right" href="/api/login" style={{ margin: "5px" }} target="_self">
+              <a className="login-button float-end" href="/api/login" style={{ margin: "5px" }} target="_self">
                 Login
               </a>
             </div>

@@ -348,7 +348,7 @@ const CancerInfoForm = ({ ...props }) => {
       updateModal({
         show: true,
         footer: (
-          <div className="w-100 text-sm-right text-center">
+          <div className="w-100 text-sm-end text-center">
             <Button variant="secondary" onClick={(e) => updateModal({ show: false })}>
               Cancel
             </Button>
@@ -378,7 +378,7 @@ const CancerInfoForm = ({ ...props }) => {
       updateModal({
         show: true,
         footer: (
-          <div className="w-100 text-sm-right text-center">
+          <div className="w-100 text-sm-end text-center">
             <Button variant="secondary" onClick={(e) => updateModal({ show: false })}>
               Cancel
             </Button>
@@ -521,8 +521,8 @@ const CancerInfoForm = ({ ...props }) => {
                   Please select each cancer type below and enter its participant counts by ethnicity, race and sex.
                 </div>
               </div>
-              <div className="mb-4 ml-1">
-                <ButtonGroup className="ml-0 p-1">
+              <div className="mb-4 ms-1">
+                <ButtonGroup className="ms-0 p-1">
                   {lookup.cancer
                     .filter((i) => i.cancer !== "No Cancer")
                     .sort((a, b) =>
@@ -644,7 +644,7 @@ const CancerInfoForm = ({ ...props }) => {
                               />
                             </td>
                           ))}
-                          <td className="text-right bg-light-grey">
+                          <td className="text-end bg-light-grey">
                             {subTotals[keyPrefix] ? subTotals[keyPrefix].toLocaleString() : 0}
                           </td>
                         </tr>
@@ -659,13 +659,13 @@ const CancerInfoForm = ({ ...props }) => {
                         let subtotal_key = `${subTotalPre}_${lookupMap[ethnicityType].id}_${lookupMap[sex].id}`;
 
                         return (
-                          <td className="text-right bg-light-grey" key={i}>
+                          <td className="text-end bg-light-grey" key={i}>
                             {subTotals[subtotal_key] ? subTotals[subtotal_key].toLocaleString() : 0}
                           </td>
                         );
                       })}
 
-                      <td className="text-right bg-light-grey">
+                      <td className="text-end bg-light-grey">
                         {subTotals[`${cohortId}_${cancerSelected}`]
                           ? subTotals[`${cohortId}_${cancerSelected}`].toLocaleString()
                           : 0}
@@ -680,7 +680,7 @@ const CancerInfoForm = ({ ...props }) => {
               condition={activePanel === "panelB"}
               onClick={() => setActivePanel(activePanel === "panelB" ? "" : "panelB")}
               panelTitle="Cancer Information">
-              <Form.Group className={classNames(submitted && errors.ci_confirmed_cancer_date && "has-error")}>
+              <Form.Group className={classNames("form-group", submitted && errors.ci_confirmed_cancer_date && "has-error")}>
                 <Form.Label htmlFor="ci_confirmed_cancer_date" className="required-label">
                   D.2 Please enter the most recent date when confirmed cancer cases were ascertained:
                 </Form.Label>
@@ -700,12 +700,12 @@ const CancerInfoForm = ({ ...props }) => {
                 {/* {submitted && errors.ci_confirmed_cancer_date && <span className="help-block">Required Field.</span>} */}
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group className="form-group">
                 <Form.Label>
                   <span className="required-label">D.3 How were your cancer cases ascertained?</span>
-                  <span className="font-weight-normal"> (Select all that apply)</span>
+                  <span className="fw-normal"> (Select all that apply)</span>
                 </Form.Label>
-                {submitted && errors.ci_ascertained_type && <span className="ml-3 text-danger">Required Field</span>}
+                {submitted && errors.ci_ascertained_type && <span className="ms-3 text-danger">Required Field</span>}
 
                 <div className="mb-3">
                   <CheckedInputs
@@ -742,11 +742,11 @@ const CancerInfoForm = ({ ...props }) => {
                 </div>
               </Form.Group>
 
-              <Form.Group className={classNames(submitted && errors.ci_confirmed_cancer_date && "has-error")}>
+              <Form.Group className={classNames("form-group", submitted && errors.ci_confirmed_cancer_date && "has-error")}>
                 <Form.Label className="required-label">
                   D.4 Did you collect information about cancer recurrence?
                 </Form.Label>
-                {submitted && errors.ci_cancer_recurrence && <span className="ml-3 text-danger">Required Field</span>}
+                {submitted && errors.ci_cancer_recurrence && <span className="ms-3 text-danger">Required Field</span>}
 
                 <CheckedInputs
                   options={[
@@ -756,12 +756,12 @@ const CancerInfoForm = ({ ...props }) => {
                 />
               </Form.Group>
 
-              <Form.Group className={classNames(submitted && errors.ci_confirmed_cancer_date && "has-error")}>
+              <Form.Group className={classNames("form-group", submitted && errors.ci_confirmed_cancer_date && "has-error")}>
                 <Form.Label className="required-label">
                   D.5 Do you have second/subsequent primary cancer diagnoses?
                 </Form.Label>
                 {submitted && errors.ci_second_primary_diagnosis && (
-                  <span className="ml-3 text-danger">Required Field</span>
+                  <span className="ms-3 text-danger">Required Field</span>
                 )}
 
                 <CheckedInputs
@@ -772,10 +772,10 @@ const CancerInfoForm = ({ ...props }) => {
                 />
               </Form.Group>
 
-              <Form.Group className={classNames(submitted && errors.ci_confirmed_cancer_date && "has-error")}>
+              <Form.Group className={classNames("form-group", submitted && errors.ci_confirmed_cancer_date && "has-error")}>
                 <Form.Label className="required-label">D.6 Do you have cancer treatment data?</Form.Label>
                 {submitted && errors.ci_cancer_treatment_data && (
-                  <span className="ml-3 text-danger">Required Field</span>
+                  <span className="ms-3 text-danger">Required Field</span>
                 )}
 
                 <CheckedInputs
@@ -791,12 +791,12 @@ const CancerInfoForm = ({ ...props }) => {
                 />
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group className="form-group">
                 <Form.Label>
                   <span className="required-label">D.6a Specify the treatment information you have:</span>
-                  <span className="font-weight-normal"> (Select all that apply)</span>
+                  <span className="fw-normal"> (Select all that apply)</span>
                 </Form.Label>
-                {submitted && errors.ci_treatment_data_type && <span className="ml-3 text-danger">Required Field</span>}
+                {submitted && errors.ci_treatment_data_type && <span className="ms-3 text-danger">Required Field</span>}
 
                 <div className="mb-3">
                   <CheckedInputs
@@ -842,14 +842,14 @@ const CancerInfoForm = ({ ...props }) => {
                 </div>
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group className="form-group">
                 <Form.Label>
                   <span className="required-label">
                     D.6b Specify the data sources the treatment information is from:
                   </span>
-                  <span className="font-weight-normal"> (Select all that apply)</span>
+                  <span className="fw-normal"> (Select all that apply)</span>
                 </Form.Label>
-                {submitted && errors.ci_data_source_type && <span className="ml-3 text-danger">Required Field</span>}
+                {submitted && errors.ci_data_source_type && <span className="ms-3 text-danger">Required Field</span>}
 
                 <div className="mb-3">
                   <CheckedInputs
@@ -904,12 +904,12 @@ const CancerInfoForm = ({ ...props }) => {
                 </div>
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group className="form-group">
                 <Form.Label className="required-label">
                   D.6c Would it be possible to collect treatment information from medical records or other sources?
                 </Form.Label>
                 {submitted && errors.ci_collect_other_information && (
-                  <span className="ml-3 text-danger">Required Field</span>
+                  <span className="ms-3 text-danger">Required Field</span>
                 )}
 
                 <CheckedInputs
@@ -920,9 +920,9 @@ const CancerInfoForm = ({ ...props }) => {
                 />
               </Form.Group>
 
-              <Form.Group className={classNames(submitted && errors.ci_confirmed_cancer_date && "has-error")}>
+              <Form.Group className={classNames("form-group", submitted && errors.ci_confirmed_cancer_date && "has-error")}>
                 <Form.Label className="required-label">D.7 Do you have cancer staging data?</Form.Label>
-                {submitted && errors.ci_cancer_staging_data && <span className="ml-3 text-danger">Required Field</span>}
+                {submitted && errors.ci_cancer_staging_data && <span className="ms-3 text-danger">Required Field</span>}
 
                 <CheckedInputs
                   options={[
@@ -932,9 +932,9 @@ const CancerInfoForm = ({ ...props }) => {
                 />
               </Form.Group>
 
-              <Form.Group className={classNames(submitted && errors.ci_confirmed_cancer_date && "has-error")}>
+              <Form.Group className={classNames("form-group", submitted && errors.ci_confirmed_cancer_date && "has-error")}>
                 <Form.Label className="required-label">D.8 Do you have tumor grade data?</Form.Label>
-                {submitted && errors.ci_tumor_grade_data && <span className="ml-3 text-danger">Required Field</span>}
+                {submitted && errors.ci_tumor_grade_data && <span className="ms-3 text-danger">Required Field</span>}
 
                 <CheckedInputs
                   options={[
@@ -945,10 +945,10 @@ const CancerInfoForm = ({ ...props }) => {
               </Form.Group>
 
               <Form.Group
-                className={classNames(submitted && errors.ci_tumor_genetic_markers_data_describe && "has-error")}>
+                className={classNames("form-group", submitted && errors.ci_tumor_genetic_markers_data_describe && "has-error")}>
                 <Form.Label className="required-label">D.9 Do you have tumor genetic markers data?</Form.Label>
                 {submitted && errors.ci_tumor_genetic_markers_data && (
-                  <span className="ml-3 text-danger">Required Field</span>
+                  <span className="ms-3 text-danger">Required Field</span>
                 )}
 
                 <div className="mb-3">
@@ -985,10 +985,10 @@ const CancerInfoForm = ({ ...props }) => {
                 </div>
               </Form.Group>
 
-              <Form.Group className={classNames(submitted && errors.ci_confirmed_cancer_date && "has-error")}>
+              <Form.Group className={classNames("form-group", submitted && errors.ci_confirmed_cancer_date && "has-error")}>
                 <Form.Label className="required-label">D.10 Were cancer cases histologically confirmed?</Form.Label>
                 {submitted && errors.ci_histologically_confirmed && (
-                  <span className="ml-3 text-danger">Required Field</span>
+                  <span className="ms-3 text-danger">Required Field</span>
                 )}
 
                 <CheckedInputs
@@ -1000,10 +1000,10 @@ const CancerInfoForm = ({ ...props }) => {
                 />
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group className="form-group">
                 <Form.Label>
                   D.11 Do you have histological and/or molecular cancer subtyping?
-                  <span className="font-weight-normal"> (Select all that apply)</span>
+                  <span className="fw-normal"> (Select all that apply)</span>
                 </Form.Label>
 
                 <CheckedInputs

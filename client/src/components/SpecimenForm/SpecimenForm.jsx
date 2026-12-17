@@ -818,11 +818,11 @@ const SpecimenForm = ({ ...props }) => {
     let key = field_id;
 
     return (
-      <Form.Check type="checkbox" className="pl-0" id={key} key={key} name={key}>
+      <Form.Check type="checkbox" className="ps-0" id={key} key={key} name={key}>
         <Form.Check.Input
           bsPrefix
           type="checkbox"
-          className="mr-2"
+          className="me-2"
           key={key}
           disabled={
             g1to6List.includes(key) ? "" : g1to6Flag ? true : isNull(disabled_id) ? "" : +specimen[disabled_id] !== 1
@@ -854,13 +854,13 @@ const SpecimenForm = ({ ...props }) => {
     let item = field.items;
     if (item && item.length === 2)
       return (
-        <Form.Group as={Row}>
+        <Form.Group className="form-group" as={Row}>
           <Form.Label column sm="12">
             {field.title}
           </Form.Label>
           {[0, 1].map((v, idx) => (
             <>
-              <Col className="mb-0 pl-0" sm="12">
+              <Col className="mb-0 ps-0" sm="12">
                 <Col sm="5">
                   <label className="required-label">
                     {item[v].field_id.includes("Baseline") ? title[0] : title[1]}
@@ -868,7 +868,7 @@ const SpecimenForm = ({ ...props }) => {
                 </Col>
                 <Col sm="7">
                   <RadioButtonInput {...item[v]} />
-                  {errors[item[v].field_id] && saved && <span className="text-danger ml-3">Required Field</span>}
+                  {errors[item[v].field_id] && saved && <span className="text-danger ms-3">Required Field</span>}
                 </Col>
               </Col>
             </>
@@ -877,16 +877,16 @@ const SpecimenForm = ({ ...props }) => {
       );
     else
       return (
-        <Form.Group as={Row}>
+        <Form.Group className="form-group" as={Row}>
           <Form.Label column sm="12">
             {field.title}
             <span className="error-text">*</span>
             {errors[item[0].field_id] && saved && !g1to6Flag && (
-              <span className="ml-3 text-danger font-weight-normal">Required Field</span>
+              <span className="ms-3 text-danger fw-normal">Required Field</span>
             )}
           </Form.Label>
 
-          <Col sm="12" className="mb-0 pl-0">
+          <Col sm="12" className="mb-0 ps-0">
             <Col sm="4">
               <RadioButtonInput {...item[0]} />
             </Col>
@@ -906,19 +906,19 @@ const SpecimenForm = ({ ...props }) => {
         } else if (field.title === "G.6 Other(e.g. toenails)") {
           let item = field.items;
           return (
-            <Form.Group as={Row} sm="12" className="mb-0">
+            <Form.Group as={Row} sm="12" className="form-group mb-0">
               <Form.Label column sm="12">
                 G.6 Other (e.g. toenails)
               </Form.Label>
 
-              <Col className="mb-0 pl-0" sm="12">
+              <Col className="mb-0 ps-0" sm="12">
                 <Col sm="5">
                   Collected at baseline<span className="error-text">*</span>
                 </Col>
                 <Col sm="3" className="align-self-center">
                   <RadioButtonInput {...item[0]} />
                   {errors.bioOtherBaseline && saved && (
-                    <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                    <span className="text-danger ms-3 fw-normal">Required Field</span>
                   )}
                 </Col>
               </Col>
@@ -930,7 +930,7 @@ const SpecimenForm = ({ ...props }) => {
                   "align-self-center",
                   saved && +specimen.bioOtherBaseline === 1 && errors.bioOtherBaselineSpecify && "has-error",
                 )}>
-                <Form.Label className="pl-0" column sm="12" style={{ fontWeight: "normal" }}>
+                <Form.Label className="ps-0" column sm="12" style={{ fontWeight: "normal" }}>
                   If yes, please specify
                 </Form.Label>
                 <Reminder
@@ -961,14 +961,14 @@ const SpecimenForm = ({ ...props }) => {
 
               {/* G6 OtherTime Specify */}
 
-              <Col sm="12" className="mb-0 pl-0">
+              <Col sm="12" className="mb-0 ps-0">
                 <Col sm="5">
                   Collected at other time points<span className="error-text">*</span>
                 </Col>
                 <Col sm="3" className="align-self-center">
                   <RadioButtonInput {...item[1]} />
                   {errors.bioOtherOtherTime && saved && (
-                    <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                    <span className="text-danger ms-3 fw-normal">Required Field</span>
                   )}
                 </Col>
               </Col>
@@ -980,7 +980,7 @@ const SpecimenForm = ({ ...props }) => {
                   "align-self-center",
                   saved && errors.bioOtherOtherTimeSpecify && specimen.bioOtherOtherTime === 1 && "has-error",
                 )}>
-                <Form.Label className="pl-0" column sm="12" style={{ fontWeight: "normal" }}>
+                <Form.Label className="ps-0" column sm="12" style={{ fontWeight: "normal" }}>
                   If yes, please specify
                 </Form.Label>
                 <Reminder
@@ -1138,18 +1138,18 @@ const SpecimenForm = ({ ...props }) => {
               </p>
             </div>
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.1 Blood
               </Form.Label>
-              <Col className="mb-0 pl-0" sm="12">
+              <Col className="mb-0 ps-0" sm="12">
                 <Col sm="5">
                   <label className="required-label">Collected at baseline</label>
                 </Col>
                 <Col sm="3" className="align-self-center">
                   <RadioButtonInput field_id="bioBloodBaseline" />
                   {errors.bioBloodBaseline && saved && (
-                    <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                    <span className="text-danger ms-3 fw-normal">Required Field</span>
                   )}
                 </Col>
                 <Col sm="12">
@@ -1160,7 +1160,7 @@ const SpecimenForm = ({ ...props }) => {
                       specimen.bioBloodBaselinePlasma === 0 &&
                       specimen.bioBloodBaselineBuffyCoat === 0 &&
                       specimen.bioBloodBaselineOtherDerivative === 0 &&
-                      saved && <span className="text-danger ml-3 font-weight-normal">Required Field</span>}{" "}
+                      saved && <span className="text-danger ms-3 fw-normal">Required Field</span>}{" "}
                   </div>
                   <CheckBoxInputs
                     optionList={[
@@ -1180,7 +1180,7 @@ const SpecimenForm = ({ ...props }) => {
                 <br></br>
               </Col>
 
-              <Col className="mb-0 pl-0" sm="12">
+              <Col className="mb-0 ps-0" sm="12">
                 <Col sm="5">
                   <label className="required-label">Collected at other time points</label>
                 </Col>
@@ -1188,7 +1188,7 @@ const SpecimenForm = ({ ...props }) => {
                 <Col sm="3" className="align-self-center">
                   <RadioButtonInput field_id="bioBloodOtherTime" />
                   {errors.bioBloodOtherTime && saved && (
-                    <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                    <span className="text-danger ms-3 fw-normal">Required Field</span>
                   )}
                 </Col>
                 <Col sm="12">
@@ -1199,7 +1199,7 @@ const SpecimenForm = ({ ...props }) => {
                       specimen.bioBloodOtherTimePlasma === 0 &&
                       specimen.bioBloodOtherTimeBuffyCoat === 0 &&
                       specimen.bioBloodOtherTimeOtherDerivative === 0 &&
-                      saved && <span className="text-danger ml-3 font-weight-normal">Required Field</span>}{" "}
+                      saved && <span className="text-danger ms-3 fw-normal">Required Field</span>}{" "}
                   </div>
                   <CheckBoxInputs
                     optionList={[
@@ -1236,11 +1236,11 @@ const SpecimenForm = ({ ...props }) => {
             condition={activePanel === "panelC"}
             onClick={() => setActivePanel(activePanel === "panelC" ? "" : "panelC")}
             panelTitle="Metabolomics Data">
-            <Form.Group as={Row} sm="12">
+            <Form.Group className="form-group" as={Row} sm="12">
               <Form.Label column sm="8">
                 G.15 Metabolomic Data (from MS and/or NMR)<span className="error-text">*</span>
                 {errors.bioMetabolomicData && saved && !g1to6Flag && (
-                  <span className="ml-3 text-danger font-weight-normal">Required Field</span>
+                  <span className="ms-3 text-danger fw-normal">Required Field</span>
                 )}
               </Form.Label>
 
@@ -1253,11 +1253,11 @@ const SpecimenForm = ({ ...props }) => {
             </Form.Group>
 
             {/* G15 a */}
-            <Form.Group as={Row} sm="12">
+            <Form.Group className="form-group" as={Row} sm="12">
               <Form.Label column sm="12">
                 G.15a Are the biospecimens collected fasting samples?<span className="error-text">*</span>
                 {+specimen.bioMetabolomicData === 1 && errors.bioMetaFastingSample && saved && !g1to6Flag && (
-                  <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                  <span className="text-danger ms-3 fw-normal">Required Field</span>
                 )}
               </Form.Label>
               <Col className="align-self-center" sm="12">
@@ -1266,20 +1266,20 @@ const SpecimenForm = ({ ...props }) => {
             </Form.Group>
 
             {/* G15 b */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15b What are the disease outcome(s) in your study?<span className="error-text">*</span>
-                <span className="font-weight-normal"> (Select all that apply)</span>
+                <span className="fw-normal"> (Select all that apply)</span>
                 {+specimen.bioMetabolomicData === 1 &&
                   errors.bioMetaOutcomesInCancerStudy &&
                   errors.bioMetaOutcomesInCvdStudy &&
                   errors.bioMetaOutcomesInDiabetesStudy &&
                   errors.bioMetaOutcomesInOtherStudy &&
                   saved &&
-                  !g1to6Flag && <span className="text-danger ml-3 font-weight-normal">Required Field</span>}
+                  !g1to6Flag && <span className="text-danger ms-3 fw-normal">Required Field</span>}
               </Form.Label>
 
-              <Col className="mb-0 pl-0" sm="12">
+              <Col className="mb-0 ps-0" sm="12">
                 <Col sm="12">
                   <CheckBoxInputs
                     optionList={[
@@ -1349,12 +1349,12 @@ const SpecimenForm = ({ ...props }) => {
             </Form.Group>
 
             {/* G15 c */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15c Are you a member of the Consortium of Metabolomics Studies (COMETS)?
                 <span className="error-text">*</span>
                 {+specimen.bioMetabolomicData === 1 && errors.bioMemberOfMetabolomicsStudies && saved && (
-                  <span className="text-danger ml-3 font-weight-normal">Required Field</span>
+                  <span className="text-danger ms-3 fw-normal">Required Field</span>
                 )}
               </Form.Label>
               <Col className="align-self-center" sm="12">
@@ -1363,7 +1363,7 @@ const SpecimenForm = ({ ...props }) => {
             </Form.Group>
 
             {/* G15 d */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15d What is the number of participants with metabolomics data in your study?
                 <span className="error-text">*</span>
@@ -1400,7 +1400,7 @@ const SpecimenForm = ({ ...props }) => {
             </Form.Group>
 
             {/* G15 e */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15e Which laboratory or company was used for the analysis?<span className="error-text">*</span>
               </Form.Label>
@@ -1439,7 +1439,7 @@ const SpecimenForm = ({ ...props }) => {
             </Form.Group>
 
             {/* G15 f */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15f Which type(s) of analytical platform was used, (e.g., NMR, Orbitrap mass spectrometry, QTOF mass
                 spectrometry)?<span className="error-text">*</span>
@@ -1480,7 +1480,7 @@ const SpecimenForm = ({ ...props }) => {
 
             {/* G15 g*/}
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15g Which separation platform(s) was used (e.g., GC, HILIC, RPLC, Ion pairing LC)?
                 <span className="error-text">*</span>
@@ -1521,7 +1521,7 @@ const SpecimenForm = ({ ...props }) => {
 
             {/* G15 h */}
 
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15h How many metabolites were measured?<span className="error-text">*</span>
               </Form.Label>
@@ -1559,7 +1559,7 @@ const SpecimenForm = ({ ...props }) => {
             </Form.Group>
 
             {/* G15 i */}
-            <Form.Group as={Row}>
+            <Form.Group className="form-group" as={Row}>
               <Form.Label column sm="12">
                 G.15i What year were samples analyzed?<span className="error-text">*</span>
               </Form.Label>

@@ -39,10 +39,10 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
   return (
     <Form id={id}>
       <Col sm="12" className="py-3 px-0" style={{ border: "1px solid lightgray" }}>
-        <Col sm="6" className="pl-0">
-          <Form.Group as={Row} className="mb-1">
+        <Col sm="6" className="ps-0">
+          <Form.Group as={Row} className="form-group mb-1">
             <Form.Label column sm="6" style={{ fontWeight: "normal" }}>
-              <span className="pl-3">
+              <span className="ps-3">
                 Name<span className="error-text">*</span>
               </span>
             </Form.Label>
@@ -80,9 +80,9 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
               )}
             </Col>
           </Form.Group>
-          <Form.Group as={Row} className="mb-1">
+          <Form.Group as={Row} className="form-group mb-1">
             <Form.Label column sm="6" style={{ fontWeight: "normal" }}>
-              <span className="pl-3">
+              <span className="ps-3">
                 Institution<span className="error-text">*</span>
               </span>
             </Form.Label>
@@ -120,9 +120,9 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
               )}
             </Col>
           </Form.Group>
-          <Form.Group as={Row} className="mb-1">
+          <Form.Group as={Row} className="form-group mb-1">
             <Form.Label column sm="6" style={{ fontWeight: "normal" }}>
-              <span className="pl-3">
+              <span className="ps-3">
                 Email<span className="error-text">*</span>
               </span>
             </Form.Label>
@@ -163,7 +163,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
         </Col>
         <Col sm="6">
           {idx !== "0" && !disabled && (
-            <div className="inspectorClose float-right" style={{ color: "blue" }} onClick={() => handleRemove(idx)}>
+            <div className="inspectorClose float-end" style={{ color: "blue" }} onClick={() => handleRemove(idx)}>
               Remove
             </div>
           )}

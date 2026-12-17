@@ -243,12 +243,10 @@ class ManageUser extends Component {
         <div
           className="col-md-12 col-12"
           style={{ verticalAlign: "middle", marginBottom: "-15px", paddingBottom: "0px" }}>
-          <div className="col-lg-3 col-md-6 col-sm-5 col-8 pl-0" style={{ paddingBottom: "0px" }}>
+          <div className="col-lg-3 col-md-6 col-sm-5 col-8 ps-0" style={{ paddingBottom: "0px" }}>
             <div className="input-group">
-              <div className="input-group-prepend">
-                <div className="input-group-text" id="btnGroupAddon2">
-                  <i className="fa fa-search"></i>
-                </div>
+              <div className="input-group-text" id="btnGroupAddon2">
+                <i className="fa fa-search"></i>
               </div>
 
               <input

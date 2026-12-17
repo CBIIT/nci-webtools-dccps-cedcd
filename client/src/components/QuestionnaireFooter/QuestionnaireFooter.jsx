@@ -46,7 +46,7 @@ export default function QuestionnaireFooter({
 
       <Button
         variant="primary"
-        className="col-lg-2 col-md-6 mr-auto"
+        className="col-lg-2 col-md-6 me-auto"
         onClick={(e) => {
           e.preventDefault();
           if (handleNext) {

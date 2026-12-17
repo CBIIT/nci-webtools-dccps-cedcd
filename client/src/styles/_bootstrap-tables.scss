@@ -1,0 +1,76 @@
+// Bootstrap 4.6 tables. Bootstrap 5 colours every cell through CSS variables
+// (`.table > :not(caption) > * > *`), which overrides the app's own cell backgrounds and text colours.
+.table {
+  width: 100%;
+  margin-bottom: $spacer;
+  color: $body-color;
+
+  th,
+  td {
+    padding: $table-cell-padding-y $table-cell-padding-x;
+    vertical-align: top;
+    border-top: $border-width solid $border-color;
+  }
+
+  thead th {
+    vertical-align: bottom;
+    border-bottom: (2 * $border-width) solid $border-color;
+  }
+
+  tbody + tbody {
+    border-top: (2 * $border-width) solid $border-color;
+  }
+}
+
+.table-sm {
+  th,
+  td {
+    padding: $table-cell-padding-y-sm $table-cell-padding-x-sm;
+  }
+}
+
+.table-bordered {
+  border: $border-width solid $border-color;
+
+  th,
+  td {
+    border: $border-width solid $border-color;
+  }
+
+  thead {
+    th,
+    td {
+      border-bottom-width: 2 * $border-width;
+    }
+  }
+}
+
+.table-borderless {
+  th,
+  td,
+  thead th,
+  tbody + tbody {
+    border: 0;
+  }
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+  background-color: rgba($black, 0.05);
+}
+
+.table-hover tbody tr:hover {
+  color: $body-color;
+  background-color: rgba($black, 0.075);
+}
+
+.table-responsive {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  > .table-bordered {
+    border: 0;
+  }
+}
+

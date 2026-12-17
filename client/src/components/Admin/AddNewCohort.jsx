@@ -313,7 +313,7 @@ class AddNewCohort extends Component {
           <div id="myModal" className={success_back} onClick={this.handleModalClick}>
             <div className={submit_cls} style={{ textAlign: "center", borderRadius: "10px" }}>
               <div className="modal-header">
-                <button type="button" className="close" data-dismiss="modal">
+                <button type="button" className="close" data-bs-dismiss="modal">
                   &times;
                 </button>
               </div>
@@ -327,7 +327,7 @@ class AddNewCohort extends Component {
               <div id="contactt-header" className="col-md-12">
                 <p className="welcome p-0">
                   <NavLink to="/admin/managecohort">
-                    <i className="fas fa-chevron-left mr-2" />
+                    <i className="fas fa-chevron-left me-2" />
                     Back to Manage Cohorts
                   </NavLink>
                 </p>
@@ -336,7 +336,7 @@ class AddNewCohort extends Component {
               <div id="contact-col-1" className="col-md-6 contact-col">
                 <Form onSubmit={this.handleSubmit}>
                   <p id="ctl11_rg_errorMsg" className="bg-danger"></p>
-                  <Form.Group id="ctl11_div_cohortName">
+                  <Form.Group className="form-group" id="ctl11_div_cohortName">
                     <Form.Label className="oneLineLabel" htmlFor="cu_firstName">
                       Cohort Name<span className="error-text">*</span>
                     </Form.Label>
@@ -353,7 +353,7 @@ class AddNewCohort extends Component {
                       onChange={(e) => this.handleChange("cohortName", e)}
                     />
                   </Form.Group>
-                  <Form.Group id="ctl11_div_cohortAcronym">
+                  <Form.Group className="form-group" id="ctl11_div_cohortAcronym">
                     <Form.Label className="oneLineLabel" htmlFor="cu_lastName">
                       Cohort Acronym<span className="error-text">*</span>
                     </Form.Label>
@@ -370,7 +370,7 @@ class AddNewCohort extends Component {
                       onChange={(e) => this.handleChange("cohortAcronym", e)}
                     />
                   </Form.Group>
-                  <Form.Group id="ctl11_div_cohortType">
+                  <Form.Group className="form-group" id="ctl11_div_cohortType">
                     <Form.Label className="oneLineLabel" htmlFor="cu_type">
                       Cohort Type<span className="error-text">*</span>
                     </Form.Label>
@@ -390,7 +390,7 @@ class AddNewCohort extends Component {
                       />
                     </div>
                   </Form.Group>
-                  <Form.Group id="ctl11_div_organization" className={org_cls}>
+                  <Form.Group id="ctl11_div_organization" className={`form-group ${org_cls}`}>
                     <Form.Label className="oneLineLabel" htmlFor="cohort_owners_select">
                       Cohort Owner(s)
                     </Form.Label>
@@ -405,7 +405,7 @@ class AddNewCohort extends Component {
                       />
                     </div>
                   </Form.Group>
-                  <Form.Group id="ctl11_div_message">
+                  <Form.Group className="form-group" id="ctl11_div_message">
                     <Form.Label className="oneLineLabel" htmlFor="cu_message">
                       Notes{" "}
                     </Form.Label>
@@ -424,10 +424,10 @@ class AddNewCohort extends Component {
                     />
                   </Form.Group>
                   <div className="bttn-group" style={{ width: "90%" }}>
-                    <Button variant="primary" type="submit" value="Submit" className="col-lg-2 col-md-6 float-right">
+                    <Button variant="primary" type="submit" value="Submit" className="col-lg-2 col-md-6 float-end">
                       Submit
                     </Button>
-                    <Button variant="secondary" className="col-lg-2 col-md-6 float-right" onClick={this.handleCancel}>
+                    <Button variant="secondary" className="col-lg-2 col-md-6 float-end" onClick={this.handleCancel}>
                       Cancel
                     </Button>
                   </div>

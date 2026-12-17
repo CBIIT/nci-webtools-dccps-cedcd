@@ -84,7 +84,7 @@ const Person = ({
 
   return (
     <>
-      <Form.Group as={Row} className="mb-1">
+      <Form.Group as={Row} className="form-group mb-1">
         <Form.Label column sm={marginWidth} style={{ fontWeight: "normal" }}>
           Name<span className="error-text">*</span>
         </Form.Label>
@@ -129,7 +129,7 @@ const Person = ({
           )}
         </Col>
       </Form.Group>
-      <Form.Group as={Row} className="mb-1">
+      <Form.Group as={Row} className="form-group mb-1">
         <Form.Label column sm={marginWidth} style={{ fontWeight: "normal" }}>
           Position with the cohort<span className="error-text">*</span>
         </Form.Label>
@@ -174,7 +174,7 @@ const Person = ({
           )}
         </Col>
       </Form.Group>
-      <Form.Group as={Row} className="mb-1">
+      <Form.Group as={Row} className="form-group mb-1">
         <Form.Label column sm={marginWidth} style={{ fontWeight: "normal" }}>
           Phone
         </Form.Label>
@@ -241,7 +241,7 @@ const Person = ({
           </InputGroup>
         </Col>
       </Form.Group>
-      <Form.Group as={Row} className="mb-1">
+      <Form.Group as={Row} className="form-group mb-1">
         <Form.Label column sm={marginWidth} style={{ fontWeight: "normal" }}>
           Email<span className="error-text">*</span>
         </Form.Label>
