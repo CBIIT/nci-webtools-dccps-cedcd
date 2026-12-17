@@ -1,0 +1,322 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Details boxes export data > Baseline builds a dated export 1`] = `
+{
+  "filename": "compare_Baseline Data_20250304.xlsx",
+  "list": {
+    "Baseline_Data": {
+      "header": [
+        [
+          "Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)",
+        ],
+        [
+          "Table Name:",
+          "Cohort Overview Tab: Data Collected at Baseline",
+        ],
+        [
+          "Export Date:",
+          "03/04/2025",
+        ],
+        [],
+        [],
+      ],
+      "rows": [
+        {
+          "ACS": "Adults",
+          "BHC": "Women",
+          "Data Collected": "Eligibility criteria",
+          "GNS": "N/P",
+        },
+        {
+          "ACS": "1990-1995",
+          "BHC": "2001-2004",
+          "Data Collected": "Enrollment years",
+          "GNS": "N/A",
+        },
+        {
+          "ACS": "2024",
+          "BHC": "2023",
+          "Data Collected": "Most recent update",
+          "GNS": "2022",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Details boxes export data > BasicInfo builds a dated export 1`] = `
+{
+  "filename": "compare_Basic Info_20250304.xlsx",
+  "list": {
+    "Basic_Info": {
+      "header": [
+        [
+          "Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)",
+        ],
+        [
+          "Table Name:",
+          "Cohort Overview Tab: Basic Cohort Information",
+        ],
+        [
+          "Export Date:",
+          "03/04/2025",
+        ],
+        [],
+        [],
+      ],
+      "rows": [
+        {
+          "ACS": "Adults",
+          "BHC": "Women",
+          "Data Collected": "Eligibility criteria",
+          "GNS": "N/P",
+        },
+        {
+          "ACS": "1990-1995",
+          "BHC": "2001-2004",
+          "Data Collected": "Enrollment years",
+          "GNS": "N/A",
+        },
+        {
+          "ACS": "Baseline;Follow-up",
+          "BHC": "Baseline",
+          "Data Collected": "Questionnaires",
+          "GNS": "",
+        },
+        {
+          "ACS": "2024",
+          "BHC": "2023",
+          "Data Collected": "Most recent update",
+          "GNS": "2022",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Details boxes export data > Cancer builds a dated export 1`] = `
+{
+  "filename": "compare_Cancer Info_20250304.xlsx",
+  "list": {
+    "Cancer_Info": {
+      "header": [
+        [
+          "Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)",
+        ],
+        [
+          "Table Name:",
+          "Cohort Overview Tab: Cancer Information",
+        ],
+        [
+          "Export Date:",
+          "03/04/2025",
+        ],
+        [],
+        [],
+      ],
+      "rows": [
+        {
+          "ACS": "Adults",
+          "BHC": "Women",
+          "Data Collected": "Eligibility criteria",
+          "GNS": "N/P",
+        },
+        {
+          "ACS": "1990-1995",
+          "BHC": "2001-2004",
+          "Data Collected": "Enrollment years",
+          "GNS": "N/A",
+        },
+        {
+          "ACS": "2024",
+          "BHC": "2023",
+          "Data Collected": "Most recent update",
+          "GNS": "2022",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Details boxes export data > Followup builds a dated export 1`] = `
+{
+  "filename": "compare_Followup Data_20250304.xlsx",
+  "list": {
+    "Followup_Data": {
+      "header": [
+        [
+          "Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)",
+        ],
+        [
+          "Table Name:",
+          "Cohort Overview Tab: Data Collected at Followup",
+        ],
+        [
+          "Export Date:",
+          "03/04/2025",
+        ],
+        [],
+        [],
+      ],
+      "rows": [
+        {
+          "ACS": "Adults",
+          "BHC": "Women",
+          "Data Collected": "Eligibility criteria",
+          "GNS": "N/P",
+        },
+        {
+          "ACS": "1990-1995",
+          "BHC": "2001-2004",
+          "Data Collected": "Enrollment years",
+          "GNS": "N/A",
+        },
+        {
+          "ACS": "2024",
+          "BHC": "2023",
+          "Data Collected": "Most recent update",
+          "GNS": "2022",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Details boxes export data > Linkages builds a dated export 1`] = `
+{
+  "filename": "compare_Linkages and Technology_20250304.xlsx",
+  "list": {
+    "Linkages and Technology": {
+      "header": [
+        [
+          "Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)",
+        ],
+        [
+          "Table Name:",
+          "Cohort Overview Tab: Linkages and Technology",
+        ],
+        [
+          "Export Date:",
+          "03/04/2025",
+        ],
+        [],
+        [],
+      ],
+      "rows": [
+        {
+          "ACS": "Adults",
+          "BHC": "Women",
+          "Data Collected": "Eligibility criteria",
+          "GNS": "N/P",
+        },
+        {
+          "ACS": "1990-1995",
+          "BHC": "2001-2004",
+          "Data Collected": "Enrollment years",
+          "GNS": "N/A",
+        },
+        {
+          "ACS": "2024",
+          "BHC": "2023",
+          "Data Collected": "Most recent update",
+          "GNS": "2022",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Details boxes export data > Mortality builds a dated export 1`] = `
+{
+  "filename": "compare_Mortality_20250304.xlsx",
+  "list": {
+    "Mortality": {
+      "header": [
+        [
+          "Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)",
+        ],
+        [
+          "Table Name:",
+          "Cohort Overview Tab: Mortality",
+        ],
+        [
+          "Export Date:",
+          "03/04/2025",
+        ],
+        [],
+        [],
+      ],
+      "rows": [
+        {
+          "ACS": "Adults",
+          "BHC": "Women",
+          "Data Collected": "Eligibility criteria",
+          "GNS": "N/P",
+        },
+        {
+          "ACS": "1990-1995",
+          "BHC": "2001-2004",
+          "Data Collected": "Enrollment years",
+          "GNS": "N/A",
+        },
+        {
+          "ACS": "2024",
+          "BHC": "2023",
+          "Data Collected": "Most recent update",
+          "GNS": "2022",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Details boxes export data > Specimen builds a dated export 1`] = `
+{
+  "filename": "compare_Specimen Overview_20250304.xlsx",
+  "list": {
+    "Specimen Overview": {
+      "header": [
+        [
+          "Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)",
+        ],
+        [
+          "Table Name:",
+          "Cohort Overview Tab: Specimen Overview",
+        ],
+        [
+          "Export Date:",
+          "03/04/2025",
+        ],
+        [],
+        [],
+      ],
+      "rows": [
+        {
+          "ACS": "Adults",
+          "BHC": "Women",
+          "Data Collected": "Eligibility criteria",
+          "GNS": "N/P",
+        },
+        {
+          "ACS": "1990-1995",
+          "BHC": "2001-2004",
+          "Data Collected": "Enrollment years",
+          "GNS": "N/A",
+        },
+        {
+          "ACS": "2024",
+          "BHC": "2023",
+          "Data Collected": "Most recent update",
+          "GNS": "2022",
+        },
+      ],
+    },
+  },
+}
+`;

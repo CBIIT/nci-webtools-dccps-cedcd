@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 const apiProxy = {
@@ -32,5 +33,7 @@ export default defineConfig({
     globals: true,
     setupFiles: "./src/setupTests.js",
     css: false,
+    // Playwright specs run with `npm run test:visual`.
+    exclude: [...configDefaults.exclude, "tests/visual/**"],
   },
 });
