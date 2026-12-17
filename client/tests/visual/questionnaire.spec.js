@@ -216,3 +216,46 @@ test.describe("system admin pages", () => {
     await expect(page).toHaveScreenshot("view-cohort-G.png", { fullPage: true });
   });
 });
+
+// Section C save: the API's `status` picks the success or the failure ("warning") snackbar.
+// The page clock is installed so the 4 second auto-hide can be fast-forwarded.
+for (const { name, status, text } of [
+  { name: "success", status: 200, text: "Your changes were saved." },
+  { name: "warning", status: 500, text: "Your changes could not be saved." },
+]) {
+  test.describe(`save snackbar (${name})`, () => {
+    test.beforeEach(({ page }) =>
+      setup(page, [
+        ["POST", /^\/api\/questionnaire\/update_major_content\/(\d+)$/, () => ({ status, data: null })],
+        ...cohortAdminQuestionnaireRoutes,
+      ]),
+    );
+
+    test("shows, closes and auto-hides", async ({ page }) => {
+      await page.clock.install();
+      await openQuestionnaire(page, "C");
+      const save = async () => {
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        // Section C has validation errors with the fixture data; save anyway.
+        await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      };
+
+      await save();
+      const snackbar = page.getByRole("alert").filter({ hasText: text });
+      await expect(snackbar).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(page).toHaveScreenshot(`snackbar-${name}.png`);
+
+      await snackbar.getByRole("button", { name: "Close" }).click();
+      await expect(snackbar).toHaveCount(0);
+
+      await save();
+      await expect(snackbar).toBeVisible();
+      await page.clock.runFor(3500);
+      await expect(snackbar).toBeVisible();
+      await page.clock.runFor(1000);
+      await expect(snackbar).toHaveCount(0);
+    });
+  });
+}

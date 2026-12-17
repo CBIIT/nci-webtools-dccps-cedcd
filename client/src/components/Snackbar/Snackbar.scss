@@ -1,0 +1,83 @@
+// Matches the MUI Snackbar and filled Alert it replaced: bottom center, 8px from the edges on
+// small screens and 24px from the bottom from 600px up.
+.toast-container.cedcd-snackbar-container {
+  z-index: 1400;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+
+  @media (min-width: 600px) {
+    left: 50%;
+    right: auto;
+    bottom: 24px;
+    transform: translateX(-50%);
+  }
+}
+
+// The toast itself can't be a flex container: bootstrap-v3.css has `.show { display: block !important }`.
+.toast.cedcd-snackbar {
+  width: auto;
+  min-width: 288px;
+  max-width: none;
+  margin: 0;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.43;
+  letter-spacing: 0.01071em;
+  box-shadow:
+    0 3px 5px -1px rgba(0, 0, 0, 0.2),
+    0 6px 10px 0 rgba(0, 0, 0, 0.14),
+    0 1px 18px 0 rgba(0, 0, 0, 0.12);
+
+  .cedcd-snackbar__content {
+    display: flex;
+  }
+
+  .cedcd-snackbar__icon {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    margin: 7px 12px 7px 0;
+    opacity: 0.9;
+  }
+
+  .cedcd-snackbar__message {
+    padding: 8px 0;
+  }
+
+  .cedcd-snackbar__action {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    margin-right: -8px;
+    padding-left: 16px;
+  }
+
+  .cedcd-snackbar__close {
+    display: inline-flex;
+    padding: 3px;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    background: transparent;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 1px;
+    }
+  }
+}
