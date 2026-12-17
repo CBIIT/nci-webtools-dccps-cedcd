@@ -1,7 +1,9 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act } from "react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { mockFetch } from "../../test/mockFetch";
 import { renderApp } from "../../test/renderApp";
 import { cohortProfile, cohorts } from "../../test/fixtures/api";
+import Details from "../Details/Details";
 
 let api;
 let consoleError;
@@ -106,10 +108,14 @@ describe("public routes", () => {
     const { unmount } = await renderApp("/select");
     await waitFor(() => expect(api.calls.some((c) => c.path === "/api/cohort/select")).toBe(true));
     unmount();
+    // React 18 no longer warns about updates after unmount, so check the _isMounted guard directly.
+    const setState = vi.spyOn(Details.prototype, "setState");
     await act(async () => {
       release({ data: { list: [], total: 0 } });
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
+    expect(setState).not.toHaveBeenCalled();
+    setState.mockRestore();
   });
 
   it("renders /enrollment with fixture counts", async () => {

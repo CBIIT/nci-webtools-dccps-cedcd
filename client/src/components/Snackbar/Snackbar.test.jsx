@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import React, { act, useState } from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import Messenger, { AUTO_HIDE_DURATION } from "./Snackbar";
 
 // Mirrors how the forms use it: rendered while a flag is set, and changeMessage clears the flag.

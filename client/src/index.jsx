@@ -1,5 +1,5 @@
-import React from "react";
-import ReactDOM from "react-dom";
+import React, { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
 import { configureStore } from "@reduxjs/toolkit";
 import { Provider } from "react-redux";
 import reducer from "./reducers";
@@ -20,10 +20,11 @@ import "./index.scss";
   });
   await store.dispatch(initializeLookup());
   await store.dispatch(fetchUser());
-  ReactDOM.render(
-    <Provider store={store}>
-      <RoutedApp />
-    </Provider>,
-    document.getElementById("root"),
+  createRoot(document.getElementById("root")).render(
+    <StrictMode>
+      <Provider store={store}>
+        <RoutedApp />
+      </Provider>
+    </StrictMode>,
   );
 })();

@@ -1358,37 +1358,42 @@ const EnrollmentCountsForm = ({ ...props }) => {
               </Form.Label>
               <Col sm="3">
                 {errors.mostRecentDate && saved ? (
-                  <Reminder message={errors.mostRecentDate}>
-                    <DatePicker
-                      className="form-control errorDate"
-                      popperProps={{
-                        positionFixed: true, // fix overflow hidden
-                      }}
-                      placeholderText="MM/DD/YYYY"
-                      maxDate={new Date()}
-                      selected={enrollmentCount.mostRecentDate ? new Date(enrollmentCount.mostRecentDate) : null}
-                      onChange={(date) => {
-                        dispatch(setHasUnsavedChanges(true));
-                        //dispatch(allactions.enrollmentCountActions.updateMostRecentDate(date));
+                  <Reminder message={errors.mostRecentDate} trigger="focus">
+                    {/* A DOM wrapper gives OverlayTrigger a ref without findDOMNode on the DatePicker class. */}
+                    <div>
+                      <DatePicker
+                        className="form-control errorDate"
+                        popperProps={{
+                          strategy: "fixed", // fix overflow hidden
+                        }}
+                        popperPlacement="bottom-start"
+                        placeholderText="MM/DD/YYYY"
+                        maxDate={new Date()}
+                        selected={enrollmentCount.mostRecentDate ? new Date(enrollmentCount.mostRecentDate) : null}
+                        onChange={(date) => {
+                          dispatch(setHasUnsavedChanges(true));
+                          //dispatch(allactions.enrollmentCountActions.updateMostRecentDate(date));
 
-                        if (!date) {
-                          dispatch(allactions.enrollmentCountActions.updateMostRecentDate(""));
-                          dispatch(allactions.enrollmentCountErrorActions.mostRecentDate(false, "Required Field"));
-                        } else {
-                          if (/^\d\d\d\d$/.test(date.getFullYear().toString())) {
-                            dispatch(allactions.enrollmentCountErrorActions.mostRecentDate(true));
-                            dispatch(allactions.enrollmentCountActions.updateMostRecentDate(date));
+                          if (!date) {
+                            dispatch(allactions.enrollmentCountActions.updateMostRecentDate(""));
+                            dispatch(allactions.enrollmentCountErrorActions.mostRecentDate(false, "Required Field"));
+                          } else {
+                            if (/^\d\d\d\d$/.test(date.getFullYear().toString())) {
+                              dispatch(allactions.enrollmentCountErrorActions.mostRecentDate(true));
+                              dispatch(allactions.enrollmentCountActions.updateMostRecentDate(date));
+                            }
                           }
-                        }
-                      }}
-                    />
+                        }}
+                      />
+                    </div>
                   </Reminder>
                 ) : (
                   <DatePicker
                     className="form-control"
                     popperProps={{
-                      positionFixed: true, // fix overflow hidden
+                      strategy: "fixed", // fix overflow hidden
                     }}
+                    popperPlacement="bottom-start"
                     placeholderText="MM/DD/YYYY"
                     maxDate={new Date()}
                     selected={enrollmentCount.mostRecentDate ? new Date(enrollmentCount.mostRecentDate) : null}

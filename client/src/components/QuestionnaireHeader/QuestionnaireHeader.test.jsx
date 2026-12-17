@@ -1,5 +1,4 @@
-import React from "react";
-import { act } from "@testing-library/react";
+import React, { act } from "react";
 import { useHistory } from "react-router-dom";
 import { renderWithProviders } from "../../test/renderApp";
 import QuestionnaireHeader from "./QuestionnaireHeader";

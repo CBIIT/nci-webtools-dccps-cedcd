@@ -87,6 +87,45 @@ test.describe("cohort owner questionnaire", () => {
     await expect(tooltip).toHaveCount(0);
   });
 
+  // B.2 (Enrollment Counts panel) and D.2 (Cancer Information panel). The clock is fixed so the
+  // month shown, today's highlight and the maxDate cut-off stay the same.
+  for (const [section, panelTitle, input] of [
+    ["B", null, (page) => page.getByPlaceholder("MM/DD/YYYY")],
+    ["D", "Cancer Information", (page) => page.locator("#ci_confirmed_cancer_date")],
+  ]) {
+    test(`section ${section} date picker open`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2024-03-20T10:00:00"));
+      await openQuestionnaire(page, section);
+      if (panelTitle) {
+        await page.getByRole("button", { name: panelTitle }).click();
+        await page.waitForTimeout(250);
+      }
+      const field = input(page);
+      await field.click();
+      await field.fill("03/15/2024");
+      const calendar = page.locator(".react-datepicker-popper");
+      await expect(calendar).toBeVisible();
+      await expect(calendar.locator(".react-datepicker__current-month")).toHaveText("March 2024");
+      await expect(calendar.locator(".react-datepicker__day--selected")).toHaveText("15");
+      await page.mouse.move(0, 0);
+      const a = await field.boundingBox();
+      const b = await calendar.boundingBox();
+      const x = Math.min(a.x, b.x) - 20;
+      const y = Math.min(a.y, b.y) - 20;
+      const clip = {
+        x,
+        y,
+        width: Math.max(a.x + a.width, b.x + b.width) + 20 - x,
+        height: Math.max(a.y + a.height, b.y + b.height) + 20 - y,
+      };
+      await expect(page).toHaveScreenshot(`section-${section}-date-picker.png`, { clip });
+
+      await calendar.locator(".react-datepicker__day--010:not(.react-datepicker__day--outside-month)").click();
+      await expect(field).toHaveValue("03/10/2024");
+      await expect(calendar).toHaveCount(0);
+    });
+  }
+
   test("leave-page confirm modal", async ({ page }) => {
     await openQuestionnaire(page);
     await aboutLink(page).click();

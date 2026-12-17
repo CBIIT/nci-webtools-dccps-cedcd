@@ -229,7 +229,7 @@ const CancerInfoForm = ({ ...props }) => {
     let formUpdates = { ...form };
 
     // do not rely on the Date(dateString) constructor, as it is inconsistent across browsers
-    if (form.ci_confirmed_cancer_date && form.ci_confirmed_cancer_date.constructor !== Date) {
+    if (typeof form.ci_confirmed_cancer_date === "string" && form.ci_confirmed_cancer_date) {
       const date = parseISO(form.ci_confirmed_cancer_date);
       formUpdates.ci_confirmed_cancer_date = date !== "Invalid Date" ? date : null;
     }
@@ -686,15 +686,23 @@ const CancerInfoForm = ({ ...props }) => {
                 </Form.Label>
 
                 <div className="w-50">
-                  <Reminder message="Required Field" disabled={!errors.ci_confirmed_cancer_date} placement="right">
-                    <DatePicker
-                      id="ci_confirmed_cancer_date"
-                      className="form-control"
-                      selected={form.ci_confirmed_cancer_date}
-                      readOnly={isReadOnly}
-                      maxDate={new Date()}
-                      onChange={(value) => setFormValue("ci_confirmed_cancer_date", value)}
-                    />
+                  <Reminder
+                    message="Required Field"
+                    disabled={!errors.ci_confirmed_cancer_date}
+                    placement="right"
+                    trigger="focus">
+                    {/* A DOM wrapper gives OverlayTrigger a ref without findDOMNode on the DatePicker class. */}
+                    <div>
+                      <DatePicker
+                        id="ci_confirmed_cancer_date"
+                        className="form-control"
+                        selected={form.ci_confirmed_cancer_date}
+                        readOnly={isReadOnly}
+                        maxDate={new Date()}
+                        popperPlacement="bottom-start"
+                        onChange={(value) => setFormValue("ci_confirmed_cancer_date", value)}
+                      />
+                    </div>
                   </Reminder>
                 </div>
                 {/* {submitted && errors.ci_confirmed_cancer_date && <span className="help-block">Required Field.</span>} */}

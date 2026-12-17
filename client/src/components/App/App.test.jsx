@@ -1,5 +1,5 @@
-import React from "react";
-import { act, render, screen } from "@testing-library/react";
+import React, { act } from "react";
+import { render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
@@ -42,8 +42,12 @@ it("cancels its tab timers and popstate listener on unmount", () => {
       </Provider>,
     );
     unmount();
+    // React 18 no longer warns about updates after unmount, so check that nothing is left scheduled.
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => {
       vi.advanceTimersByTime(500);
     });
     const messages = consoleError.mock.calls.map((args) => args.join(" "));
