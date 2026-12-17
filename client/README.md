@@ -17,3 +17,8 @@ React client for CEDCD, built with [Vite](https://vite.dev). Requires Node.js 22
 - Files that contain JSX must use the `.jsx` extension.
 - Static assets in `public/` are served from the site root, for example `/assets/img/...`.
 - Environment variables exposed to the client must be prefixed with `VITE_` and read with `import.meta.env`.
+
+## Migration notes
+
+- [Vite migration: QA findings and known bugs](../docs/vite-migration-bugs.md)
+- [Vite migration: limitations from keeping React 16 and legacy packages](../docs/vite-migration-legacy-limitations.md)
