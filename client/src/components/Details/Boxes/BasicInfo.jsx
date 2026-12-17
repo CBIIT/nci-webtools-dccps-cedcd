@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import moment from "moment";
+import { FILE_DATE, formatDate } from "../../../services/date";
 import DetailsTable from "../DetailsTable";
 import FloatingSideHeader from "../FloatingSideHeader";
 import FloatingHeader from "../FloatingHeader";
@@ -75,8 +75,9 @@ class BasicInfo extends Component {
 
   loadingData = (next) => {
     const state = Object.assign({}, this.state);
-    const ds = moment().format("YYYYMMDD");
-    const dt = moment().format("MM/DD/YYYY");
+    const now = new Date();
+    const ds = formatDate(now, FILE_DATE);
+    const dt = formatDate(now);
     const filename = "compare_Basic Info_" + ds + ".xlsx";
     const data = {};
     data.filename = filename;

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { mockFetch } from "../../test/mockFetch";
 import { renderApp } from "../../test/renderApp";
+import { cohortProfile, cohorts } from "../../test/fixtures/api";
 
 let api;
 let consoleError;
@@ -49,6 +50,15 @@ describe("public routes", () => {
       expect(screen.getAllByRole("heading", { level: 2, name }).length).toBeGreaterThan(0);
     }
     await waitFor(() => expect(api.unhandled).toEqual([]));
+  });
+
+  it("does not render the /home cohort list, so its update_time column shows no dates", async () => {
+    // Home builds cohort table rows with <FormattedDate value={item.update_time}/> but never loads or renders them.
+    await renderApp("/home");
+    await waitFor(() => expect(api.unhandled).toEqual([]));
+    expect(api.calls.some((c) => c.path === "/api/cohort/list")).toBe(false);
+    expect(document.querySelector("time")).toBeNull();
+    expect(screen.queryByText("Alpha Cohort Study")).toBeNull();
   });
 
   it.each(pages)("renders %s", async (route, heading) => {
@@ -114,6 +124,47 @@ describe("public routes", () => {
     expect(document.querySelector("#cd_acronym")).toHaveTextContent("ACS");
     expect(screen.getByText("03/04/2024")).toBeInTheDocument();
     expect(api.unhandled).toEqual([]);
+  });
+
+  describe("dates (formerly react-moment, values checked against moment)", () => {
+    beforeEach(() => vi.stubEnv("TZ", "America/New_York"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("shows the cohort profile Last Updated date in local time", async () => {
+      api = mockFetch([
+        ["GET", /^\/api\/cohort\/1$/, () => ({ status: 200, data: { ...cohortProfile, update_time: "2024-03-05T03:30:00.000Z" } })],
+      ]);
+      await renderApp("/cohort?id=1");
+      await waitFor(() => expect(document.querySelector("#cd_name")).toHaveTextContent("Alpha Cohort Study"));
+      const time = document.querySelector("#cd_lastupdate time");
+      expect(time).toHaveTextContent(/^03\/04\/2024$/);
+      expect(time).toHaveAttribute("dateTime", "2024-03-04");
+      expect(api.unhandled).toEqual([]);
+    });
+
+    it("leaves the cohort profile Last Updated date empty when it is missing", async () => {
+      api = mockFetch([["GET", /^\/api\/cohort\/1$/, () => ({ status: 200, data: { ...cohortProfile, update_time: null } })]]);
+      await renderApp("/cohort?id=1");
+      await waitFor(() => expect(document.querySelector("#cd_name")).toHaveTextContent("Alpha Cohort Study"));
+      expect(document.querySelector("#cd_lastupdate")).toHaveTextContent(/^$/);
+      expect(screen.queryByText(/Invalid date/)).toBeNull();
+    });
+
+    it("shows /select publish dates in local time", async () => {
+      const list = [
+        { ...cohorts[0], publish_time: "2024-03-05T03:30:00.000Z" },
+        { ...cohorts[1], publish_time: "2023-11-20" },
+        { ...cohorts[2], publish_time: null },
+      ];
+      api = mockFetch([["POST", /^\/api\/cohort\/select$/, () => ({ status: 200, data: { list, total: list.length } })]]);
+      await renderApp("/select");
+      await screen.findByText("Alpha Cohort Study");
+      const dates = [...document.querySelectorAll("tbody tr")]
+        .filter((row) => row.querySelector("time"))
+        .map((row) => row.querySelector("time").textContent);
+      expect(dates).toEqual(["03/04/2024", "11/20/2023", ""]);
+      expect(screen.queryByText(/Invalid date/)).toBeNull();
+    });
   });
 
   it("opens the cohort profile from a /select list link", async () => {

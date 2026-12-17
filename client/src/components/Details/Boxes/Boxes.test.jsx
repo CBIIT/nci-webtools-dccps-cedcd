@@ -63,4 +63,31 @@ describe("Details boxes export data", () => {
     expect(sheet.header).toContainEqual(["Export Date:", "03/04/2025"]);
     expect(data).toMatchSnapshot();
   });
+
+  it("dates the export in local time near midnight", async () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const container = document.createElement("div");
+    container.id = "cedcd-main-content";
+    document.body.appendChild(container);
+    const ref = React.createRef();
+    render(
+      <MemoryRouter>
+        <BasicInfo ref={ref} cohorts={[1]} saveHistory={() => {}} />
+      </MemoryRouter>,
+      { container },
+    );
+    await waitFor(() => expect(ref.current.state.list.length).toBeGreaterThan(0));
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 on March 4 in New York, already March 5 in UTC. moment() formatted this as 20250304 / 03/04/2025.
+    vi.setSystemTime(new Date("2025-03-05T04:30:00.000Z"));
+    const next = vi.fn();
+    ref.current.loadingData(next);
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+
+    const data = next.mock.calls[0][0];
+    expect(data.filename).toBe("compare_Basic Info_20250304.xlsx");
+    expect(Object.values(data.list)[0].header).toContainEqual(["Export Date:", "03/04/2025"]);
+  });
 });

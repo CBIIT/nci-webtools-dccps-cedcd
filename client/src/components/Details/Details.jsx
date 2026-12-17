@@ -1,7 +1,7 @@
 import React, { Component } from "react";
 import "./Details.css";
 import { Link } from "react-router-dom";
-import Moment from "react-moment";
+import FormattedDate from "../controls/FormattedDate";
 import PageSummary from "../PageSummary/PageSummary";
 import Paging from "../Paging/Paging";
 import TableHeader from "../TableHeader/TableHeader";
@@ -1617,7 +1617,7 @@ class Details extends Component {
             <td align="center">{item.enrollment_total > -1 ? this.numberWithCommas(item.enrollment_total) : 0}</td>
             <td>{website_content}</td>
             <td>
-              <Moment format="MM/DD/YYYY">{item.publish_time}</Moment>
+              <FormattedDate value={item.publish_time} />
             </td>
           </tr>
         );

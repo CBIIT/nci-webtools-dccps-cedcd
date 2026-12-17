@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 import { Link } from "react-router-dom";
-import Moment from "react-moment";
+import FormattedDate from "../controls/FormattedDate";
 import "./Home.css";
 import PageSummary from "../PageSummary/PageSummary";
 import Paging from "../Paging/Paging";
@@ -194,7 +194,7 @@ class Home extends Component {
           </td>
           <td>{website_content}</td>
           <td>
-            <Moment format="MM/DD/YYYY">{item.update_time}</Moment>
+            <FormattedDate value={item.update_time} />
           </td>
         </tr>
       );

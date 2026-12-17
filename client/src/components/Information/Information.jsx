@@ -1,7 +1,7 @@
 import React, { Component, useState } from "react";
 import { useHistory, Link } from "react-router-dom";
 import "./Information.css";
-import Moment from "react-moment";
+import FormattedDate from "../controls/FormattedDate";
 import Reminder from "../Tooltip/Tooltip";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import ViewCohortData from "../ViewCohortData/ViewCohortData";
@@ -351,7 +351,7 @@ class Information extends Component {
                   <span className="lastUpdated">
                     Last Updated:{" "}
                     <span id="cd_lastupdate">
-                      <Moment format="MM/DD/YYYY">{info.update_time}</Moment>
+                      <FormattedDate value={info.update_time} />
                     </span>
                   </span>{" "}
                 </div>
