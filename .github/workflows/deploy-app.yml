@@ -132,7 +132,7 @@ jobs:
             ${{ env.FRONTEND_IMAGE }}
             ${{ env.FRONTEND_IMAGE_LATEST }}
           build-args: |
-            REACT_APP_VERSION=${{ github.ref_name }}
+            VITE_APP_VERSION=${{ github.ref_name }}
 
       - name: Build data import image ${{ env.DATA_IMPORT_IMAGE }}
         uses: docker/build-push-action@v7.0.0

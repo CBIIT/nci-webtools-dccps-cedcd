@@ -168,7 +168,7 @@ Run the following commands in Terminal. Copy and paste with Ctrl + C and Ctrl + 
     To build, run the following command.
 
     ```console
-    npm start-script build
+    npm run build
     ```
 
     We need to copy the build files into a www folder, so do this by using the following commands
