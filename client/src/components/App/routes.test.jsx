@@ -115,4 +115,34 @@ describe("public routes", () => {
     expect(screen.getByText("03/04/2024")).toBeInTheDocument();
     expect(api.unhandled).toEqual([]);
   });
+
+  it("opens the cohort profile from a /select list link", async () => {
+    await renderApp("/select");
+    fireEvent.click(await screen.findByRole("link", { name: /Alpha Cohort Study/ }));
+    await waitFor(() => expect(document.querySelector("#cd_name")).toHaveTextContent("Alpha Cohort Study"));
+    expect(api.calls.some((c) => c.method === "GET" && c.path === "/api/cohort/1")).toBe(true);
+    expect(api.unhandled).toEqual([]);
+  });
+
+  it("reads the id from a query string with other and encoded parameters", async () => {
+    await renderApp("/cohort?tab=1&id=%31");
+    await waitFor(() => expect(document.querySelector("#cd_name")).toHaveTextContent("Alpha Cohort Study"));
+    expect(api.calls.some((c) => c.path === "/api/cohort/1")).toBe(true);
+    expect(api.unhandled).toEqual([]);
+  });
+
+  it("shows the invalid-ID message for an unknown id", async () => {
+    await renderApp("/cohort?id=999");
+    expect(await screen.findByText(/999 is an invalid Cohort ID\./)).toBeInTheDocument();
+    expect(document.querySelector("#cd_name")).toBeNull();
+    expect(api.unhandled).toEqual([]);
+  });
+
+  it("requests /api/cohort/undefined and shows the invalid-ID message when id is missing", async () => {
+    api = mockFetch([["GET", /^\/api\/cohort\/undefined$/, () => ({ status: 200 })]]);
+    await renderApp("/cohort");
+    expect(await screen.findByText(/is an invalid Cohort ID\./)).toBeInTheDocument();
+    expect(api.calls.some((c) => c.path === "/api/cohort/undefined")).toBe(true);
+    expect(api.unhandled).toEqual([]);
+  });
 });

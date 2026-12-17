@@ -15,7 +15,6 @@
     "lodash": "^4.18.1",
     "moment": "^2.21.0",
     "prop-types": "^15.7.2",
-    "query-string": "^6.8.1",
     "react": "^16.14.0",
     "react-bootstrap": "^1.4.0",
     "react-datepicker": "^3.3.0",

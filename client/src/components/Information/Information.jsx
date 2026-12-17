@@ -2,7 +2,6 @@ import React, { Component, useState } from "react";
 import { useHistory, Link } from "react-router-dom";
 import "./Information.css";
 import Moment from "react-moment";
-import qs from "query-string";
 import Reminder from "../Tooltip/Tooltip";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import ViewCohortData from "../ViewCohortData/ViewCohortData";
@@ -10,7 +9,8 @@ import ViewCohortData from "../ViewCohortData/ViewCohortData";
 class Information extends Component {
   constructor(props) {
     super(props);
-    const id = qs.parse(this.props.location.search).id;
+    // `?? undefined` keeps the old query-string result for a missing id.
+    const id = new URLSearchParams(this.props.location.search).get("id") ?? undefined;
 
     this.state = {
       hasMounted: false,
