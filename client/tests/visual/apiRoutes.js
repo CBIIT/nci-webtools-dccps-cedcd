@@ -1,8 +1,9 @@
-import { resolveApi } from "../../src/test/fixtures/api";
+import { resolveApi, apiPath } from "../../src/test/fixtures/api";
 
 // Serves /api/** from the shared fixtures and blocks third-party requests (CDN scripts, analytics,
 // web fonts) so screenshots don't depend on the network or the database.
-export async function mockBackend(page) {
+// overrides use the mockFetch format, [method, path pattern, handler(match, body)], and are checked first.
+export async function mockBackend(page, overrides = []) {
   const unhandled = [];
 
   await page.route(
@@ -18,7 +19,11 @@ export async function mockBackend(page) {
     } catch {
       body = request.postData();
     }
-    const resolved = resolveApi(request.method(), request.url(), body);
+    const path = apiPath(request.url());
+    const override = overrides.find(([method, pattern]) => method === request.method() && pattern.test(path));
+    const resolved = override
+      ? { found: true, body: await override[2](path.match(override[1]), body) }
+      : resolveApi(request.method(), request.url(), body);
     if (!resolved.found) unhandled.push(`${request.method()} ${new URL(request.url()).pathname}`);
     await route.fulfill({
       status: resolved.found ? 200 : 404,

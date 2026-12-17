@@ -483,12 +483,12 @@ class EditCohort extends Component {
                     </div>
                   </Form.Group>
                   <Form.Group id="ctl11_div_organization" className={org_cls}>
-                    <Form.Label className="oneLineLabel" htmlFor="cu_organization">
+                    <Form.Label className="oneLineLabel" htmlFor="cohort_owners_select">
                       Cohort Owner(s)
                     </Form.Label>
                     <div style={{ width: "90%" }}>
                       <Select
-                        inputId="cu_organization"
+                        inputId="cohort_owners_select"
                         name="owners"
                         isMulti
                         value={this.state.cohortOwners}
