@@ -1272,17 +1272,20 @@ tr.compare-row--hover,
   color: #01857b;
 }
 
+// react-tooltip 6 (Details/FloatingSideHeader). Its injected styles load after ours, so
+// overrides need two classes. The arrow inherits the background colour.
 .customeTheme {
   color: white !important;
   background-color: #01857b !important;
 }
-.place-top {
-  width: 400px;
+.customeTheme.react-tooltip {
+  font-size: 13px;
 }
-.place-top:after {
-  border-top-color: #01857b !important;
-  border-top-style: solid !important;
-  border-top-width: 6px !important;
+.customeTheme .react-tooltip-content-wrapper {
+  padding: 8px 21px;
+}
+.customeTheme.react-tooltip__place-top {
+  width: 400px;
 }
 
 // .remove-css

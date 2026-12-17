@@ -1,5 +1,7 @@
 import React, { Component } from "react";
-import ReactTooltip from "react-tooltip";
+import { Tooltip } from "react-tooltip";
+
+const TOOLTIP_ID = "side-header";
 
 class FloatingSideHeader extends Component {
   render() {
@@ -23,10 +25,9 @@ class FloatingSideHeader extends Component {
         span = (
           <span>
             {item.name}&nbsp;
-            <a data-tip={item.title} className="reactTooltip">
+            <a data-tooltip-id={TOOLTIP_ID} data-tooltip-content={item.title} className="reactTooltip" tabIndex={0}>
               &#9432;
             </a>
-            <ReactTooltip className="customeTheme" effect="solid" />
           </span>
         );
       } else {
@@ -61,6 +62,12 @@ class FloatingSideHeader extends Component {
           Data Collected
         </div>
         {content}
+        <Tooltip
+          id={TOOLTIP_ID}
+          className="customeTheme"
+          positionStrategy="fixed"
+          globalCloseEvents={{ escape: true }}
+        />
       </div>
     );
   }
