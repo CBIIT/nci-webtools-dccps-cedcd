@@ -3,6 +3,9 @@ import PropTypes from "prop-types";
 import { saveAs } from "file-saver";
 import * as XLSX from "xlsx";
 
+// Built-in Excel number format 14 (short date).
+const DATE_FORMAT = "m/d/yy";
+
 function s2ab(s) {
   var buf = new ArrayBuffer(s.length);
   var view = new Uint8Array(buf);
@@ -34,7 +37,7 @@ function sheet_from_array_of_arrays(data, header_Pos) {
       else if (typeof cell.v === "boolean") cell.t = "b";
       else if (cell.v instanceof Date) {
         cell.t = "n";
-        cell.z = XLSX.SSF._table[14];
+        cell.z = DATE_FORMAT;
         cell.v = datenum(cell.v);
       } else cell.t = "s";
 

@@ -6,6 +6,13 @@ import Workbook from "./Workbook";
 
 vi.mock("file-saver", () => ({ saveAs: vi.fn() }));
 
+// Hide the internal SSF._table so the export can't depend on it.
+vi.mock("xlsx", async (importOriginal) => {
+  const actual = await importOriginal();
+  const { _table, ...SSF } = actual.SSF;
+  return { ...actual, SSF };
+});
+
 function readBlob(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -17,6 +24,10 @@ function readBlob(blob) {
 
 afterEach(() => {
   saveAs.mockReset();
+});
+
+it("does not use the internal XLSX.SSF._table", () => {
+  expect(XLSX.SSF._table).toBeUndefined();
 });
 
 it("exports rows and sections as an xlsx file", async () => {
@@ -70,6 +81,12 @@ it("exports rows and sections as an xlsx file", async () => {
   const dateCell = workbook.Sheets.Rows.B1;
   expect(dateCell.t).toBe("n");
   expect(dateCell.z).toBe("m/d/yy");
+  expect(dateCell.w).toBe("3/4/24");
+  // "m/d/yy" maps to Excel's built-in short-date format, not a custom format.
+  const zip = XLSX.CFB.read(await readBlob(blob), { type: "array" });
+  const styles = new TextDecoder().decode(XLSX.CFB.find(zip, "/xl/styles.xml").content);
+  expect(styles).toMatch(/<xf numFmtId="14"[^>]*applyNumberFormat="1"/);
+  expect(styles).not.toMatch(/<numFmt numFmtId="14"/);
   expect(XLSX.SSF.parse_date_code(dateCell.v)).toMatchObject({ y: 2024, m: 3, d: 4 });
 
   const sections = XLSX.utils.sheet_to_json(workbook.Sheets.Sections, { header: 1, raw: true, defval: null });
