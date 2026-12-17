@@ -1,123 +1,71 @@
 import React, { Component } from "react";
-import UserTour from "react-user-tour";
+import { ACTIONS, EVENTS } from "react-joyride";
 import HomeTour from "./Boxes/HomeTour";
 import DetailsTour from "./Boxes/DetailsTour";
 import EnrollmentTour from "./Boxes/EnrollmentTour";
 import CancerTour from "./Boxes/CancerTour";
 import BiospecimenTour from "./Boxes/BiospecimenTour";
 
+const tours = [
+  HomeTour,
+  DetailsTour,
+  EnrollmentTour,
+  CancerTour,
+  BiospecimenTour,
+];
+
 class TourBox extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      isTourActive: false,
-      tourStep: 1,
-      selector: [
-        ["summaryGridView", "inKeyword", "exportSpan"],
-        ["filter-panel", "cohortGridView", "compareButton"],
-        ["filter-panel"],
-        ["filter-panel"],
-        ["filter-panel"],
-      ],
-    };
+  state = {
+    run: false,
+    stepIndex: 0,
+  };
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.currTab !== this.props.currTab && this.state.run) {
+      this.closeTour();
+    }
   }
 
   showHelp = () => {
     if (document.getElementById("tourable")) {
-      document.body.scrollTop = 0;
-      document.documentElement.scrollTop = 0;
-      document.getElementById("selectPage").style.overflowY = "hidden";
-      let selector = this.state.selector[this.props.currTab][this.state.tourStep - 1];
-      document.getElementById(selector).style.zIndex = 10000;
-      document.getElementById(selector).style.position = "relative";
-      document.getElementById(selector).style.background = "white";
-      this.setState({
-        isTourActive: !this.state.isTourActive,
-      });
+      this.setState({ run: true, stepIndex: 0 });
     }
   };
 
-  toTour = (i) => {
-    document.body.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
-
-    let selector = this.state.selector[this.props.currTab][this.state.tourStep - 1];
-    document.getElementById(selector).style.cssText = "remove-css";
-    selector = this.state.selector[this.props.currTab][i - 1];
-    document.getElementById(selector).style.zIndex = 10000;
-    document.getElementById(selector).style.position = "relative";
-    document.getElementById(selector).style.background = "white";
-    this.setState({
-      tourStep: i,
-    });
+  closeTour = () => {
+    this.setState({ run: false, stepIndex: 0 });
   };
 
-  handleCancel = () => {
-    let selector = this.state.selector[this.props.currTab][this.state.tourStep - 1];
-    document.getElementById(selector).style.cssText = "remove-css";
-    document.getElementById("selectPage").style.overflowY = "";
-    this.setState({
-      isTourActive: !this.state.isTourActive,
-      tourStep: 1,
-    });
+  handleEvent = ({ action, index, size, type }) => {
+    if (
+      type === EVENTS.TOUR_END ||
+      (type === EVENTS.STEP_AFTER && action === ACTIONS.CLOSE)
+    ) {
+      this.closeTour();
+    } else if (type === EVENTS.STEP_AFTER || type === EVENTS.TARGET_NOT_FOUND) {
+      const stepIndex = index + (action === ACTIONS.PREV ? -1 : 1);
+      if (stepIndex < 0 || stepIndex >= size) {
+        this.closeTour();
+      } else {
+        this.setState({ stepIndex });
+      }
+    }
   };
 
   render() {
-    let content = "";
-    if (this.props.currTab == 0) {
-      content = (
-        <HomeTour
-          active={this.state.isTourActive}
-          tourStep={this.state.tourStep}
-          toTour={this.toTour}
-          handleCancel={this.handleCancel}
-        />
-      );
-    } else if (this.props.currTab == 1) {
-      content = (
-        <DetailsTour
-          active={this.state.isTourActive}
-          tourStep={this.state.tourStep}
-          toTour={this.toTour}
-          handleCancel={this.handleCancel}
-        />
-      );
-    } else if (this.props.currTab == 2) {
-      content = (
-        <EnrollmentTour
-          active={this.state.isTourActive}
-          tourStep={this.state.tourStep}
-          toTour={this.toTour}
-          handleCancel={this.handleCancel}
-        />
-      );
-    } else if (this.props.currTab == 3) {
-      content = (
-        <CancerTour
-          active={this.state.isTourActive}
-          tourStep={this.state.tourStep}
-          toTour={this.toTour}
-          handleCancel={this.handleCancel}
-        />
-      );
-    } else if (this.props.currTab == 4) {
-      content = (
-        <BiospecimenTour
-          active={this.state.isTourActive}
-          tourStep={this.state.tourStep}
-          toTour={this.toTour}
-          handleCancel={this.handleCancel}
-        />
-      );
-    } else {
-      content = "";
-    }
+    const Tour = tours[this.props.currTab];
     return (
       <li>
         <a onClick={this.showHelp}>
           <i className="fas fa-question-circle"></i>
         </a>
-        {content}
+        {Tour && (
+          <Tour
+            run={this.state.run}
+            stepIndex={this.state.stepIndex}
+            onEvent={this.handleEvent}
+          />
+        )}
       </li>
     );
   }
