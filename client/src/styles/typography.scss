@@ -364,6 +364,29 @@ a {
 }
 a:hover {
 }
+/* Buttons that replaced href="javascript:..." links. They look like the links they replaced.
+   The low specificity lets the link rules below (and component classes) restyle them. */
+button:where(.anchor-button) {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: #23527c;
+  font: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  text-transform: inherit;
+  cursor: pointer;
+}
+button:where(.anchor-button):hover {
+  color: #0056b3;
+  text-decoration: underline;
+}
 #footer .footer-nav a {
   margin: 0 12px 0 6px;
   padding: 2px 4px;
@@ -374,7 +397,8 @@ a:hover {
   color: white;
   border-bottom: 1.5px white solid;
 }
-.table-pager a {
+.table-pager a,
+.table-pager .anchor-button {
   font-size: 90%;
   color: #525349;
   background-color: rgba(255, 255, 255, 1);
@@ -387,18 +411,25 @@ a:hover {
   cursor: pointer;
   transition: background-color 400ms ease-out;
 }
-.table-pager a:hover {
+/* overflow:hidden put the old inline-block link's baseline at its bottom margin edge; buttons ignore that, so lift them to match. */
+.table-pager .anchor-button {
+  vertical-align: 12px;
+}
+.table-pager a:hover,
+.table-pager .anchor-button:hover {
   background-color: rgba(255, 255, 255, 0);
   border: 1px solid #e8e6e4;
 }
-.table-pager a.arrow {
+.table-pager a.arrow,
+.table-pager .anchor-button.arrow {
   padding: 4px 6px;
   border-radius: none;
   border: none;
   transition: opacity 300ms ease-out;
   color: rgba(0, 0, 0, 0);
 }
-.table-pager a.arrow.prev {
+.table-pager a.arrow.prev,
+.table-pager .anchor-button.arrow.prev {
   background: url(/assets/img/bg_arrow_prev.png) no-repeat 95%;
   width: 17px;
   overflow: hidden;
@@ -408,7 +439,8 @@ a:hover {
   cursor: none !important;
   color: gray !important;
 }
-.table-pager a.arrow.next {
+.table-pager a.arrow.next,
+.table-pager .anchor-button.arrow.next {
   background: url(/assets/img/bg_arrow_next.png) no-repeat;
   width: 17px;
   overflow: hidden;
@@ -418,14 +450,17 @@ a:hover {
   cursor: none !important;
   color: gray !important;
 }
-.table-pager a.arrow:hover {
+.table-pager a.arrow:hover,
+.table-pager .anchor-button.arrow:hover {
   opacity: 0.4;
 }
-.table-pager a.active {
+.table-pager a.active,
+.table-pager .anchor-button.active {
   color: #fff;
   background-color: rgba(103, 102, 93, 1);
 }
-.table-pager a.active:hover {
+.table-pager a.active:hover,
+.table-pager .anchor-button.active:hover {
   background-color: rgba(103, 102, 93, 0.5);
 }
 .cedcd-table a.cohort-profile {
@@ -456,9 +491,21 @@ a:hover {
 #date_form_completed a,
 #status_timestamp a,
 #status a,
-th.sortable a {
+th.sortable a,
+th.sortable .anchor-button,
+th.sortable .th-label {
   display: block;
   padding: 1.5rem;
+}
+th.sortable .anchor-button {
+  width: 100%;
+}
+/* A button contains its floats, unlike the old block link; keep the 24px arrow from growing the 18px line. */
+th.sortable .anchor-button .tableArrow {
+  margin-bottom: -6px;
+}
+th.sortable .th-label {
+  cursor: default;
 }
 .cedcd-table th.sortable a .glyphicon,
 #cohort_name a .glyphicon,
@@ -472,46 +519,60 @@ th.sortable a .glyphicon {
 .cedcd-table th.sortable a .glyphicon-active {
   color: rgba(103, 102, 93, 1);
 }
-#prof-main a {
+#prof-main a,
+#prof-main .anchor-button {
   display: block;
   color: #62269e;
   text-decoration: underline;
 }
 
-#prof-main a:hover {
+#prof-main a:hover,
+#prof-main .anchor-button:hover {
   text-decoration: none;
 }
 
-#prof-header a.back {
+#prof-header a.back,
+#prof-header .anchor-button.back {
   text-decoration: none;
   display: flex;
   align-content: center;
   margin-bottom: 1rem;
   line-height: 1;
 }
-#prof-header a.back:hover {
+#prof-header .anchor-button.back {
+  width: 100%;
+}
+#prof-header a.back:hover,
+#prof-header .anchor-button.back:hover {
   text-decoration: underline;
 }
 #prof-header a .glyphicon {
   padding-right: 0.5rem;
   font-size: 13px;
 }
-.content-nav a {
+.content-nav a,
+.content-nav .anchor-button {
   display: block;
   color: #62269e;
   text-decoration: underline;
 }
-.content-nav a:hover {
+.content-nav a:hover,
+.content-nav .anchor-button:hover {
   text-decoration: none;
 }
-.content-nav a.back {
+.content-nav a.back,
+.content-nav .anchor-button.back {
   text-decoration: none;
   display: flex;
   align-content: center;
   margin-bottom: 1rem;
   line-height: 1;
 }
-.content-nav a.back:hover {
+.content-nav .anchor-button.back {
+  width: 100%;
+}
+.content-nav a.back:hover,
+.content-nav .anchor-button.back:hover {
   text-decoration: underline;
 }
 .content-nav a .glyphicon {
@@ -670,33 +731,67 @@ a:hover.expand-link {
 }
 .link-url {
 }
-#contactFlag a {
+#contactFlag a,
+#contactFlag .anchor-button {
   display: block;
   color: #fff;
   padding: 1rem;
   background-color: #135b5d;
 }
-#contactFlag a:hover {
+#contactFlag a:hover,
+#contactFlag .anchor-button:hover {
   background-color: #01857b;
   text-decoration: none;
 }
 
-thead th a:hover {
+thead th a:hover,
+thead th .anchor-button:hover {
   color: inherit;
   text-decoration: underline;
 }
 /*** nav tab links ***/
-.nav-tabs > li > a {
+.nav > li > .anchor-button {
+  position: relative;
+  display: block;
+  padding: 10px 15px;
+}
+.nav > li > .anchor-button:hover,
+.nav > li > .anchor-button:focus {
+  text-decoration: none;
+}
+.nav-tabs > li > .anchor-button {
+  margin-right: 2px;
+  line-height: 1.42857143;
+  border: 1px solid transparent;
+  border-radius: 4px 4px 0 0;
+}
+.nav-tabs > li > .anchor-button:hover {
+  border-color: #eee #eee #ddd;
+}
+.nav-tabs > li.active > .anchor-button,
+.nav-tabs > li.active > .anchor-button:hover,
+.nav-tabs > li.active > .anchor-button:focus {
+  cursor: default;
+  border: 1px solid #ddd;
+  border-bottom-color: transparent;
+}
+.nav-tabs > li > a,
+.nav-tabs > li > .anchor-button {
   background-color: #eee;
 }
 .nav > li > a:hover,
-.nav > li > a:focus {
+.nav > li > a:focus,
+.nav > li > .anchor-button:hover,
+.nav > li > .anchor-button:focus {
   background-color: #009589;
   color: #fff;
 }
 .nav-tabs > li.active > a,
 .nav-tabs > li.active > a:hover,
-.nav-tabs > li.active > a:focus {
+.nav-tabs > li.active > a:focus,
+.nav-tabs > li.active > .anchor-button,
+.nav-tabs > li.active > .anchor-button:hover,
+.nav-tabs > li.active > .anchor-button:focus {
   color: #fff;
   background-color: #135b5d;
 }
@@ -1004,7 +1099,8 @@ a#cd_website:hover {
 .search-wrapper .searchBttn a:hover {
   background: #01857b;
 }
-.table-export a:hover {
+.table-export a:hover,
+.table-export .anchor-button:hover {
   cursor: pointer;
   text-decoration: underline;
 }

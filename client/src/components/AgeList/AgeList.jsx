@@ -58,7 +58,7 @@ class AgeList extends Component {
         <li key={key}>
           <label>
             <span className="filter-component-input">
-              <input type="checkbox" onClick={() => this.props.onClick(item)} checked={checked} />
+              <input type="checkbox" onChange={() => this.props.onClick(item)} checked={checked} />
             </span>
             {item}
           </label>

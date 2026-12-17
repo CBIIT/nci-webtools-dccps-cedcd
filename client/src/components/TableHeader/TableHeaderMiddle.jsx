@@ -32,13 +32,13 @@ class TableHeaderMiddle extends Component {
     }
     return (
       <th className="sortable" width={this.props.width} scope="col">
-        <a href="javascript:void(0);" onClick={this.props.onClick}>
-          <p className="top-padded-header" align="center">
+        <button type="button" className="anchor-button" onClick={this.props.onClick}>
+          <span className="top-padded-header">
             Total Enrollments
             <br />
             (n=){cls}
-          </p>
-        </a>
+          </span>
+        </button>
       </th>
     );
   }

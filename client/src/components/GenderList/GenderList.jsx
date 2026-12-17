@@ -114,7 +114,7 @@ class GenderList extends Component {
         <li key={key}>
           <label>
             <span className="filter-component-input">
-              <input id={genderId} type="checkbox" onClick={() => this.props.onClick(item)} checked={checked} />
+              <input id={genderId} type="checkbox" onChange={() => this.props.onClick(item)} checked={checked} />
             </span>
             {item.gender}
           </label>

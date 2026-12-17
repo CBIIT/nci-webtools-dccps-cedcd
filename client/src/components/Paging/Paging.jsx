@@ -7,9 +7,9 @@ class Paging extends Component {
     if (pageInfo.page == 0) {
       return (
         <div id="summaryPager" className="table-pager">
-          <a id="view_less" href="javascript:void(0);" onClick={() => this.props.onClick(-1)}>
+          <button type="button" id="view_less" className="anchor-button" onClick={() => this.props.onClick(-1)}>
             View Less
-          </a>
+          </button>
         </div>
       );
     } else {
@@ -18,9 +18,9 @@ class Paging extends Component {
       if (pageInfo.page > 1) {
         const idx = pageInfo.page - 1;
         previous = (
-          <a id="previous" className="arrow prev" href="javascript:void(0);" onClick={() => this.props.onClick(idx)}>
+          <button type="button" id="previous" className="anchor-button arrow prev" onClick={() => this.props.onClick(idx)}>
             previous
-          </a>
+          </button>
         );
       } else {
         previous = "";
@@ -30,9 +30,9 @@ class Paging extends Component {
       if (pageInfo.page < totalPage) {
         const idx = pageInfo.page + 1;
         next = (
-          <a id="next" className="arrow next" href="javascript:void(0);" onClick={() => this.props.onClick(idx)}>
+          <button type="button" id="next" className="anchor-button arrow next" onClick={() => this.props.onClick(idx)}>
             next
-          </a>
+          </button>
         );
       } else {
         next = "";
@@ -46,11 +46,11 @@ class Paging extends Component {
       }
 
       const pagesHtml = pages.map((item, index) => {
-        const cls = item == pageInfo.page ? "active" : "";
+        const cls = item == pageInfo.page ? "anchor-button active" : "anchor-button";
         return (
-          <a key={item} className={cls} href="javascript:void(0);" onClick={() => this.props.onClick(item)}>
+          <button type="button" key={item} className={cls} onClick={() => this.props.onClick(item)}>
             {item}
-          </a>
+          </button>
         );
       });
 
@@ -59,9 +59,9 @@ class Paging extends Component {
           {previous}
           {pagesHtml}
           {next}
-          <a id="view_all" href="javascript:void(0);" onClick={() => this.props.onClick(0)}>
+          <button type="button" id="view_all" className="anchor-button" onClick={() => this.props.onClick(0)}>
             View All
-          </a>
+          </button>
         </div>
       );
     }

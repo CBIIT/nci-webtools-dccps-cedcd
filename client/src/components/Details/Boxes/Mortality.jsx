@@ -149,9 +149,9 @@ class Mortality extends Component {
       <Workbook
         dataSource={this.loadingData}
         element={
-          <a id="exportTblBtn" href="javascript:void(0);">
+          <button type="button" id="exportTblBtn" className="anchor-button">
             Export Table <i className="fas fa-file-export"></i>
-          </a>
+          </button>
         }>
         <Workbook.Sheet name="Mortality">
           <Workbook.Column label="Data Collected" value="Data Collected" />

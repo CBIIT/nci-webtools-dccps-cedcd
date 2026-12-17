@@ -1,17 +1,35 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { mockFetch } from "../../test/mockFetch";
 import { renderApp } from "../../test/renderApp";
 
 let api;
+let consoleError;
+
+// Warnings fixed for React 19 readiness; any of these coming back means a regression.
+const readinessWarnings = [
+  /javascript: URLs/,
+  /`checked` prop to a form field without an `onChange` handler/,
+  /unique "key" prop/,
+  /Failed prop type/,
+  /state update on an unmounted component/,
+];
 
 beforeEach(() => {
   api = mockFetch();
   window.sessionStorage.clear();
+  consoleError = vi.spyOn(console, "error");
 });
 
 afterEach(() => {
+  const messages = consoleError.mock.calls.map((args) => args.join(" "));
+  consoleError.mockRestore();
   vi.unstubAllGlobals();
+  expect(messages.filter((m) => readinessWarnings.some((re) => re.test(m)))).toEqual([]);
 });
+
+function expectNoJavascriptUrls(container) {
+  expect(container.querySelectorAll('[href^="javascript:" i]')).toHaveLength(0);
+}
 
 const pages = [
   ["/about", "About"],
@@ -34,9 +52,10 @@ describe("public routes", () => {
   });
 
   it.each(pages)("renders %s", async (route, heading) => {
-    await renderApp(route);
+    const { container } = await renderApp(route);
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
     await waitFor(() => expect(api.unhandled).toEqual([]));
+    expectNoJavascriptUrls(container);
   });
 
   it("renders /select with fixture cohorts", async () => {
@@ -45,6 +64,42 @@ describe("public routes", () => {
     expect(screen.getByText("03/04/2024")).toBeInTheDocument();
     expect(api.calls.some((c) => c.path === "/api/cohort/select")).toBe(true);
     expect(api.unhandled).toEqual([]);
+  });
+
+  it("uses buttons for the /select page actions", async () => {
+    const { container } = await renderApp("/select");
+    await screen.findByText("Alpha Cohort Study");
+    expectNoJavascriptUrls(container);
+    for (const name of ["Advanced Search", "Clear All", /Export Table/, "View All", /Cohort Name/]) {
+      const buttons = screen.getAllByRole("button", { name });
+      for (const button of buttons) expect(button).toHaveAttribute("type", "button");
+    }
+  });
+
+  it("toggles a filter checkbox through onChange", async () => {
+    await renderApp("/select");
+    await screen.findByText("Alpha Cohort Study");
+    const checkbox = await waitFor(() => {
+      const el = document.querySelector("#gender_checkbox_1");
+      expect(el).not.toBeNull();
+      return el;
+    });
+    expect(checkbox).not.toBeChecked();
+    fireEvent.click(checkbox);
+    expect(document.querySelector("#gender_checkbox_1")).toBeChecked();
+  });
+
+  it("ignores cohort search results that arrive after /select unmounts", async () => {
+    let release;
+    const pending = new Promise((resolve) => (release = resolve));
+    api = mockFetch([["POST", /^\/api\/cohort\/select$/, () => pending]]);
+    const { unmount } = await renderApp("/select");
+    await waitFor(() => expect(api.calls.some((c) => c.path === "/api/cohort/select")).toBe(true));
+    unmount();
+    await act(async () => {
+      release({ data: { list: [], total: 0 } });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   });
 
   it("renders /enrollment with fixture counts", async () => {

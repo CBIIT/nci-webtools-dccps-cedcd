@@ -127,7 +127,7 @@ class CohortList extends Component {
                   <span className="filter-component-input">
                     <input
                       type="checkbox"
-                      onClick={(e) => this.props.onClick(null, allIds, e)}
+                      onChange={(e) => this.props.onClick(null, allIds, e)}
                       checked={this.props.hasSelectAll}
                     />
                   </span>

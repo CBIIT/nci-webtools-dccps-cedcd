@@ -23,7 +23,6 @@ import Workbook from "../Workbook/Workbook";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import Button from "react-bootstrap/Button";
-import { red } from "@material-ui/core/colors";
 
 class Details extends Component {
   _isMounted = false;
@@ -180,6 +179,7 @@ class Details extends Component {
           "Content-Type": "application/json",
         },
       }).then((res) => res.json());
+      if (!this._isMounted) return;
 
       if (result) {
         let list = result.data.list;
@@ -226,6 +226,7 @@ class Details extends Component {
         },
       });
       const result = await response.json();
+      if (!this._isMounted) return;
 
       if (result) {
         let list = result.data.list;
@@ -352,6 +353,7 @@ class Details extends Component {
       },
     });
     const result = await response.json();
+    if (!this._isMounted) return;
     if (result) {
       let list = result.data.list;
       reqBody.paging.total = result.data.total;
@@ -456,6 +458,7 @@ class Details extends Component {
       },
     });
     const result = await response.json();
+    if (!this._isMounted) return;
     if (result) {
       let list = result.data.list;
       reqBody.paging.total = result.data.total;
@@ -551,6 +554,7 @@ class Details extends Component {
           })
             .then((res) => res.json())
             .then((result) => {
+              if (!this._isMounted) return;
               let list = result.data.list;
               list.forEach(function (t) {
                 selected.push(t.id);
@@ -581,6 +585,7 @@ class Details extends Component {
           })
             .then((res) => res.json())
             .then((result) => {
+              if (!this._isMounted) return;
               let list = result.data.list;
               list.forEach(function (t) {
                 selected.push(t.id);
@@ -1043,22 +1048,21 @@ class Details extends Component {
 					</div> */}
           <Row xs={12}>
             <Col xs={3}>
-              <a
+              <button
+                type="button"
                 id="switchSearchButton"
-                className="switchSearchButtonToAdvanced"
-                style={{ marginTop: "2rem" }}
-                href="javascript:void(0);"
+                className="anchor-button switchSearchButtonToAdvanced"
                 onClick={this.switchSearchType}>
                 Advanced Search
-              </a>
+              </button>
             </Col>
             <Col xs={5} sm={9} className="mr-0">
               <Button className="pull-right" variant="primary" onClick={this.toFilter}>
                 Search Cohorts
               </Button>
-              <a className="pull-right pt-0" id="filterClear" href="javascript:void(0);" onClick={this.clearFilter}>
+              <button type="button" className="anchor-button pull-right pt-0" id="filterClear" onClick={this.clearFilter}>
                 <i className="fas fa-times"></i> Clear All
-              </a>
+              </button>
             </Col>
           </Row>
         </div>
@@ -1403,26 +1407,25 @@ class Details extends Component {
 					</div> */}
           <Row xs={12}>
             <Col xs={3} className="pt-2">
-              <a
+              <button
+                type="button"
                 id="switchSearchButton"
-                className="switchSearchButtonToAdvanced"
-                style={{ marginTop: "2rem" }}
-                href="javascript:void(0);"
+                className="anchor-button switchSearchButtonToAdvanced"
                 onClick={this.switchSearchType}>
                 Basic Search
-              </a>
+              </button>
             </Col>
             <Col xs={5} sm={9} className="mr-0">
               <Button className="pull-right" variant="primary" onClick={this.toAdvancedFilter}>
                 Search Cohorts
               </Button>
-              <a
-                className="pull-right pt-0"
+              <button
+                type="button"
+                className="anchor-button pull-right pt-0"
                 id="filterClear"
-                href="javascript:void(0);"
                 onClick={this.clearAdvancedFilter}>
                 <i className="fas fa-times"></i> Clear All
-              </a>
+              </button>
             </Col>
           </Row>
         </div>
@@ -1537,9 +1540,9 @@ class Details extends Component {
         <div>
           <div id="filterLabels" className="filter-block col-md-12 lockedFilter">
             <div className="content-nav" style={{ paddingLeft: "2rem" }}>
-              <a className="back" href="javascript:void(0);" onClick={this.goBack2Filter}>
+              <button type="button" className="anchor-button back" onClick={this.goBack2Filter}>
                 <i className="fas fa-chevron-left"></i>&nbsp;<span>Back to filter</span>
-              </a>
+              </button>
             </div>
           </div>
           <div className="container">
@@ -1674,9 +1677,9 @@ class Details extends Component {
                 <Workbook
                   dataSource={this.loadingData}
                   element={
-                    <a id="exportTblBtn" href="javascript:void(0);">
+                    <button type="button" id="exportTblBtn" className="anchor-button">
                       Export Table <i className="fas fa-file-export"></i>
-                    </a>
+                    </button>
                   }>
                   <Workbook.Sheet name="Cohort_Selection">
                     <Workbook.Column label="Cohort Name" value="cohort_name" />
@@ -1715,9 +1718,9 @@ class Details extends Component {
                     {this.renderTableHeader("type", "10%")}
                     {this.renderTableHeaderMiddle("enrollment_total", "10%")}
                     <th className="sortable" width="20%" scope="col">
-                      <a href="javascript:void(0);" style={{ cursor: "default" }}>
+                      <span className="th-label">
                         Website
-                      </a>
+                      </span>
                     </th>
                     {this.renderTableHeader("publish_time", "15%")}
                   </tr>

@@ -151,9 +151,9 @@ class Specimen extends Component {
       <Workbook
         dataSource={this.loadingData}
         element={
-          <a id="exportTblBtn" href="javascript:void(0);">
+          <button type="button" id="exportTblBtn" className="anchor-button">
             Export Table <i className="fas fa-file-export"></i>
-          </a>
+          </button>
         }>
         <Workbook.Sheet name="Specimen Overview">
           <Workbook.Column label="Specimens Collected" value="Data Collected" />

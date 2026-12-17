@@ -34,10 +34,10 @@ class TableHeader extends Component {
     }
     return (
       <th className="sortable" width={this.props.width} scope="col">
-        <a href="javascript:void(0);" onClick={this.props.onClick}>
+        <button type="button" className="anchor-button" onClick={this.props.onClick}>
           {name}
           {cls}
-        </a>
+        </button>
       </th>
     );
   }

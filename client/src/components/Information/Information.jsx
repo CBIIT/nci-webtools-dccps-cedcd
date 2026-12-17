@@ -207,10 +207,10 @@ class Information extends Component {
           return (
             <div>
               <div className="content-nav" style={{ marginLeft: "3rem" }}>
-                <a className="back" href="javascript:void(0);" onClick={this.handleViewCohortClick}>
+                <button type="button" className="anchor-button back" onClick={this.handleViewCohortClick}>
                   <i className="fas fa-chevron-left"></i>&nbsp;
                   <span>Back to Previous Page</span>
-                </a>
+                </button>
               </div>
               <div>
                 <ViewCohortData id={this.state.info.cohort_id.toString()} />
@@ -258,9 +258,9 @@ class Information extends Component {
               <>
                 {pis}
                 <p className="py-2">
-                  <a className="pi-link" href="javascript:void(0);" onClick={this.showMorePi}>
+                  <button type="button" className="anchor-button pi-link" onClick={this.showMorePi}>
                     {this.state.piShowMoreFlag ? <span>See Less... </span> : <span>See {addtPIcnt} More...</span>}
-                  </a>
+                  </button>
                 </p>
               </>
             );
@@ -339,10 +339,10 @@ class Information extends Component {
           return (
             <div className="col-12" id="prof-main">
               <div id="prof-header">
-                <a className="back" href="javascript:void(0);" onClick={this.goBack}>
+                <button type="button" className="anchor-button back" onClick={this.goBack}>
                   <i className="fas fa-chevron-left"></i>&nbsp;
                   <span>Back to previous page</span>
-                </a>
+                </button>
                 <h2 className="pg-title">
                   <span id="cd_name">{info.cohort_name}</span> (<span id="cd_acronym">{info.cohort_acronym}</span>)
                 </h2>

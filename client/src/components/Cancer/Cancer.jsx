@@ -11,7 +11,6 @@ import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import Button from "react-bootstrap/Button";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
-import { ca } from "date-fns/locale";
 class Cancer extends Component {
   constructor(props) {
     super(props);
@@ -273,6 +272,7 @@ class Cancer extends Component {
           if (this.state.filter.gender && this.state.filter.gender.length === 2) {
             return (
               <CollapsiblePanel
+                key={element}
                 condition={this.state.activePanel === element}
                 onClick={() => this.handleActivePanleChange(this.state.activePanel === element ? "" : element)}
                 panelTitle={panelTitle}>
@@ -315,6 +315,7 @@ class Cancer extends Component {
 
             return (
               <CollapsiblePanel
+                key={element}
                 condition={this.state.activePanel === element}
                 onClick={() => this.handleActivePanleChange(this.state.activePanel === element ? "" : element)}
                 panelTitle={panelTitle}>
@@ -340,6 +341,7 @@ class Cancer extends Component {
             data = data_per_cancer.filter((item) => item.c0 === "All");
             return (
               <CollapsiblePanel
+                key={element}
                 condition={this.state.activePanel === element}
                 onClick={() => this.handleActivePanleChange(this.state.activePanel === element ? "" : element)}
                 panelTitle={panelTitle}>
@@ -367,6 +369,7 @@ class Cancer extends Component {
           let sex = this.state.filter.gender === 2 ? "Males" : "Females";
           return (
             <CollapsiblePanel
+              key={element}
               condition={this.state.activePanel === element}
               onClick={() => this.handleActivePanleChange(this.state.activePanel === element ? "" : element)}
               panelTitle={panelTitle}>
@@ -398,9 +401,9 @@ class Cancer extends Component {
         <Workbook
           dataSource={this.loadingData}
           element={
-            <a id="exportTblBtn" href="javascript:void(0);">
+            <button type="button" id="exportTblBtn" className="anchor-button">
               Export Table <i className="fas fa-file-export"></i>
-            </a>
+            </button>
           }>
           <Workbook.Sheet name="Cancer_Counts">
             <Workbook.Column label="Cancer" value="Cancer" />
@@ -503,9 +506,9 @@ class Cancer extends Component {
                   <Button className="pull-right" variant="primary" onClick={this.toFilter}>
                     Submit
                   </Button>
-                  <a className="pull-right pt-0" id="filterClear" href="javascript:void(0);" onClick={this.clearFilter}>
+                  <button type="button" className="anchor-button pull-right pt-0" id="filterClear" onClick={this.clearFilter}>
                     <i className="fas fa-times"></i> Clear All
-                  </a>
+                  </button>
                 </Col>
               </Row>
             </div>

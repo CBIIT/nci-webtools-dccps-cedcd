@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
@@ -27,4 +27,29 @@ it("renders without crashing", () => {
     </Provider>,
   );
   expect(screen.getAllByAltText("Cancer Epidemiology Descriptive Cohort Database").length).toBeGreaterThan(0);
+});
+
+it("cancels its tab timers and popstate listener on unmount", () => {
+  vi.useFakeTimers();
+  const consoleError = vi.spyOn(console, "error");
+  try {
+    const store = configureStore({ reducer });
+    const { unmount } = render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/about"]}>
+          <App />
+        </MemoryRouter>
+      </Provider>,
+    );
+    unmount();
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      vi.advanceTimersByTime(500);
+    });
+    const messages = consoleError.mock.calls.map((args) => args.join(" "));
+    expect(messages.filter((m) => /unmounted component/.test(m))).toEqual([]);
+  } finally {
+    consoleError.mockRestore();
+    vi.useRealTimers();
+  }
 });

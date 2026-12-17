@@ -256,9 +256,9 @@ class Enrollment extends Component {
         <Workbook
           dataSource={this.loadingData}
           element={
-            <a id="exportTblBtn" href="javascript:void(0);">
+            <button type="button" id="exportTblBtn" className="anchor-button">
               Export Table <i className="fas fa-file-export"></i>
-            </a>
+            </button>
           }>
           <Workbook.Sheet name="Enrollment_Counts">
             <Workbook.Column label="Ethnicity" value="Ethnicity" />
@@ -341,9 +341,9 @@ class Enrollment extends Component {
                   <Button className="pull-right" variant="primary" onClick={this.toFilter}>
                     Submit
                   </Button>
-                  <a className="pull-right pt-0" id="filterClear" href="javascript:void(0);" onClick={this.clearFilter}>
+                  <button type="button" className="anchor-button pull-right pt-0" id="filterClear" onClick={this.clearFilter}>
                     <i className="fas fa-times"></i> Clear All
-                  </a>
+                  </button>
                 </Col>
               </Row>
             </div>

@@ -447,7 +447,9 @@ table thead th {
   text-align: center;
 }
 
-table thead th a {
+table thead th a,
+table thead th .anchor-button,
+table thead th .th-label {
   color: white;
   font-weight: bold;
   text-decoration: underline;
@@ -458,7 +460,9 @@ table thead th a {
   background-color: #135B5D;
 }*/
 
-#cedcd-home-cohorts .cedcd-table table tr.col-header th a {
+#cedcd-home-cohorts .cedcd-table table tr.col-header th a,
+#cedcd-home-cohorts .cedcd-table table tr.col-header th .anchor-button,
+#cedcd-home-cohorts .cedcd-table table tr.col-header th .th-label {
   text-decoration: none;
 }
 

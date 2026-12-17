@@ -2,16 +2,6 @@ import React, { Component } from "react";
 
 class Tab extends Component {
   render() {
-    return (
-      <li role="presentation" className="active">
-        <a id="detailTabs_btnBasic" href="javascript:__doPostBack('detailTabs$btnBasic','')">
-          Basic Info
-        </a>
-      </li>
-    );
-  }
-
-  render() {
     let name;
     if (this.props.value === 0) {
       name = "Basic Info";
@@ -31,9 +21,9 @@ class Tab extends Component {
     let cls = this.props.value === this.props.currTab ? "active" : "";
     return (
       <li className={cls}>
-        <a href="javascript:void(0);" onClick={this.props.onClick}>
+        <button type="button" className="anchor-button" onClick={this.props.onClick}>
           {name}
-        </a>
+        </button>
       </li>
     );
   }

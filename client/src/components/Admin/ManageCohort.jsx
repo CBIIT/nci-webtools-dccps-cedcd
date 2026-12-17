@@ -353,13 +353,13 @@ class ManageCohort extends Component {
               />
             </div>
             <div>
-              <Link
-                className="linkButton"
-                href="javascript:void(0);"
+              <button
+                type="button"
+                className="anchor-button linkButton"
                 onClick={this.clearFilter}
                 style={{ color: "#23527c", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                 <i className="fas fa-times"></i> Clear{" "}
-              </Link>
+              </button>
             </div>
 
             <div className="manageCohortClearAll mx-0">

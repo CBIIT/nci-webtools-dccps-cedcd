@@ -26,58 +26,48 @@ class App extends Component {
   }
   componentDidMount() {
     this.updateTab();
-    window.addEventListener("popstate", () => setTimeout(() => this.updateTab(), 100), false);
+    window.addEventListener("popstate", this.handlePopState, false);
   }
 
   componentWillUnmount() {
-    window.removeEventListener("popstate", () => {
-      alert(window.location.pathname);
-    });
+    window.removeEventListener("popstate", this.handlePopState, false);
+    clearTimeout(this.popStateTimer);
+    clearTimeout(this.tabTimer);
+  }
+
+  handlePopState = () => {
+    clearTimeout(this.popStateTimer);
+    this.popStateTimer = setTimeout(() => this.updateTab(), 100);
+  };
+
+  setTabLater(currTab) {
+    clearTimeout(this.tabTimer);
+    this.tabTimer = setTimeout(() => this.setState({ currTab }), 100);
   }
 
   updateTab() {
     let path = window.location.pathname;
 
     if (path.indexOf("/home") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 0 });
-      }, 100);
+      this.setTabLater(0);
     } else if (path.indexOf("/select") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 1 });
-      }, 100);
+      this.setTabLater(1);
     } else if (path.indexOf("/enrollment") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 2 });
-      }, 100);
+      this.setTabLater(2);
     } else if (path.indexOf("/cancer") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 3 });
-      }, 100);
+      this.setTabLater(3);
     } else if (path.indexOf("/biospecimen") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 4 });
-      }, 100);
+      this.setTabLater(4);
     } else if (path.indexOf("/about") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 5 });
-      }, 100);
+      this.setTabLater(5);
     } else if (path.indexOf("/cohort/questionnaire") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 7 });
-      }, 100);
+      this.setTabLater(7);
     } else if (path.indexOf("/admin/managecohort") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 8 });
-      }, 100);
+      this.setTabLater(8);
     } else if (path.indexOf("/admin/manage") >= 0) {
-      setTimeout(() => {
-        this.setState({ currTab: 8 });
-      }, 100);
+      this.setTabLater(8);
     } else {
-      setTimeout(() => {
-        this.setState({ currTab: 0 });
-      }, 100);
+      this.setTabLater(0);
     }
   }
 

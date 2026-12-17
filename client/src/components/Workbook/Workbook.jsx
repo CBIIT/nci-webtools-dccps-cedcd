@@ -62,9 +62,7 @@ export class Sheet extends Component {
   // eslint-disable-line react/require-render-return
   static propTypes = {
     name: PropTypes.string.isRequired,
-    children: PropTypes.arrayOf((propValue, key) => {
-      const type = propValue[key].type;
-    }).isRequired,
+    children: PropTypes.node,
   };
 
   render() {

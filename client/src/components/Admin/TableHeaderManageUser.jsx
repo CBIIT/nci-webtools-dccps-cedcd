@@ -39,10 +39,10 @@ class TableHeaderManageUser extends Component {
     }
     return (
       <th className="sortable text-nowrap" width={this.props.width} scope="col">
-        <a href="javascript:void(0);" onClick={this.props.onClick} style={{ textDecoration: "none" }}>
+        <button type="button" className="anchor-button" onClick={this.props.onClick} style={{ textDecoration: "none" }}>
           {name}
           {cls}
-        </a>
+        </button>
       </th>
     );
   }

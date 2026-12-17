@@ -87,7 +87,7 @@ class SpecimenList extends Component {
         <li key={key}>
           <label>
             <span className="filter-component-input">
-              <input type="checkbox" onClick={() => this.props.onClick(item)} checked={checked} />
+              <input type="checkbox" onChange={() => this.props.onClick(item)} checked={checked} />
             </span>
             {item.specimen}
           </label>
@@ -156,7 +156,7 @@ class SpecimenList extends Component {
                   <span className="filter-component-input">
                     <input
                       type="checkbox"
-                      onClick={(e) => this.props.onClick(null, allIds, e)}
+                      onChange={(e) => this.props.onClick(null, allIds, e)}
                       checked={this.props.hasSelectAll}
                     />
                   </span>

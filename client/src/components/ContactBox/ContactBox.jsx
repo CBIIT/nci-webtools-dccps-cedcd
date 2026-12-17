@@ -179,10 +179,10 @@ class ContactBox extends Component {
     return (
       <div>
         <div id="contactFlag" className="rightSideFlag" data-toggle="modal" data-target="#contactOverlay">
-          <a href="javascript:void(0);" onClick={this.handleClick}>
+          <button type="button" className="anchor-button" onClick={this.handleClick}>
             <i className="far fa-envelope"></i>
             <span>Contact Us</span>
-          </a>
+          </button>
         </div>
         <div className={shadow} onClick={this.handleClick}></div>
         <div className={cls.join(" ")}>
