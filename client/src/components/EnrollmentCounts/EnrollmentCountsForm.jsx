@@ -325,7 +325,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
               </Col>
               <Col sm="12">
                 <div className="table-responsive">
-                  <Table bordered condensed className="table-valign-middle" aria-label="Enrollment counts by racial category, ethnicity, and sex">
+                  <Table bordered className="table-valign-middle" aria-label="Enrollment counts by racial category, ethnicity, and sex">
                     <thead>
                       <tr>
                         <th scope="col" rowSpan="3" style={{ fontSize: "1.5rem", paddingRight: "0", width: "15%" }}>

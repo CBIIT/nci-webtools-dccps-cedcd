@@ -546,12 +546,14 @@ const CancerInfoForm = ({ ...props }) => {
                       );
 
                       return (
-                        <span className="col-lg-2 col-md-4 col-sm-6 m-0 p-0" style={{ flex: 1, height: "34px" }}>
-                          <Reminder cancerCounts={true} message={message} key={preKey}>
+                        <span
+                          className="col-lg-2 col-md-4 col-sm-6 m-0 p-0"
+                          style={{ flex: 1, height: "34px" }}
+                          key={preKey}>
+                          <Reminder cancerCounts={true} message={message}>
                             <Button
                               className="btn btn-cancer-form "
                               style={{ width: "95%", height: "95%" }}
-                              key={preKey}
                               onClick={() => setCancerSelected(c.id)}
                               active={c.id === cancerSelected}>
                               {cancerName} (
@@ -573,7 +575,7 @@ const CancerInfoForm = ({ ...props }) => {
                 </ButtonGroup>
               </div>
               <div className="table-responsive mb-4">
-                <Table bordered condensed className="table-valign-middle" aria-label="Cancer cases by racial category, ethnicity, and sex">
+                <Table bordered className="table-valign-middle" aria-label="Cancer cases by racial category, ethnicity, and sex">
                   <thead>
                     <tr>
                       <th scope="col" rowSpan="3" style={{ fontSize: "1.5rem", paddingRight: "0", width: "15%" }}>

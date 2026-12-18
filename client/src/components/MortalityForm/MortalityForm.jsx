@@ -20,6 +20,10 @@ import "./MortalityForm.css";
 import QuestionnaireFooter from "../QuestionnaireFooter/QuestionnaireFooter";
 import Button from "react-bootstrap/Button";
 
+// Radios that update on onClick (which also runs on a re-click) use onChange={noop} only to mark
+// them as controlled, so React doesn't warn about a `checked` prop without onChange.
+const noop = () => {};
+
 const MortalityForm = ({ ...props }) => {
   const isReadOnly = props.isReadOnly || false;
 
@@ -417,6 +421,7 @@ const MortalityForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={mortality.deathIndex === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setDeathIndex((mortality.deathIndex + 1) % 2));
@@ -436,6 +441,7 @@ const MortalityForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={mortality.deathCertificate === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(
@@ -455,6 +461,7 @@ const MortalityForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={mortality.otherDeath === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setOtherDeath((mortality.otherDeath + 1) % 2));
@@ -504,6 +511,7 @@ const MortalityForm = ({ ...props }) => {
                     type="radio"
                     className="me-2"
                     checked={mortality.haveDeathDate === 0}
+                    onChange={noop}
                     onClick={() => {
                       if (!isReadOnly) {
                         dispatch(allactions.mortalityActions.setHaveDeathDate(0));
@@ -519,6 +527,7 @@ const MortalityForm = ({ ...props }) => {
                     type="radio"
                     className="me-2"
                     checked={mortality.haveDeathDate === 1}
+                    onChange={noop}
                     onClick={() => {
                       if (!isReadOnly) {
                         dispatch(allactions.mortalityActions.setHaveDeathDate(1));
@@ -547,6 +556,7 @@ const MortalityForm = ({ ...props }) => {
                     type="radio"
                     className="me-2"
                     checked={mortality.haveDeathCause === 0}
+                    onChange={noop}
                     onClick={() => {
                       if (!isReadOnly) {
                         dispatch(allactions.mortalityActions.setHaveDeathCause(0));
@@ -566,6 +576,7 @@ const MortalityForm = ({ ...props }) => {
                     type="radio"
                     className="me-2"
                     checked={mortality.haveDeathCause === 1}
+                    onChange={noop}
                     onClick={() => {
                       if (!isReadOnly) {
                         dispatch(allactions.mortalityActions.setHaveDeathCause(1));
@@ -592,6 +603,7 @@ const MortalityForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={mortality.icd9 === 1}
+                      onChange={noop}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -609,6 +621,7 @@ const MortalityForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={mortality.icd10 === 1}
+                      onChange={noop}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -626,6 +639,7 @@ const MortalityForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={mortality.notCoded === 1}
+                      onChange={noop}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -643,6 +657,7 @@ const MortalityForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={mortality.otherCode === 1}
+                      onChange={noop}
                       disabled={mortality.haveDeathCause !== 1}
                       onClick={() => {
                         if (!isReadOnly) {

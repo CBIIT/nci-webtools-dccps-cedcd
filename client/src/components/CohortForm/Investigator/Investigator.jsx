@@ -37,7 +37,8 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
   const idx = id.split("_")[1];
 
   return (
-    <Form id={id}>
+    // A div, not a <form>: it renders inside CohortForm's <form>, and HTML doesn't allow nested forms.
+    <div id={id}>
       <Col sm="12" className="py-3 px-0" style={{ border: "1px solid lightgray" }}>
         <Col sm="6" className="ps-0">
           <Form.Group as={Row} className="form-group mb-1">
@@ -55,7 +56,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
                     placeholder="Max of 100 characters"
                     maxLength="100"
                     name={name}
-                    value={cohort.investigators[idx].name}
+                    value={cohort.investigators[idx].name ?? ""}
                     onChange={(e) => {
                       dispatch(allactions.cohortActions.investigatorName(idx, e.target.value));
                       dispatch(setHasUnsavedChanges(true));
@@ -69,7 +70,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
                   placeholder="Max of 100 characters"
                   maxLength="100"
                   name={name}
-                  value={cohort.investigators[idx].name}
+                  value={cohort.investigators[idx].name ?? ""}
                   onChange={(e) => {
                     dispatch(allactions.cohortActions.investigatorName(idx, e.target.value));
                     dispatch(setHasUnsavedChanges(true));
@@ -95,7 +96,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
                     placeholder="Max of 100 characters"
                     maxLength="100"
                     name={institution}
-                    value={cohort.investigators[idx].institution}
+                    value={cohort.investigators[idx].institution ?? ""}
                     onChange={(e) => {
                       dispatch(allactions.cohortActions.investigatorInstitution(idx, e.target.value));
                       dispatch(setHasUnsavedChanges(true));
@@ -109,7 +110,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
                   placeholder="Max of 100 characters"
                   maxLength="100"
                   name={institution}
-                  value={cohort.investigators[idx].institution}
+                  value={cohort.investigators[idx].institution ?? ""}
                   onChange={(e) => {
                     dispatch(allactions.cohortActions.investigatorInstitution(idx, e.target.value));
                     dispatch(setHasUnsavedChanges(true));
@@ -135,7 +136,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
                     maxLength="100"
                     type="email"
                     name={email}
-                    value={cohort.investigators[idx].email}
+                    value={cohort.investigators[idx].email ?? ""}
                     onChange={(e) => {
                       dispatch(allactions.cohortActions.investigatorEmail(idx, e.target.value));
                       dispatch(setHasUnsavedChanges(true));
@@ -149,7 +150,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
                   placeholder="Max of 100 characters"
                   maxLength="100"
                   name={email}
-                  value={cohort.investigators[idx].email}
+                  value={cohort.investigators[idx].email ?? ""}
                   onChange={(e) => {
                     dispatch(allactions.cohortActions.investigatorEmail(idx, e.target.value));
                     dispatch(setHasUnsavedChanges(true));
@@ -169,7 +170,7 @@ const Investigator = ({ id, name, institution, email, handleRemove, errors, disa
           )}
         </Col>
       </Col>
-    </Form>
+    </div>
   );
 };
 

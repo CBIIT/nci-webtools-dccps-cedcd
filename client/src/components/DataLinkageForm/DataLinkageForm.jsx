@@ -19,6 +19,10 @@ import Col from "react-bootstrap/Col";
 import Container from "react-bootstrap/Container";
 import Button from "react-bootstrap/Button";
 
+// Radios that update on onClick (which also runs on a re-click) use onChange={noop} only to mark
+// them as controlled, so React doesn't warn about a `checked` prop without onChange.
+const noop = () => {};
+
 const DataLinkageForm = ({ ...props }) => {
   const dataLinkage = useSelector((state) => state.dataLinkageReducer);
   const section = useSelector((state) => state.sectionReducer);
@@ -487,6 +491,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.haveDataLink === 0}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveDataLink(0));
@@ -504,6 +509,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.haveDataLink === 0}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveDataLink(0));
@@ -522,6 +528,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.haveDataLink === 1}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveDataLink(1));
@@ -538,6 +545,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.haveDataLink === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveDataLink(1));
@@ -567,7 +575,7 @@ const DataLinkageForm = ({ ...props }) => {
                       style={{ border: "1px solid #b91c1c" }}
                       name="haveDataLinkSpecify"
                       className="form-control"
-                      value={dataLinkage.haveDataLinkSpecify}
+                      value={dataLinkage.haveDataLinkSpecify ?? ""}
                       readOnly={isReadOnly}
                       placeholder="Max of 500 characters"
                       disabled={dataLinkage.haveDataLink !== 1}
@@ -582,7 +590,7 @@ const DataLinkageForm = ({ ...props }) => {
                     type="text"
                     name="haveDataLinkSpecify"
                     className="form-control"
-                    value={dataLinkage.haveDataLinkSpecify}
+                    value={dataLinkage.haveDataLinkSpecify ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 500 characters"
                     disabled={dataLinkage.haveDataLink !== 1}
@@ -614,6 +622,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.haveHarmonization === 0}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveHarmonization(0));
@@ -631,6 +640,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.haveHarmonization === 0}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveHarmonization(0));
@@ -649,6 +659,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.haveHarmonization === 1}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveHarmonization(1));
@@ -665,6 +676,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.haveHarmonization === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveHarmonization(1));
@@ -694,7 +706,7 @@ const DataLinkageForm = ({ ...props }) => {
                       style={{ border: "1px solid #b91c1c" }}
                       name="haveHarmonizationSpecify"
                       className="form-control"
-                      value={dataLinkage.haveHarmonizationSpecify}
+                      value={dataLinkage.haveHarmonizationSpecify ?? ""}
                       readOnly={isReadOnly}
                       placeholder="Max of 500 characters"
                       disabled={dataLinkage.haveHarmonization !== 1}
@@ -709,7 +721,7 @@ const DataLinkageForm = ({ ...props }) => {
                     type="text"
                     name="haveHarmonizationSpecify"
                     className="form-control"
-                    value={dataLinkage.haveHarmonizationSpecify}
+                    value={dataLinkage.haveHarmonizationSpecify ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 500 characters"
                     disabled={dataLinkage.haveHarmonization !== 1}
@@ -739,6 +751,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.haveDeposited === 0}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveDeposited(0));
@@ -758,6 +771,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.haveDeposited === 0}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveDeposited(0));
@@ -778,6 +792,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.haveDeposited === 1}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveDeposited(1));
@@ -794,6 +809,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.haveDeposited === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveDeposited(1));
@@ -821,6 +837,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={dataLinkage.dbGaP === 1}
+                      onChange={noop}
                       disabled={dataLinkage.haveDeposited !== 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -838,6 +855,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={dataLinkage.BioLINCC === 1}
+                      onChange={noop}
                       disabled={dataLinkage.haveDeposited !== 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -855,6 +873,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={dataLinkage.otherRepo === 1}
+                      onChange={noop}
                       disabled={dataLinkage.haveDeposited !== 1}
                       onClick={() => {
                         if (!isReadOnly) {
@@ -887,6 +906,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.dataOnline === 0}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             let clone = { ...errors };
@@ -910,6 +930,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.dataOnline === 0}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           let clone = { ...errors };
@@ -938,6 +959,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.dataOnline === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           let clone = { ...errors };
@@ -1013,7 +1035,7 @@ const DataLinkageForm = ({ ...props }) => {
                     style={errors.dataOnlineURL && saved ? { border: "1px solid #b91c1c" } : {}}
                     name="dataOnlineURL"
                     className="form-control"
-                    value={dataLinkage.dataOnlineURL}
+                    value={dataLinkage.dataOnlineURL ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     disabled={!dataLinkage.dataOnline}
@@ -1156,6 +1178,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.createdRepo === 0}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setCreatedRepo(0));
@@ -1173,6 +1196,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.createdRepo === 0}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setCreatedRepo(0));
@@ -1191,6 +1215,7 @@ const DataLinkageForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={dataLinkage.createdRepo === 1}
+                        onChange={noop}
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setCreatedRepo(1));
@@ -1207,6 +1232,7 @@ const DataLinkageForm = ({ ...props }) => {
                       type="radio"
                       className="me-2"
                       checked={dataLinkage.createdRepo === 1}
+                      onChange={noop}
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setCreatedRepo(1));
@@ -1233,7 +1259,7 @@ const DataLinkageForm = ({ ...props }) => {
                       style={{ border: "1px solid #b91c1c" }}
                       name="createdRepoSpecify"
                       className="form-control"
-                      value={dataLinkage.createdRepoSpecify}
+                      value={dataLinkage.createdRepoSpecify ?? ""}
                       readOnly={isReadOnly}
                       placeholder="Max of 200 characters"
                       disabled={dataLinkage.createdRepo !== 1}
@@ -1248,7 +1274,7 @@ const DataLinkageForm = ({ ...props }) => {
                     type="text"
                     name="createdRepoSpecify"
                     className="form-control"
-                    value={dataLinkage.createdRepoSpecify}
+                    value={dataLinkage.createdRepoSpecify ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 500 characters"
                     disabled={dataLinkage.createdRepo !== 1}

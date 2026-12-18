@@ -27,6 +27,10 @@ import Container from "react-bootstrap/Container";
 import Table from "react-bootstrap/Table";
 import Button from "react-bootstrap/Button";
 
+// Radios that update on onClick (which also runs on a re-click) use onChange={noop} only to mark
+// them as controlled, so React doesn't warn about a `checked` prop without onChange.
+const noop = () => {};
+
 const CohortForm = ({ ...props }) => {
   const cohort = useSelector((state) => state.cohortReducer);
   const cohortID = useSelector((state) => state.cohortIDReducer);
@@ -893,7 +897,7 @@ const CohortForm = ({ ...props }) => {
                 A.1a Cohort Name
               </Form.Label>
               <Col sm="7">
-                <Form.Control type="text" value={cohort.cohort_name} readOnly />
+                <Form.Control type="text" value={cohort.cohort_name ?? ""} readOnly />
               </Col>
             </Form.Group>
 
@@ -903,7 +907,7 @@ const CohortForm = ({ ...props }) => {
                 A.1b Cohort Abbreviation
               </Form.Label>
               <Col sm="3">
-                <Form.Control type="text" value={cohort.cohort_acronym} readOnly />
+                <Form.Control type="text" value={cohort.cohort_acronym ?? ""} readOnly />
               </Col>
             </Form.Group>
 
@@ -926,7 +930,7 @@ const CohortForm = ({ ...props }) => {
                   placeholder={"Max of 5000 characters"}
                   style={{ fontSize: "16px" }}
                   maxLength="5000"
-                  value={cohort.cohort_description}
+                  value={cohort.cohort_description ?? ""}
                   onChange={(e) => dispatch(allactions.cohortActions.cohort_description(e.target.value))}
                   readOnly={isReadOnly}
                 />
@@ -946,7 +950,7 @@ const CohortForm = ({ ...props }) => {
                       style={{ color: "#b91c1c", border: "1px solid #b91c1c" }}
                       placeholder="Max of 200 characters"
                       maxLength="200"
-                      value={cohort.cohort_web_site}
+                      value={cohort.cohort_web_site ?? ""}
                       onChange={(e) => dispatch(allactions.cohortActions.cohort_web_site(e.target.value))}
                       onBlur={(e) => populateErrors("cohort_web_site", e.target.value, false, "string")}
                       readOnly={isReadOnly}
@@ -957,7 +961,7 @@ const CohortForm = ({ ...props }) => {
                     type="text"
                     placeholder="Max of 200 characters"
                     maxLength="200"
-                    value={cohort.cohort_web_site}
+                    value={cohort.cohort_web_site ?? ""}
                     onChange={(e) => dispatch(allactions.cohortActions.cohort_web_site(e.target.value))}
                     onBlur={(e) => populateErrors("cohort_web_site", e.target.value, false, "string")}
                     readOnly={isReadOnly}
@@ -1011,6 +1015,7 @@ const CohortForm = ({ ...props }) => {
                           type="radio"
                           className="me-2"
                           checked={cohort.clarification_contact === 0}
+                          onChange={noop}
                           onClick={(e) => {
                             //setPerson(e, '', '', '', '', 0, 'contacter')
                             if (!isReadOnly) {
@@ -1046,6 +1051,7 @@ const CohortForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={cohort.clarification_contact === 0}
+                        onChange={noop}
                         onClick={(e) => {
                           //setPerson(e, '', '', '', '', 0, 'contacter')
                           if (!isReadOnly) {
@@ -1083,6 +1089,7 @@ const CohortForm = ({ ...props }) => {
                           type="radio"
                           className="me-2"
                           checked={cohort.clarification_contact === 1}
+                          onChange={noop}
                           onClick={(e) => {
                             //!isReadOnly && setPerson(e, '', '', '', '', 1, 'contacter')
                             if (!isReadOnly) {
@@ -1110,6 +1117,7 @@ const CohortForm = ({ ...props }) => {
                         type="radio"
                         className="me-2"
                         checked={cohort.clarification_contact === 1}
+                        onChange={noop}
                         onClick={(e) => {
                           //!isReadOnly && setPerson(e, '', '', '', '', 1, 'contacter')
                           if (!isReadOnly) {
@@ -1221,6 +1229,7 @@ const CohortForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={cohort.sameAsSomeone === 0}
+                      onChange={noop}
                       onClick={(e) => {
                         //!isReadOnly && setPerson(e, '', '', '', '', 0, 'collaborator')
                         if (!isReadOnly) {
@@ -1251,6 +1260,7 @@ const CohortForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={cohort.sameAsSomeone === 1}
+                      onChange={noop}
                       onClick={(e) => {
                         if (!isReadOnly) {
                           setPerson(e, "", "", "", "", 1, "collaborator");
@@ -1352,6 +1362,7 @@ const CohortForm = ({ ...props }) => {
                         type="checkbox"
                         className="me-2"
                         checked={cohort.eligible_disease === 1}
+                        onChange={noop}
                         onClick={(e) => {
                           if (!isReadOnly) dispatch(allactions.cohortActions.eligible_disease(+e.target.checked));
                         }}
@@ -1366,7 +1377,7 @@ const CohortForm = ({ ...props }) => {
                   <Form.Control
                     type="text"
                     name="cancerSites"
-                    value={cohort.eligible_disease_cancer_specify}
+                    value={cohort.eligible_disease_cancer_specify ?? ""}
                     maxLength="100"
                     placeholder="Max of 100 characters"
                     readOnly={cohort.eligible_disease !== 1 || isReadOnly}
@@ -1384,7 +1395,7 @@ const CohortForm = ({ ...props }) => {
                     placeholder="Max of 100 characters"
                     maxLength="100"
                     name="eligible_disease_other_specify"
-                    value={cohort.eligible_disease_other_specify}
+                    value={cohort.eligible_disease_other_specify ?? ""}
                     onChange={(e) =>
                       !isReadOnly && dispatch(allactions.cohortActions.eligible_disease_other_specify(e.target.value))
                     }
@@ -1411,7 +1422,7 @@ const CohortForm = ({ ...props }) => {
                         style={{ color: "#b91c1c", border: "1px solid #b91c1c", minWidth: "100px", maxWidth: "100px" }}
                         name="enrollment_total"
                         aria-label="Total number of subjects enrolled to date"
-                        value={cohort.enrollment_total}
+                        value={cohort.enrollment_total ?? ""}
                         onChange={(e) =>
                           !isReadOnly && dispatch(allactions.cohortActions.enrollment_total(e.target.value))
                         }
@@ -1424,7 +1435,7 @@ const CohortForm = ({ ...props }) => {
                       style={{ minWidth: "100px", maxWidth: "100px" }}
                       name="enrollment_total"
                       aria-label="Total number of subjects enrolled to date"
-                      value={cohort.enrollment_total}
+                      value={cohort.enrollment_total ?? ""}
                       onChange={(e) =>
                         !isReadOnly && dispatch(allactions.cohortActions.enrollment_total(e.target.value))
                       }
@@ -1446,7 +1457,7 @@ const CohortForm = ({ ...props }) => {
                         style={{ color: "#b91c1c", border: "1px solid #b91c1c", minWidth: "100px", maxWidth: "100px" }}
                         name="enrollment_year_start"
                         placeholder="YYYY"
-                        value={cohort.enrollment_year_start}
+                        value={cohort.enrollment_year_start ?? ""}
                         onChange={(e) =>
                           !isReadOnly &&
                           e.target.value.length <= 4 &&
@@ -1460,7 +1471,7 @@ const CohortForm = ({ ...props }) => {
                       style={{ minWidth: "100px", maxWidth: "100px" }}
                       name="enrollment_year_start"
                       placeholder="YYYY"
-                      value={cohort.enrollment_year_start}
+                      value={cohort.enrollment_year_start ?? ""}
                       onChange={(e) =>
                         !isReadOnly &&
                         e.target.value.length <= 4 &&
@@ -1494,6 +1505,7 @@ const CohortForm = ({ ...props }) => {
                           className="me-2"
                           // value='0'
                           checked={cohort.enrollment_ongoing === 0}
+                          onChange={noop}
                           onClick={() => {
                             //if (!isReadOnly && !cohort.enrollment_year_end && errors.enrollment_year_end !== 'undefined') {
                             if (!isReadOnly) {
@@ -1525,6 +1537,7 @@ const CohortForm = ({ ...props }) => {
                           type="radio"
                           className="me-2"
                           checked={cohort.enrollment_ongoing === 1}
+                          onChange={noop}
                           onClick={() => {
                             if (!isReadOnly) {
                               dispatch(allactions.cohortActions.enrollment_ongoing(1));
@@ -1567,7 +1580,7 @@ const CohortForm = ({ ...props }) => {
                       className="form-control"
                       name="enrollment_year_end"
                       placeholder="YYYY"
-                      value={cohort.enrollment_year_end}
+                      value={cohort.enrollment_year_end ?? ""}
                       onChange={(e) => {
                         if (!isReadOnly) {
                           e.target.value.length <= 4 &&
@@ -1604,7 +1617,7 @@ const CohortForm = ({ ...props }) => {
                         style={{ color: "#b91c1c", border: "1px solid #b91c1c", minWidth: "100px", maxWidth: "100px" }}
                         name="enrollment_target"
                         aria-label="Target number of subjects planned to enroll"
-                        value={cohort.enrollment_target}
+                        value={cohort.enrollment_target ?? ""}
                         onChange={(e) =>
                           !isReadOnly && dispatch(allactions.cohortActions.enrollment_target(e.target.value))
                         }
@@ -1623,7 +1636,7 @@ const CohortForm = ({ ...props }) => {
                       style={{ minWidth: "100px", maxWidth: "100px" }}
                       name="enrollment_target"
                       aria-label="Target number of subjects planned to enroll"
-                      value={cohort.enrollment_target}
+                      value={cohort.enrollment_target ?? ""}
                       onChange={(e) =>
                         !isReadOnly && dispatch(allactions.cohortActions.enrollment_target(e.target.value))
                       }
@@ -1655,7 +1668,7 @@ const CohortForm = ({ ...props }) => {
                       }
                       name="enrollment_year_complete"
                       placeholder="YYYY"
-                      value={cohort.enrollment_year_complete}
+                      value={cohort.enrollment_year_complete ?? ""}
                       onChange={(e) =>
                         !isReadOnly &&
                         e.target.value.length <= 4 &&
@@ -1699,7 +1712,7 @@ const CohortForm = ({ ...props }) => {
                         }
                         name="enrollment_age_min"
                         aria-label="Baseline minimum enrollment age"
-                        value={cohort.enrollment_age_min}
+                        value={cohort.enrollment_age_min ?? ""}
                         onChange={(e) =>
                           !isReadOnly &&
                           /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1725,7 +1738,7 @@ const CohortForm = ({ ...props }) => {
                         }
                         name="enrollment_age_max"
                         aria-label="Baseline maximum enrollment age"
-                        value={cohort.enrollment_age_max}
+                        value={cohort.enrollment_age_max ?? ""}
                         onChange={(e) =>
                           !isReadOnly &&
                           /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1758,7 +1771,7 @@ const CohortForm = ({ ...props }) => {
                       }
                       name="enrollment_age_median"
                       aria-label="Baseline median enrollment age"
-                      value={cohort.enrollment_age_median}
+                      value={cohort.enrollment_age_median ?? ""}
                       onChange={(e) =>
                         !isReadOnly &&
                         /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1790,7 +1803,7 @@ const CohortForm = ({ ...props }) => {
                       }
                       name="enrollment_age_mean"
                       aria-label="Baseline mean enrollment age"
-                      value={cohort.enrollment_age_mean}
+                      value={cohort.enrollment_age_mean ?? ""}
                       onChange={(e) =>
                         !isReadOnly &&
                         /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1821,7 +1834,7 @@ const CohortForm = ({ ...props }) => {
                         }
                         name="current_age_min"
                         aria-label="Current minimum age of enrolled subjects"
-                        value={cohort.current_age_min}
+                        value={cohort.current_age_min ?? ""}
                         onChange={(e) =>
                           !isReadOnly &&
                           /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1845,7 +1858,7 @@ const CohortForm = ({ ...props }) => {
                         }
                         name="current_age_max"
                         aria-label="Current maximum age of enrolled subjects"
-                        value={cohort.current_age_max}
+                        value={cohort.current_age_max ?? ""}
                         onChange={(e) =>
                           !isReadOnly &&
                           /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1876,7 +1889,7 @@ const CohortForm = ({ ...props }) => {
                       }
                       name="current_age_median"
                       aria-label="Current median age of enrolled subjects"
-                      value={cohort.current_age_median}
+                      value={cohort.current_age_median ?? ""}
                       onChange={(e) =>
                         !isReadOnly &&
                         /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1906,7 +1919,7 @@ const CohortForm = ({ ...props }) => {
                       }
                       name="current_age_mean"
                       aria-label="Current mean age of enrolled subjects"
-                      value={cohort.current_age_mean}
+                      value={cohort.current_age_mean ?? ""}
                       onChange={(e) =>
                         !isReadOnly &&
                         /^\s*\d*\s*$/.test(e.target.value) &&
@@ -1944,7 +1957,7 @@ const CohortForm = ({ ...props }) => {
                       placeholder="Max of 200 characters"
                       maxLength="200"
                       name="time_interval"
-                      value={cohort.time_interval}
+                      value={cohort.time_interval ?? ""}
                       onChange={(e) => !isReadOnly && dispatch(allactions.cohortActions.time_interval(e.target.value))}
                       onBlur={(e) => populateErrors("time_interval", e.target.value, true, "string")}
                     />
@@ -1955,7 +1968,7 @@ const CohortForm = ({ ...props }) => {
                     placeholder="Max of 200 characters"
                     maxLength="200"
                     name="time_interval"
-                    value={cohort.time_interval}
+                    value={cohort.time_interval ?? ""}
                     onChange={(e) => !isReadOnly && dispatch(allactions.cohortActions.time_interval(e.target.value))}
                     onBlur={(e) => populateErrors("time_interval", e.target.value, true, "string")}
                     readOnly={isReadOnly}
@@ -1976,7 +1989,7 @@ const CohortForm = ({ ...props }) => {
                       type="text"
                       style={{ color: "#b91c1c", border: "1px solid #b91c1c" }}
                       name="most_recent_year"
-                      value={cohort.most_recent_year}
+                      value={cohort.most_recent_year ?? ""}
                       onChange={(e) =>
                         !isReadOnly &&
                         e.target.value.length <= 4 &&
@@ -1990,7 +2003,7 @@ const CohortForm = ({ ...props }) => {
                   <Form.Control
                     type="text"
                     name="most_recent_year"
-                    value={cohort.most_recent_year}
+                    value={cohort.most_recent_year ?? ""}
                     onChange={(e) =>
                       !isReadOnly &&
                       e.target.value.length <= 4 &&
@@ -2049,6 +2062,7 @@ const CohortForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={cohort.data_collected_phone == 1}
+                      onChange={noop}
                       onClick={(e) =>
                         !isReadOnly &&
                         updateErrors(
@@ -2072,6 +2086,7 @@ const CohortForm = ({ ...props }) => {
                       type="checkbox"
                       className="me-2"
                       checked={cohort.data_collected_paper == 1}
+                      onChange={noop}
                       onClick={(e) =>
                         !isReadOnly &&
                         updateErrors(
@@ -2146,7 +2161,7 @@ const CohortForm = ({ ...props }) => {
                       type="text"
                       style={{ color: "#b91c1c", border: "1px solid #b91c1c" }}
                       name="data_collected_other_specify"
-                      value={cohort.data_collected_other_specify}
+                      value={cohort.data_collected_other_specify ?? ""}
                       placeholder="Max of 200 characters"
                       maxLength="200"
                       onChange={(e) =>
@@ -2168,7 +2183,7 @@ const CohortForm = ({ ...props }) => {
                   <Form.Control
                     type="text"
                     name="data_collected_other_specify"
-                    value={cohort.data_collected_other_specify}
+                    value={cohort.data_collected_other_specify ?? ""}
                     placeholder="Max of 200 characters"
                     maxLength="200"
                     onChange={(e) =>
@@ -2431,7 +2446,7 @@ const CohortForm = ({ ...props }) => {
                       type="text"
                       style={{ color: "#b91c1c", border: "1px solid #b91c1c" }}
                       name="restrictions_other_specify"
-                      value={cohort.restrictions_other_specify}
+                      value={cohort.restrictions_other_specify ?? ""}
                       placeholder="Max of 200 characters"
                       maxLength="200"
                       onChange={(e) =>
@@ -2448,7 +2463,7 @@ const CohortForm = ({ ...props }) => {
                   <Form.Control
                     type="text"
                     name="data_collected_other_specify"
-                    value={cohort.restrictions_other_specify}
+                    value={cohort.restrictions_other_specify ?? ""}
                     placeholder="Max of 200 characters"
                     maxLength="200"
                     onChange={(e) =>
@@ -2731,7 +2746,7 @@ const CohortForm = ({ ...props }) => {
                       type="text"
                       style={{ color: "#b91c1c", border: "1px solid #b91c1c" }}
                       name="strategy_other_specify"
-                      value={cohort.strategy_other_specify}
+                      value={cohort.strategy_other_specify ?? ""}
                       placeholder="Max of 200 characters"
                       maxLength="200"
                       onChange={(e) =>
@@ -2748,7 +2763,7 @@ const CohortForm = ({ ...props }) => {
                   <Form.Control
                     type="text"
                     name="strategy_other_specify"
-                    value={cohort.strategy_other_specify}
+                    value={cohort.strategy_other_specify ?? ""}
                     placeholder="Max of 200 characters"
                     maxLength="200"
                     onChange={(e) =>
@@ -2786,7 +2801,7 @@ const CohortForm = ({ ...props }) => {
               <Col sm="12">
                 {/* Only show for medium windows and smaller */}
                 <div className="table-responsive d-md-none">
-                  <Table bordered condensed className="table-valign-middle">
+                  <Table bordered className="table-valign-middle">
                     <tbody>
                       <tr>
                         <th className="align-middle" style={{ backgroundColor: "#01857b", color: "white" }}>
@@ -2796,7 +2811,6 @@ const CohortForm = ({ ...props }) => {
                           <Table
                             style={{ width: "100%", height: "100%", marginBottom: "0" }}
                             bordered
-                            condensed
                             className="table-valign-middle">
                             <tbody>
                               <tr>
@@ -2976,7 +2990,6 @@ const CohortForm = ({ ...props }) => {
                           <Table
                             style={{ width: "100%", height: "100%", marginBottom: "0" }}
                             bordered
-                            condensed
                             className="table-valign-middle">
                             <tbody>
                               <tr>
@@ -3475,7 +3488,6 @@ const CohortForm = ({ ...props }) => {
                           <Table
                             style={{ width: "100%", height: "100%", marginBottom: "0" }}
                             bordered
-                            condensed
                             className="table-valign-middle">
                             <tbody>
                               <tr>
@@ -3652,7 +3664,7 @@ const CohortForm = ({ ...props }) => {
                 </div>
                 {/* Only show for medium windows and larger */}
                 <div className="table-responsive d-none d-md-block">
-                  <Table bordered condensed className="table-valign-middle">
+                  <Table bordered className="table-valign-middle">
                     <thead>
                       <tr>
                         <th className="text-center col-sm-2">Document</th>

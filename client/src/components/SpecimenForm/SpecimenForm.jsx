@@ -858,8 +858,8 @@ const SpecimenForm = ({ ...props }) => {
           <Form.Label column sm="12">
             {field.title}
           </Form.Label>
-          {[0, 1].map((v, idx) => (
-            <>
+          {[0, 1].map((v) => (
+            <React.Fragment key={v}>
               <Col className="mb-0 ps-0" sm="12">
                 <Col sm="5">
                   <label className="required-label">
@@ -871,7 +871,7 @@ const SpecimenForm = ({ ...props }) => {
                   {errors[item[v].field_id] && saved && <span className="text-danger ms-3">Required Field</span>}
                 </Col>
               </Col>
-            </>
+            </React.Fragment>
           ))}
         </Form.Group>
       );
@@ -902,11 +902,11 @@ const SpecimenForm = ({ ...props }) => {
         if (field.title !== "G.6 Other(e.g. toenails)") {
           //skip questions first
 
-          return getQuestionEntry(field);
+          return <React.Fragment key={field.title}>{getQuestionEntry(field)}</React.Fragment>;
         } else if (field.title === "G.6 Other(e.g. toenails)") {
           let item = field.items;
           return (
-            <Form.Group as={Row} sm="12" className="form-group mb-0">
+            <Form.Group as={Row} sm="12" className="form-group mb-0" key={field.title}>
               <Form.Label column sm="12">
                 G.6 Other (e.g. toenails)
               </Form.Label>
@@ -1608,7 +1608,7 @@ const SpecimenForm = ({ ...props }) => {
               </div>
             </div>
             <div className="table-responsive m-0">
-              <Table bordered condensed className="table-valign-middle" aria-label="Biospecimen counts by cancer site and specimen type">
+              <Table bordered className="table-valign-middle" aria-label="Biospecimen counts by cancer site and specimen type">
                 <thead>
                   <tr>
                     <th scope="col" className="col-sm-1 text-center">ICD-9</th>

@@ -1,6 +1,6 @@
 // Router behavior in a real browser: browser back/forward, deep links, the /cedcd prefix, unknown
 // URLs and the questionnaire leave-page prompt. No screenshots.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { mockBackend } from "./apiRoutes";
 import { session, userCohorts } from "../../src/test/fixtures/admin";
 import { questionnaireRoutes, cohortBasicInfo } from "../../src/test/fixtures/questionnaire";

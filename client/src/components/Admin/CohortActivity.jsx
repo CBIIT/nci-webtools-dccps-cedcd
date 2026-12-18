@@ -59,7 +59,7 @@ export default function CohortActivity() {
       </p>
 
       <div className="col-md-12">
-        <Table bordered condensed>
+        <Table bordered>
           <thead>
             <tr>
               {columns.map(({ key, title }) => (

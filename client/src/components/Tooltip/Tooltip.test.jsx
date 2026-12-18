@@ -1,8 +1,11 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Reminder from "./Tooltip";
+import { failOnConsoleError } from "../../test/failOnConsoleError";
 
 describe("Reminder tooltip", () => {
+  failOnConsoleError();
+
   it("shows the message on hover and hides it when the pointer leaves", async () => {
     render(
       <Reminder message="Required Field">

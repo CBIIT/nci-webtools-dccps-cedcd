@@ -58,7 +58,7 @@ class EditCohort extends Component {
           selectedCohort.type === "Survivor"
             ? { value: "Survivor", label: "Survivor Cohort" }
             : { value: "Etiology", label: "Etiology Cohort" },
-        outdated: selectedCohort.outdated,
+        outdated: Boolean(selectedCohort.outdated),
         cohortOwners: owners.map((e) => {
           return this.state.ownerOptions.find((owner) => e === owner.value);
         }),

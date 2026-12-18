@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { mockBackend } from "./apiRoutes";
 import { adminRoutes, cohortAdmin } from "../../src/test/fixtures/admin";
 

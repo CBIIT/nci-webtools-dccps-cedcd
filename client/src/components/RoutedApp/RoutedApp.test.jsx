@@ -3,10 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { Link, useLocation } from "react-router-dom";
 import RoutedApp from "./RoutedApp";
 import LeavePagePrompt from "./LeavePagePrompt";
+import { onCaughtError } from "../../reportError";
+import { failOnConsoleError } from "../../test/failOnConsoleError";
 
 vi.mock("../App/App", () => ({
   default: function App() {
     const location = useLocation();
+    if (location.pathname === "/broken") throw new Error("Page failed to render");
     return (
       <>
         <LeavePagePrompt
@@ -31,6 +34,8 @@ function leavePage(start = "/cohort/questionnaire/1") {
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("RoutedApp leave-page modal", () => {
+  failOnConsoleError();
+
   it("asks before leaving and stays on the page when cancelled", async () => {
     const dialog = leavePage();
     expect(within(dialog).getByText("Leaving Page")).toBeInTheDocument();
@@ -74,5 +79,24 @@ describe("RoutedApp /cedcd basename", () => {
     window.history.replaceState(null, "", "/cedcdx/home");
     render(<RoutedApp />);
     expect(screen.getByTestId("path")).toHaveTextContent(/^\/cedcdx\/home$/);
+  });
+});
+
+describe("RoutedApp error page", () => {
+  it("shows a friendly page when a page throws, and reports the error once through onCaughtError", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      window.history.replaceState(null, "", "/cedcd/broken");
+      render(<RoutedApp />, { onCaughtError });
+
+      expect(screen.getByRole("heading", { name: "Something Went Wrong" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Return to the home page." })).toHaveAttribute("href", "/cedcd/home");
+      const reported = consoleError.mock.calls.filter(([message]) => message === "Error caught by an error boundary:");
+      expect(reported).toHaveLength(1);
+      expect(reported[0][1]).toEqual(new Error("Page failed to render"));
+      expect(reported[0][2]).toContain("App");
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

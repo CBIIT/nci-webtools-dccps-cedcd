@@ -1,6 +1,7 @@
 import React, { act, useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import Messenger, { AUTO_HIDE_DURATION } from "./Snackbar";
+import { failOnConsoleError } from "../../test/failOnConsoleError";
 
 // Mirrors how the forms use it: rendered while a flag is set, and changeMessage clears the flag.
 function Harness({ severity = "success", message = "Your changes were saved.", onChange = () => {} }) {
@@ -29,6 +30,8 @@ function Harness({ severity = "success", message = "Your changes were saved.", o
 const finishTransition = () => act(() => vi.advanceTimersByTime(500));
 
 describe("Messenger snackbar", () => {
+  failOnConsoleError();
+
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 

@@ -98,7 +98,7 @@ const Person = ({
                 maxLength="100"
                 name={name}
                 //value={showValue() ? cohort[name] : ''}
-                value={cohort[name]}
+                value={cohort[name] ?? ""}
                 readOnly={disabled}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[name](e.target.value));
@@ -116,7 +116,7 @@ const Person = ({
               maxLength="100"
               name={name}
               //value={showValue() ? cohort[name] : ''}
-              value={cohort[name]}
+              value={cohort[name] ?? ""}
               onChange={(e) => {
                 dispatch(allactions.cohortActions[name](e.target.value));
                 dispatch(setHasUnsavedChanges(true));
@@ -143,7 +143,7 @@ const Person = ({
                 maxLength="100"
                 name={position}
                 //value={showValue() ? cohort[position] : ''}
-                value={cohort[position]}
+                value={cohort[position] ?? ""}
                 readOnly={disabled}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[position](e.target.value));
@@ -161,7 +161,7 @@ const Person = ({
               maxLength="100"
               name={position}
               //value={showValue() ? cohort[position] : ''}
-              value={cohort[position]}
+              value={cohort[position] ?? ""}
               onChange={(e) => {
                 dispatch(allactions.cohortActions[position](e.target.value));
                 dispatch(setHasUnsavedChanges(true));
@@ -185,7 +185,7 @@ const Person = ({
               maxLength="10"
               style={{ width: "25%" }}
               title="country code"
-              value={cohort[type]}
+              value={cohort[type] ?? ""}
               onChange={(e) => {
                 dispatch(allactions.cohortActions.country_code(type, e.target.value));
                 dispatch(allactions.cohortActions[phone](processPhoneNumber(e.target.value, cohort[phone])));
@@ -212,7 +212,7 @@ const Person = ({
                   maxLength="100"
                   name={phone}
                   //value={ showValue() ? cohort[phone] : ''}
-                  value={cohort[phone]}
+                  value={cohort[phone] ?? ""}
                   readOnly={disabled}
                   onChange={(e) => {
                     dispatch(allactions.cohortActions[phone](processPhoneNumber(cohort[type], e.target.value)));
@@ -229,7 +229,7 @@ const Person = ({
                 maxLength="100"
                 name={phone}
                 //value={showValue() ? cohort[phone] : ''}
-                value={cohort[phone]}
+                value={cohort[phone] ?? ""}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[phone](processPhoneNumber(cohort[type], e.target.value)));
                   dispatch(setHasUnsavedChanges(true));
@@ -255,7 +255,7 @@ const Person = ({
                 maxLength="100"
                 name={email}
                 //value={showValue() ? cohort[email] : ''}
-                value={cohort[email]}
+                value={cohort[email] ?? ""}
                 readOnly={disabled}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[email](e.target.value));
@@ -273,7 +273,7 @@ const Person = ({
               maxLength="100"
               name={email}
               //value={showValue() ? cohort[email] : ''}
-              value={cohort[email]}
+              value={cohort[email] ?? ""}
               onChange={(e) => {
                 dispatch(allactions.cohortActions[email](e.target.value));
                 dispatch(setHasUnsavedChanges(true));
