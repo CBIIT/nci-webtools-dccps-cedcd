@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Reminder from "../Tooltip/Tooltip";
-import { useSelector, useDispatch, batch } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import DatePicker from "react-datepicker";
 import allactions from "../../actions";

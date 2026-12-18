@@ -1,9 +1,18 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 import "./NavBar.scss";
 import Tab from "../Tab/Tab";
-import TourBox from "../Tour/TourBox";
+
+// The help tour (react-joyride) loads on demand. Until it has loaded, the fallback shows the same icon.
+const TourBox = lazy(() => import("../Tour/TourBox"));
+const tourIcon = (
+  <li>
+    <a>
+      <i className="fas fa-question-circle"></i>
+    </a>
+  </li>
+);
 
 const NavBar = (props) => {
   const userSession = useSelector((state) => state.user);
@@ -164,7 +173,11 @@ const NavBar = (props) => {
             />
             <Tab id="aboutTab" value={5} currTab={props.currTab} active={active} onClick={() => props.onClick(5)} />
             <Tab id="contactTab" value={6} currTab={props.currTab} active={active} onClick={() => props.onClick(6)} />
-            {validTour.some((e) => e.test(active)) && <TourBox currTab={props.currTab} />}
+            {validTour.some((e) => e.test(active)) && (
+              <Suspense fallback={tourIcon}>
+                <TourBox currTab={props.currTab} />
+              </Suspense>
+            )}
             {userSession && /CohortAdmin/.test(userSession.role) && (
               <Tab
                 id="newCohortTab"

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useSelector, useDispatch, batch } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import classNames from "classnames";
 import allactions from "../../actions";
@@ -80,41 +80,39 @@ const DataLinkageForm = ({ ...props }) => {
           const data = result.data.info[0];
           const files = result.data.files[0];
           const website = result.data.website || "";
-          batch(() => {
-            //dispatch(allactions.dataLinkageActions.setHasLoaded(true))
-            dispatch(allactions.dataLinkageActions.setHaveDataLink(data.dlh_linked_to_existing_databases));
+          //dispatch(allactions.dataLinkageActions.setHasLoaded(true))
+          dispatch(allactions.dataLinkageActions.setHaveDataLink(data.dlh_linked_to_existing_databases));
+          dispatch(
+            allactions.dataLinkageActions.setHaveDataLinkSpecify(data.dlh_linked_to_existing_databases_specify),
+          );
+          dispatch(allactions.dataLinkageActions.setHaveHarmonization(data.dlh_harmonization_projects));
+          dispatch(
+            allactions.dataLinkageActions.setHaveHarmonizationSpecify(data.dlh_harmonization_projects_specify),
+          );
+          dispatch(allactions.dataLinkageActions.setHaveDeposited(data.dlh_nih_repository));
+          dispatch(allactions.dataLinkageActions.setdbGaP(data.dlh_nih_dbgap));
+          dispatch(allactions.dataLinkageActions.setbioLinCC(data.dlh_nih_biolincc));
+          dispatch(allactions.dataLinkageActions.setOtherRepo(data.dlh_nih_other));
+          dispatch(allactions.dataLinkageActions.setDataOnline(data.dlh_procedure_online));
+          //dispatch(allactions.dataLinkageActions.setDataOnlinePolicy(Number(data.dlh_procedure_attached)))
+          //dispatch(allactions.dataLinkageActions.setDataOnlineWebsite(Number(data.dlh_procedure_website)))
+          if (data.dlh_procedure_online === 0)
             dispatch(
-              allactions.dataLinkageActions.setHaveDataLinkSpecify(data.dlh_linked_to_existing_databases_specify),
+              allactions.dataLinkageActions.dataFileName(
+                files || { fileId: 0, fileCategory: 5, filename: "", status: 0 },
+              ),
             );
-            dispatch(allactions.dataLinkageActions.setHaveHarmonization(data.dlh_harmonization_projects));
+          //else dispatch(allactions.dataLinkageActions.dataFileName({fileId: 0, fileCategory: 2, filename: '', status: 0}))
+          else if (data.dlh_procedure_online === 1) {
+            dispatch(allactions.dataLinkageActions.setDataOnlineURL(website));
+          } else {
             dispatch(
-              allactions.dataLinkageActions.setHaveHarmonizationSpecify(data.dlh_harmonization_projects_specify),
+              allactions.dataLinkageActions.dataFileName({ fileId: 0, fileCategory: 5, filename: "", status: 0 }),
             );
-            dispatch(allactions.dataLinkageActions.setHaveDeposited(data.dlh_nih_repository));
-            dispatch(allactions.dataLinkageActions.setdbGaP(data.dlh_nih_dbgap));
-            dispatch(allactions.dataLinkageActions.setbioLinCC(data.dlh_nih_biolincc));
-            dispatch(allactions.dataLinkageActions.setOtherRepo(data.dlh_nih_other));
-            dispatch(allactions.dataLinkageActions.setDataOnline(data.dlh_procedure_online));
-            //dispatch(allactions.dataLinkageActions.setDataOnlinePolicy(Number(data.dlh_procedure_attached)))
-            //dispatch(allactions.dataLinkageActions.setDataOnlineWebsite(Number(data.dlh_procedure_website)))
-            if (data.dlh_procedure_online === 0)
-              dispatch(
-                allactions.dataLinkageActions.dataFileName(
-                  files || { fileId: 0, fileCategory: 5, filename: "", status: 0 },
-                ),
-              );
-            //else dispatch(allactions.dataLinkageActions.dataFileName({fileId: 0, fileCategory: 2, filename: '', status: 0}))
-            else if (data.dlh_procedure_online === 1) {
-              dispatch(allactions.dataLinkageActions.setDataOnlineURL(website));
-            } else {
-              dispatch(
-                allactions.dataLinkageActions.dataFileName({ fileId: 0, fileCategory: 5, filename: "", status: 0 }),
-              );
-              dispatch(allactions.dataLinkageActions.setDataOnlineURL(""));
-            }
-            dispatch(allactions.dataLinkageActions.setCreatedRepo(data.dlh_procedure_enclave));
-            dispatch(allactions.dataLinkageActions.setCreatedRepoSpecify(data.dlh_enclave_location));
-          });
+            dispatch(allactions.dataLinkageActions.setDataOnlineURL(""));
+          }
+          dispatch(allactions.dataLinkageActions.setCreatedRepo(data.dlh_procedure_enclave));
+          dispatch(allactions.dataLinkageActions.setCreatedRepoSpecify(data.dlh_enclave_location));
         }
       });
     //}

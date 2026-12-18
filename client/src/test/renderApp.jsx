@@ -1,5 +1,5 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { createBrowserRouter, createMemoryRouter, RouterProvider } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
@@ -48,10 +48,19 @@ export function renderAtUrl(ui, { url, path = "*", store = createStore() }) {
   return { ...result, store, router };
 }
 
-// Bootstraps the store like src/index.jsx, then renders <App /> at `route`.
+// The pages MainContent loads with React.lazy. Awaiting them lets the first render's Suspense resolve.
+const lazyPages = import.meta.glob([
+  "../components/{Home,Details,Enrollment,Cancer,Biospecimen,About,Information,Contact}/*.jsx",
+  "../components/{Questionnaire,Admin,EditCohort,SelectCohort}/*.jsx",
+  "!**/*.test.jsx",
+]);
+
+// Bootstraps the store like src/index.jsx, then renders <App /> at `route` and waits for the lazy page.
 export async function renderApp(route = "/", options = {}) {
   const store = options.store || createStore();
   await store.dispatch(initializeLookup());
   await store.dispatch(fetchUser());
-  return renderWithProviders(<App />, { ...options, route, store });
+  const result = renderWithProviders(<App />, { ...options, route, store });
+  await act(() => Promise.all(Object.values(lazyPages).map((load) => load())));
+  return result;
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useSelector, useDispatch, batch } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import classNames from "classnames";
 import allactions from "../../actions";
@@ -83,22 +83,20 @@ const MortalityForm = ({ ...props }) => {
           if (result.data.info[0] !== undefined) {
             const data = result.data.info[0];
 
-            batch(() => {
-              dispatch(allactions.mortalityActions.setHasLoaded(true));
-              dispatch(allactions.mortalityActions.setMortalityYear(data.mort_year_mortality_followup));
-              dispatch(allactions.mortalityActions.setDeathIndex(data.mort_death_confirmed_by_ndi_linkage));
-              dispatch(allactions.mortalityActions.setDeathCertificate(data.mort_death_confirmed_by_death_certificate));
-              dispatch(allactions.mortalityActions.setOtherDeath(data.mort_death_confirmed_by_other));
-              dispatch(allactions.mortalityActions.setOtherDeathSpecify(data.mort_death_confirmed_by_other_specify));
-              dispatch(allactions.mortalityActions.setHaveDeathDate(data.mort_have_date_of_death));
-              dispatch(allactions.mortalityActions.setHaveDeathCause(data.mort_have_cause_of_death));
-              dispatch(allactions.mortalityActions.setIcd9(data.mort_death_code_used_icd9));
-              dispatch(allactions.mortalityActions.setIcd10(data.mort_death_code_used_icd10));
-              dispatch(allactions.mortalityActions.setNotCoded(data.mort_death_not_coded));
-              dispatch(allactions.mortalityActions.setOtherCode(data.mort_death_code_used_other));
-              dispatch(allactions.mortalityActions.setOtherCodeSpecify(data.mort_death_code_used_other_specify));
-              dispatch(allactions.mortalityActions.setDeathNumbers(data.mort_number_of_deaths));
-            });
+            dispatch(allactions.mortalityActions.setHasLoaded(true));
+            dispatch(allactions.mortalityActions.setMortalityYear(data.mort_year_mortality_followup));
+            dispatch(allactions.mortalityActions.setDeathIndex(data.mort_death_confirmed_by_ndi_linkage));
+            dispatch(allactions.mortalityActions.setDeathCertificate(data.mort_death_confirmed_by_death_certificate));
+            dispatch(allactions.mortalityActions.setOtherDeath(data.mort_death_confirmed_by_other));
+            dispatch(allactions.mortalityActions.setOtherDeathSpecify(data.mort_death_confirmed_by_other_specify));
+            dispatch(allactions.mortalityActions.setHaveDeathDate(data.mort_have_date_of_death));
+            dispatch(allactions.mortalityActions.setHaveDeathCause(data.mort_have_cause_of_death));
+            dispatch(allactions.mortalityActions.setIcd9(data.mort_death_code_used_icd9));
+            dispatch(allactions.mortalityActions.setIcd10(data.mort_death_code_used_icd10));
+            dispatch(allactions.mortalityActions.setNotCoded(data.mort_death_not_coded));
+            dispatch(allactions.mortalityActions.setOtherCode(data.mort_death_code_used_other));
+            dispatch(allactions.mortalityActions.setOtherCodeSpecify(data.mort_death_code_used_other_specify));
+            dispatch(allactions.mortalityActions.setDeathNumbers(data.mort_number_of_deaths));
           }
         });
     }

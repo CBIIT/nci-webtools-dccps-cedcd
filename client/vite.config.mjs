@@ -22,9 +22,12 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        // Bootstrap 4 SCSS triggers many Dart Sass deprecation warnings
+        // Bootstrap 5.3's own SCSS still uses deprecated Sass features (@import, global color functions);
+        // quietDeps hides those. Our src/styles partials (BS4 ports) and index.scss still use @import, global
+        // built-ins and the old if() syntax, so those three are silenced too. Sass 2 removes the global color
+        // functions Bootstrap 5.3 calls, so we stay on Sass 1.x (see docs/react-19-upgrade.md).
         quietDeps: true,
-        silenceDeprecations: ["import", "global-builtin", "color-functions", "slash-div", "if-function"],
+        silenceDeprecations: ["import", "global-builtin", "if-function"],
       },
     },
   },

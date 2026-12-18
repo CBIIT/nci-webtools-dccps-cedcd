@@ -1,13 +1,8 @@
 import React, { Component } from "react";
-import PropTypes from "prop-types";
 
 import AccordionSection from "./AccordionSection";
 
 class Accordion extends Component {
-  static propTypes = {
-    children: PropTypes.instanceOf(Object).isRequired,
-  };
-
   constructor(props) {
     super(props);
 

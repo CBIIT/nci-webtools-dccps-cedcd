@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useSelector, useDispatch, batch } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import allactions from "../../actions";
 import Messenger from "../Snackbar/Snackbar";
@@ -154,202 +154,200 @@ const MajorContentForm = ({ ...props }) => {
         let cancerInfo = result.data.cancerInfo;
         //console.log(content)
 
-        batch(() => {
-          dispatch(allactions.majorContentActions.seStatusBaseLine(content[0].baseline));
-          dispatch(allactions.majorContentActions.seStatusFollowUp(content[0].followup));
-          dispatch(allactions.majorContentActions.educationBaseLine(content[1].baseline));
-          dispatch(allactions.majorContentActions.educationFollowUp(content[1].followup));
-          dispatch(allactions.majorContentActions.maritalStatusBaseLine(content[2].baseline));
-          dispatch(allactions.majorContentActions.maritalStatusFollowUp(content[2].followup));
-          dispatch(allactions.majorContentActions.originBaseLine(content[3].baseline));
-          dispatch(allactions.majorContentActions.originFollowUp(content[3].followup));
-          dispatch(allactions.majorContentActions.empStatusBaseLine(content[4].baseline));
-          dispatch(allactions.majorContentActions.empStatusFollowUp(content[4].followup));
-          dispatch(allactions.majorContentActions.insuranceStatusBaseLine(content[5].baseline));
-          dispatch(allactions.majorContentActions.insuranceStatusFollowUp(content[5].followup));
-          dispatch(allactions.majorContentActions.anthropometryBaseLine(content[6].baseline));
-          dispatch(allactions.majorContentActions.anthropometryFollowUp(content[6].followup));
-          dispatch(allactions.majorContentActions.dietaryBaseLine(content[7].baseline));
-          dispatch(allactions.majorContentActions.dietaryFollowUp(content[7].followup));
-          dispatch(allactions.majorContentActions.supplementBaseLine(content[8].baseline));
-          dispatch(allactions.majorContentActions.supplementFollowUp(content[8].followup));
-          dispatch(allactions.majorContentActions.medicineBaseLine(content[9].baseline));
-          dispatch(allactions.majorContentActions.medicineFollowUp(content[9].followup));
-          dispatch(allactions.majorContentActions.prescriptionBaseLine(content[10].baseline));
-          dispatch(allactions.majorContentActions.prescriptionFollowUp(content[10].followup));
-          dispatch(allactions.majorContentActions.nonprescriptionBaseLine(content[11].baseline));
-          dispatch(allactions.majorContentActions.nonprescriptionFollowUp(content[11].followup));
-          dispatch(allactions.majorContentActions.alcoholBaseLine(content[12].baseline));
-          dispatch(allactions.majorContentActions.alcoholFollowUp(content[12].followup));
-          dispatch(allactions.majorContentActions.cigaretteBaseLine(content[13].baseline));
-          dispatch(allactions.majorContentActions.cigaretteFollowUp(content[13].followup));
-          dispatch(allactions.majorContentActions.cigarBaseLine(content[14].baseline));
-          dispatch(allactions.majorContentActions.cigarFollowUp(content[14].followup));
-          dispatch(allactions.majorContentActions.pipeBaseLine(content[15].baseline));
-          dispatch(allactions.majorContentActions.pipeFollowUp(content[15].followup));
-          dispatch(allactions.majorContentActions.tobaccoBaseLine(content[16].baseline));
-          dispatch(allactions.majorContentActions.tobaccoFollowUp(content[16].followup));
-          dispatch(allactions.majorContentActions.ecigarBaseLine(content[17].baseline));
-          dispatch(allactions.majorContentActions.ecigarFollowUp(content[17].followup));
-          dispatch(allactions.majorContentActions.noncigarOtherBaseLine(content[18].baseline));
-          dispatch(allactions.majorContentActions.noncigarOtherFollowUp(content[18].followup));
-          dispatch(allactions.majorContentActions.noncigarBaseLineSpecify(content[18].other_specify_baseline || ""));
-          dispatch(allactions.majorContentActions.noncigarFollowUpSpecify(content[18].other_specify_followup || ""));
-          dispatch(allactions.majorContentActions.physicalBaseLine(content[19].baseline));
-          dispatch(allactions.majorContentActions.physicalFollowUp(content[19].followup));
+        dispatch(allactions.majorContentActions.seStatusBaseLine(content[0].baseline));
+        dispatch(allactions.majorContentActions.seStatusFollowUp(content[0].followup));
+        dispatch(allactions.majorContentActions.educationBaseLine(content[1].baseline));
+        dispatch(allactions.majorContentActions.educationFollowUp(content[1].followup));
+        dispatch(allactions.majorContentActions.maritalStatusBaseLine(content[2].baseline));
+        dispatch(allactions.majorContentActions.maritalStatusFollowUp(content[2].followup));
+        dispatch(allactions.majorContentActions.originBaseLine(content[3].baseline));
+        dispatch(allactions.majorContentActions.originFollowUp(content[3].followup));
+        dispatch(allactions.majorContentActions.empStatusBaseLine(content[4].baseline));
+        dispatch(allactions.majorContentActions.empStatusFollowUp(content[4].followup));
+        dispatch(allactions.majorContentActions.insuranceStatusBaseLine(content[5].baseline));
+        dispatch(allactions.majorContentActions.insuranceStatusFollowUp(content[5].followup));
+        dispatch(allactions.majorContentActions.anthropometryBaseLine(content[6].baseline));
+        dispatch(allactions.majorContentActions.anthropometryFollowUp(content[6].followup));
+        dispatch(allactions.majorContentActions.dietaryBaseLine(content[7].baseline));
+        dispatch(allactions.majorContentActions.dietaryFollowUp(content[7].followup));
+        dispatch(allactions.majorContentActions.supplementBaseLine(content[8].baseline));
+        dispatch(allactions.majorContentActions.supplementFollowUp(content[8].followup));
+        dispatch(allactions.majorContentActions.medicineBaseLine(content[9].baseline));
+        dispatch(allactions.majorContentActions.medicineFollowUp(content[9].followup));
+        dispatch(allactions.majorContentActions.prescriptionBaseLine(content[10].baseline));
+        dispatch(allactions.majorContentActions.prescriptionFollowUp(content[10].followup));
+        dispatch(allactions.majorContentActions.nonprescriptionBaseLine(content[11].baseline));
+        dispatch(allactions.majorContentActions.nonprescriptionFollowUp(content[11].followup));
+        dispatch(allactions.majorContentActions.alcoholBaseLine(content[12].baseline));
+        dispatch(allactions.majorContentActions.alcoholFollowUp(content[12].followup));
+        dispatch(allactions.majorContentActions.cigaretteBaseLine(content[13].baseline));
+        dispatch(allactions.majorContentActions.cigaretteFollowUp(content[13].followup));
+        dispatch(allactions.majorContentActions.cigarBaseLine(content[14].baseline));
+        dispatch(allactions.majorContentActions.cigarFollowUp(content[14].followup));
+        dispatch(allactions.majorContentActions.pipeBaseLine(content[15].baseline));
+        dispatch(allactions.majorContentActions.pipeFollowUp(content[15].followup));
+        dispatch(allactions.majorContentActions.tobaccoBaseLine(content[16].baseline));
+        dispatch(allactions.majorContentActions.tobaccoFollowUp(content[16].followup));
+        dispatch(allactions.majorContentActions.ecigarBaseLine(content[17].baseline));
+        dispatch(allactions.majorContentActions.ecigarFollowUp(content[17].followup));
+        dispatch(allactions.majorContentActions.noncigarOtherBaseLine(content[18].baseline));
+        dispatch(allactions.majorContentActions.noncigarOtherFollowUp(content[18].followup));
+        dispatch(allactions.majorContentActions.noncigarBaseLineSpecify(content[18].other_specify_baseline || ""));
+        dispatch(allactions.majorContentActions.noncigarFollowUpSpecify(content[18].other_specify_followup || ""));
+        dispatch(allactions.majorContentActions.physicalBaseLine(content[19].baseline));
+        dispatch(allactions.majorContentActions.physicalFollowUp(content[19].followup));
 
-          dispatch(allactions.majorContentActions.sleepBaseLine(content[20].baseline));
-          dispatch(allactions.majorContentActions.sleepFollowUp(content[20].followup));
-          dispatch(allactions.majorContentActions.reproduceBaseLine(content[21].baseline));
-          dispatch(allactions.majorContentActions.reproduceFollowUp(content[21].followup));
-          dispatch(allactions.majorContentActions.reportedHealthBaseLine(content[22].baseline));
-          dispatch(allactions.majorContentActions.reportedHealthFollowUp(content[22].followup));
-          dispatch(allactions.majorContentActions.lifeBaseLine(content[23].baseline));
-          dispatch(allactions.majorContentActions.lifeFollowUp(content[23].followup));
-          dispatch(allactions.majorContentActions.socialSupportBaseLine(content[24].baseline));
-          dispatch(allactions.majorContentActions.socialSupportFollowUp(content[24].followup));
-          dispatch(allactions.majorContentActions.cognitionBaseLine(content[25].baseline));
-          dispatch(allactions.majorContentActions.cognitionFollowUp(content[25].followup));
-          dispatch(allactions.majorContentActions.depressionBaseLine(content[26].baseline));
-          dispatch(allactions.majorContentActions.depressionFollowUp(content[26].followup));
-          dispatch(allactions.majorContentActions.psychosocialBaseLine(content[27].baseline));
-          dispatch(allactions.majorContentActions.psychosocialFollowUp(content[27].followup));
-          dispatch(allactions.majorContentActions.fatigueBaseLine(content[28].baseline));
-          dispatch(allactions.majorContentActions.fatigueFollowUp(content[28].followup));
-          dispatch(allactions.majorContentActions.cancerHistoryBaseLine(content[29].baseline));
-          dispatch(allactions.majorContentActions.cancerHistoryFollowUp(content[29].followup));
-          dispatch(allactions.majorContentActions.cancerPedigreeBaseLine(content[30].baseline));
-          dispatch(allactions.majorContentActions.cancerPedigreeFollowUp(content[30].followup));
+        dispatch(allactions.majorContentActions.sleepBaseLine(content[20].baseline));
+        dispatch(allactions.majorContentActions.sleepFollowUp(content[20].followup));
+        dispatch(allactions.majorContentActions.reproduceBaseLine(content[21].baseline));
+        dispatch(allactions.majorContentActions.reproduceFollowUp(content[21].followup));
+        dispatch(allactions.majorContentActions.reportedHealthBaseLine(content[22].baseline));
+        dispatch(allactions.majorContentActions.reportedHealthFollowUp(content[22].followup));
+        dispatch(allactions.majorContentActions.lifeBaseLine(content[23].baseline));
+        dispatch(allactions.majorContentActions.lifeFollowUp(content[23].followup));
+        dispatch(allactions.majorContentActions.socialSupportBaseLine(content[24].baseline));
+        dispatch(allactions.majorContentActions.socialSupportFollowUp(content[24].followup));
+        dispatch(allactions.majorContentActions.cognitionBaseLine(content[25].baseline));
+        dispatch(allactions.majorContentActions.cognitionFollowUp(content[25].followup));
+        dispatch(allactions.majorContentActions.depressionBaseLine(content[26].baseline));
+        dispatch(allactions.majorContentActions.depressionFollowUp(content[26].followup));
+        dispatch(allactions.majorContentActions.psychosocialBaseLine(content[27].baseline));
+        dispatch(allactions.majorContentActions.psychosocialFollowUp(content[27].followup));
+        dispatch(allactions.majorContentActions.fatigueBaseLine(content[28].baseline));
+        dispatch(allactions.majorContentActions.fatigueFollowUp(content[28].followup));
+        dispatch(allactions.majorContentActions.cancerHistoryBaseLine(content[29].baseline));
+        dispatch(allactions.majorContentActions.cancerHistoryFollowUp(content[29].followup));
+        dispatch(allactions.majorContentActions.cancerPedigreeBaseLine(content[30].baseline));
+        dispatch(allactions.majorContentActions.cancerPedigreeFollowUp(content[30].followup));
 
-          dispatch(allactions.majorContentActions.exposureBaseLine(content[31].baseline));
-          dispatch(allactions.majorContentActions.exposureFollowUp(content[31].followup));
-          dispatch(allactions.majorContentActions.residenceBaseLine(content[32].baseline));
-          dispatch(allactions.majorContentActions.residenceFollowUp(content[32].followup));
-          dispatch(allactions.majorContentActions.diabetesBaseLine(content[33].baseline));
-          dispatch(allactions.majorContentActions.diabetesFollowUp(content[33].followup));
-          dispatch(allactions.majorContentActions.strokeBaseLine(content[34].baseline));
-          dispatch(allactions.majorContentActions.strokeFollowUp(content[34].followup));
-          dispatch(allactions.majorContentActions.copdBaseLine(content[35].baseline));
-          dispatch(allactions.majorContentActions.copdFollowUp(content[35].followup));
-          dispatch(allactions.majorContentActions.cardiovascularBaseLine(content[36].baseline));
-          dispatch(allactions.majorContentActions.cardiovascularFollowUp(content[36].followup));
-          dispatch(allactions.majorContentActions.osteoporosisBaseLine(content[37].baseline));
-          dispatch(allactions.majorContentActions.osteoporosisFollowUp(content[37].followup));
-          dispatch(allactions.majorContentActions.mentalBaseLine(content[38].baseline));
-          dispatch(allactions.majorContentActions.mentalFollowUp(content[38].followup));
-          dispatch(allactions.majorContentActions.cognitiveDeclineBaseLine(content[39].baseline));
-          dispatch(allactions.majorContentActions.cognitiveDeclineFollowUp(content[39].followup));
-          if (content[40]) {
-            dispatch(allactions.majorContentActions.physicalMeasureBaseLine(content[40].baseline));
-            dispatch(allactions.majorContentActions.physicalMeasureFollowUp(content[40].followup));
-          }
-          if (content[41]) {
-            dispatch(allactions.majorContentActions.tobaccoUseBaseLine(content[41].baseline));
-            dispatch(allactions.majorContentActions.tobaccoUseFollowUp(content[41].followup));
-          }
-          // if (content[42]) {
-          //   dispatch(allactions.majorContentActions.sexgenderIdentityBaseLine(content[42].baseline));
-          //   dispatch(allactions.majorContentActions.sexgenderIdentityFollowUp(content[42].followup));
-          // }
-          dispatch(allactions.majorContentActions.cancerRelatedConditionsNA(cancerInfo.cancerRelatedConditionsNA));
-          dispatch(allactions.majorContentActions.cancerToxicity(cancerInfo.cancerToxicity));
-          dispatch(allactions.majorContentActions.cancerLateEffects(cancerInfo.cancerLateEffects));
-          dispatch(allactions.majorContentActions.cancerSymptom(cancerInfo.cancerSymptom));
-          dispatch(allactions.majorContentActions.cancerOther(cancerInfo.cancerOther));
-          dispatch(allactions.majorContentActions.cancerOtherSpecify(cancerInfo.cancerOtherSpecify || ""));
-          loadErrorPart(
-            [
-              "seStatus",
-              "education",
-              "maritalStatus",
-              "origin",
-              "empStatus",
-              "insuranceStatus",
-              "anthropometry",
-              "dietary",
-              "supplement",
-              "medicine",
-              "prescription",
-              "nonprescription",
-              "alcohol",
-              "cigarette",
-            ],
-            content,
-          );
+        dispatch(allactions.majorContentActions.exposureBaseLine(content[31].baseline));
+        dispatch(allactions.majorContentActions.exposureFollowUp(content[31].followup));
+        dispatch(allactions.majorContentActions.residenceBaseLine(content[32].baseline));
+        dispatch(allactions.majorContentActions.residenceFollowUp(content[32].followup));
+        dispatch(allactions.majorContentActions.diabetesBaseLine(content[33].baseline));
+        dispatch(allactions.majorContentActions.diabetesFollowUp(content[33].followup));
+        dispatch(allactions.majorContentActions.strokeBaseLine(content[34].baseline));
+        dispatch(allactions.majorContentActions.strokeFollowUp(content[34].followup));
+        dispatch(allactions.majorContentActions.copdBaseLine(content[35].baseline));
+        dispatch(allactions.majorContentActions.copdFollowUp(content[35].followup));
+        dispatch(allactions.majorContentActions.cardiovascularBaseLine(content[36].baseline));
+        dispatch(allactions.majorContentActions.cardiovascularFollowUp(content[36].followup));
+        dispatch(allactions.majorContentActions.osteoporosisBaseLine(content[37].baseline));
+        dispatch(allactions.majorContentActions.osteoporosisFollowUp(content[37].followup));
+        dispatch(allactions.majorContentActions.mentalBaseLine(content[38].baseline));
+        dispatch(allactions.majorContentActions.mentalFollowUp(content[38].followup));
+        dispatch(allactions.majorContentActions.cognitiveDeclineBaseLine(content[39].baseline));
+        dispatch(allactions.majorContentActions.cognitiveDeclineFollowUp(content[39].followup));
+        if (content[40]) {
+          dispatch(allactions.majorContentActions.physicalMeasureBaseLine(content[40].baseline));
+          dispatch(allactions.majorContentActions.physicalMeasureFollowUp(content[40].followup));
+        }
+        if (content[41]) {
+          dispatch(allactions.majorContentActions.tobaccoUseBaseLine(content[41].baseline));
+          dispatch(allactions.majorContentActions.tobaccoUseFollowUp(content[41].followup));
+        }
+        // if (content[42]) {
+        //   dispatch(allactions.majorContentActions.sexgenderIdentityBaseLine(content[42].baseline));
+        //   dispatch(allactions.majorContentActions.sexgenderIdentityFollowUp(content[42].followup));
+        // }
+        dispatch(allactions.majorContentActions.cancerRelatedConditionsNA(cancerInfo.cancerRelatedConditionsNA));
+        dispatch(allactions.majorContentActions.cancerToxicity(cancerInfo.cancerToxicity));
+        dispatch(allactions.majorContentActions.cancerLateEffects(cancerInfo.cancerLateEffects));
+        dispatch(allactions.majorContentActions.cancerSymptom(cancerInfo.cancerSymptom));
+        dispatch(allactions.majorContentActions.cancerOther(cancerInfo.cancerOther));
+        dispatch(allactions.majorContentActions.cancerOtherSpecify(cancerInfo.cancerOtherSpecify || ""));
+        loadErrorPart(
+          [
+            "seStatus",
+            "education",
+            "maritalStatus",
+            "origin",
+            "empStatus",
+            "insuranceStatus",
+            "anthropometry",
+            "dietary",
+            "supplement",
+            "medicine",
+            "prescription",
+            "nonprescription",
+            "alcohol",
+            "cigarette",
+          ],
+          content,
+        );
 
-          loadErrorPart(["cigar", "pipe", "tobacco", "ecigar", "noncigarOther"], content, 14);
+        loadErrorPart(["cigar", "pipe", "tobacco", "ecigar", "noncigarOther"], content, 14);
 
-          loadErrorPart(
-            [
-              "physical",
-              "sleep",
-              "reproduce",
-              "reportedHealth",
-              "life",
-              "socialSupport",
-              "cognition",
-              "depression",
-              "psychosocial",
-              "fatigue",
-              "cancerHistory",
-              "cancerPedigree",
-              "exposure",
-              "residence",
-              "diabetes",
-              "stroke",
-              "copd",
-              "cardiovascular",
-              "osteoporosis",
-              "mental",
-              "cognitiveDecline",
-            ],
-            content,
-            19,
+        loadErrorPart(
+          [
+            "physical",
+            "sleep",
+            "reproduce",
+            "reportedHealth",
+            "life",
+            "socialSupport",
+            "cognition",
+            "depression",
+            "psychosocial",
+            "fatigue",
+            "cancerHistory",
+            "cancerPedigree",
+            "exposure",
+            "residence",
+            "diabetes",
+            "stroke",
+            "copd",
+            "cardiovascular",
+            "osteoporosis",
+            "mental",
+            "cognitiveDecline",
+          ],
+          content,
+          19,
+        );
+        dispatch(
+          allactions.majorContentErrorActions.noncigarBaseLineSpecify(
+            content[18].baseline == 0 || content[18].other_specify_baseline,
+          ),
+        );
+        dispatch(
+          allactions.majorContentErrorActions.noncigarFollowUpSpecify(
+            content[18].followup == 0 || content[18].other_specify_followup,
+          ),
+        );
+
+        if (content[40]) {
+          dispatch(
+            allactions.majorContentErrorActions.physicalMeasureBaseLine([0, 1].includes(content[40].baseline)),
           );
           dispatch(
-            allactions.majorContentErrorActions.noncigarBaseLineSpecify(
-              content[18].baseline == 0 || content[18].other_specify_baseline,
-            ),
+            allactions.majorContentErrorActions.physicalMeasureFollowUp([0, 1].includes(content[40].followup)),
           );
-          dispatch(
-            allactions.majorContentErrorActions.noncigarFollowUpSpecify(
-              content[18].followup == 0 || content[18].other_specify_followup,
-            ),
-          );
+        }
+        if (content[41]) {
+          dispatch(allactions.majorContentErrorActions.tobaccoUseBaseLine(content[41].baseline == 1));
+          dispatch(allactions.majorContentErrorActions.tobaccoUseFollowUp(content[41].followup == 1));
+        }
 
-          if (content[40]) {
-            dispatch(
-              allactions.majorContentErrorActions.physicalMeasureBaseLine([0, 1].includes(content[40].baseline)),
-            );
-            dispatch(
-              allactions.majorContentErrorActions.physicalMeasureFollowUp([0, 1].includes(content[40].followup)),
-            );
-          }
-          if (content[41]) {
-            dispatch(allactions.majorContentErrorActions.tobaccoUseBaseLine(content[41].baseline == 1));
-            dispatch(allactions.majorContentErrorActions.tobaccoUseFollowUp(content[41].followup == 1));
-          }
+        // dispatch(
+        //   allactions.majorContentErrorActions.sexgenderIdentityBaseLine([0, 1].includes(content[42].baseline)),
+        // );
+        // dispatch(
+        //   allactions.majorContentErrorActions.sexgenderIdentityFollowUp([0, 1].includes(content[42].followup)),
+        // );
 
-          // dispatch(
-          //   allactions.majorContentErrorActions.sexgenderIdentityBaseLine([0, 1].includes(content[42].baseline)),
-          // );
-          // dispatch(
-          //   allactions.majorContentErrorActions.sexgenderIdentityFollowUp([0, 1].includes(content[42].followup)),
-          // );
-
-          dispatch(
-            allactions.majorContentErrorActions.cancerRelatedConditionsNA(cancerInfo.cancerRelatedConditionsNA == 1),
-          );
-          dispatch(allactions.majorContentErrorActions.cancerToxicity(cancerInfo.cancerToxicity == 1));
-          dispatch(allactions.majorContentErrorActions.cancerLateEffects(cancerInfo.cancerLateEffects == 1));
-          dispatch(allactions.majorContentErrorActions.cancerSymptom(cancerInfo.cancerSymptom == 1));
-          dispatch(allactions.majorContentErrorActions.cancerOther(cancerInfo.cancerOther == 1));
-          dispatch(
-            allactions.majorContentErrorActions.cancerOtherSpecify(
-              !cancerInfo.cancerOther || cancerInfo.cancerOtherSpecify,
-            ),
-          );
-        });
+        dispatch(
+          allactions.majorContentErrorActions.cancerRelatedConditionsNA(cancerInfo.cancerRelatedConditionsNA == 1),
+        );
+        dispatch(allactions.majorContentErrorActions.cancerToxicity(cancerInfo.cancerToxicity == 1));
+        dispatch(allactions.majorContentErrorActions.cancerLateEffects(cancerInfo.cancerLateEffects == 1));
+        dispatch(allactions.majorContentErrorActions.cancerSymptom(cancerInfo.cancerSymptom == 1));
+        dispatch(allactions.majorContentErrorActions.cancerOther(cancerInfo.cancerOther == 1));
+        dispatch(
+          allactions.majorContentErrorActions.cancerOtherSpecify(
+            !cancerInfo.cancerOther || cancerInfo.cancerOtherSpecify,
+          ),
+        );
       }); //end of then
     //}//end of if
   }, [cohortId]);
@@ -413,31 +411,25 @@ const MajorContentForm = ({ ...props }) => {
     // once na filed is selected, reset all related error statuses
 
     if ("c33".includes(filedGroup.toLowerCase())) {
-      batch(() => {
-        dispatch(allactions.majorContentErrorActions.cancerToxicity(false));
-        dispatch(allactions.majorContentErrorActions.cancerLateEffects(false));
-        dispatch(allactions.majorContentErrorActions.cancerSymptom(false));
-        dispatch(allactions.majorContentErrorActions.cancerOther(false));
-        dispatch(allactions.majorContentErrorActions.cancerOtherSpecify(false));
-      });
+      dispatch(allactions.majorContentErrorActions.cancerToxicity(false));
+      dispatch(allactions.majorContentErrorActions.cancerLateEffects(false));
+      dispatch(allactions.majorContentErrorActions.cancerSymptom(false));
+      dispatch(allactions.majorContentErrorActions.cancerOther(false));
+      dispatch(allactions.majorContentErrorActions.cancerOtherSpecify(false));
     } else if ("c15baseline".includes(filedGroup.toLowerCase())) {
-      batch(() => {
-        dispatch(allactions.majorContentErrorActions.cigarBaseLine(false));
-        dispatch(allactions.majorContentErrorActions.pipeBaseLine(false));
-        dispatch(allactions.majorContentErrorActions.tobaccoBaseLine(false));
-        dispatch(allactions.majorContentErrorActions.ecigarBaseLine(false));
-        dispatch(allactions.majorContentErrorActions.noncigarOtherBaseLine(false));
-        dispatch(allactions.majorContentErrorActions.noncigarBaseLineSpecify(false));
-      });
+      dispatch(allactions.majorContentErrorActions.cigarBaseLine(false));
+      dispatch(allactions.majorContentErrorActions.pipeBaseLine(false));
+      dispatch(allactions.majorContentErrorActions.tobaccoBaseLine(false));
+      dispatch(allactions.majorContentErrorActions.ecigarBaseLine(false));
+      dispatch(allactions.majorContentErrorActions.noncigarOtherBaseLine(false));
+      dispatch(allactions.majorContentErrorActions.noncigarBaseLineSpecify(false));
     } else if ("c15followup".includes(filedGroup.toLowerCase())) {
-      batch(() => {
-        dispatch(allactions.majorContentErrorActions.cigarFollowUp(false));
-        dispatch(allactions.majorContentErrorActions.pipeFollowUp(false));
-        dispatch(allactions.majorContentErrorActions.tobaccoFollowUp(false));
-        dispatch(allactions.majorContentErrorActions.ecigarFollowUp(false));
-        dispatch(allactions.majorContentErrorActions.noncigarOtherFollowUp(false));
-        dispatch(allactions.majorContentErrorActions.noncigarFollowUpSpecify(false));
-      });
+      dispatch(allactions.majorContentErrorActions.cigarFollowUp(false));
+      dispatch(allactions.majorContentErrorActions.pipeFollowUp(false));
+      dispatch(allactions.majorContentErrorActions.tobaccoFollowUp(false));
+      dispatch(allactions.majorContentErrorActions.ecigarFollowUp(false));
+      dispatch(allactions.majorContentErrorActions.noncigarOtherFollowUp(false));
+      dispatch(allactions.majorContentErrorActions.noncigarFollowUpSpecify(false));
     }
   };
 

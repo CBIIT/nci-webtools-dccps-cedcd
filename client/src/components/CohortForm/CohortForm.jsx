@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from "react";
-import { useSelector, useDispatch, batch } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
@@ -85,16 +85,14 @@ const CohortForm = ({ ...props }) => {
         let currentCohort = result.data,
           cohort_status = result.data.cohortStatus,
           errors = result.error;
-        batch(() => {
-          dispatch({ type: "SET_COHORT_STATUS", value: cohort_status });
-          dispatch(allactions.cohortActions.renewCohort(currentCohort));
+        dispatch({ type: "SET_COHORT_STATUS", value: cohort_status });
+        dispatch(allactions.cohortActions.renewCohort(currentCohort));
 
-          if (result.data.sectionStatus)
-            for (let k of result.data.sectionStatus) {
-              dispatch(allactions.sectionActions.setSectionStatus(k.page_code, k.section_status));
-            }
-          dispatch(allactions.cohortErrorActions.renewCohortErrors(errors));
-        });
+        if (result.data.sectionStatus)
+          for (let k of result.data.sectionStatus) {
+            dispatch(allactions.sectionActions.setSectionStatus(k.page_code, k.section_status));
+          }
+        dispatch(allactions.cohortErrorActions.renewCohortErrors(errors));
       });
   }, []);
 
@@ -370,22 +368,20 @@ const CohortForm = ({ ...props }) => {
     let email = e.target.checked ? eml : "";
 
     if (personType === "collaborator") {
-      batch(() => {
-        if (checkedValue === cohort.sameAsSomeone) {
-          dispatch(allactions.cohortActions.sameAsSomeone(-1));
-        } else {
-          dispatch(allactions.cohortActions.sameAsSomeone(checkedValue));
-        }
+      if (checkedValue === cohort.sameAsSomeone) {
+        dispatch(allactions.cohortActions.sameAsSomeone(-1));
+      } else {
+        dispatch(allactions.cohortActions.sameAsSomeone(checkedValue));
+      }
 
-        dispatch(allactions.cohortActions.collaboratorName(name));
-        //if ([0,1].includes(cohort.sameAsSomeone) || name) dispatch(allactions.cohortErrorActions.collaboratorName(true))
-        dispatch(allactions.cohortActions.collaboratorPosition(position));
-        //if ([0,1].includes(cohort.sameAsSomeone) ||position) dispatch(allactions.cohortErrorActions.collaboratorPosition(true))
-        dispatch(allactions.cohortActions.collaboratorPhone(phone));
-        //if ([0,1].includes(cohort.sameAsSomeone) || phone && !getValidationResult(phone, false, 'phone')) dispatch(allactions.cohortErrorActions.collaboratorPhone(true))
-        dispatch(allactions.cohortActions.collaboratorEmail(email));
-        //if ([0,1].includes(cohort.sameAsSomeone) || email && !getValidationResult(email, true, 'email')) dispatch(allactions.cohortErrorActions.collaboratorEmail(true))
-      });
+      dispatch(allactions.cohortActions.collaboratorName(name));
+      //if ([0,1].includes(cohort.sameAsSomeone) || name) dispatch(allactions.cohortErrorActions.collaboratorName(true))
+      dispatch(allactions.cohortActions.collaboratorPosition(position));
+      //if ([0,1].includes(cohort.sameAsSomeone) ||position) dispatch(allactions.cohortErrorActions.collaboratorPosition(true))
+      dispatch(allactions.cohortActions.collaboratorPhone(phone));
+      //if ([0,1].includes(cohort.sameAsSomeone) || phone && !getValidationResult(phone, false, 'phone')) dispatch(allactions.cohortErrorActions.collaboratorPhone(true))
+      dispatch(allactions.cohortActions.collaboratorEmail(email));
+      //if ([0,1].includes(cohort.sameAsSomeone) || email && !getValidationResult(email, true, 'email')) dispatch(allactions.cohortErrorActions.collaboratorEmail(true))
     } else if (personType === "contacter") {
       dispatch(allactions.cohortActions.clarification_contact(checkedValue));
       dispatch(allactions.cohortErrorActions.clarification_contact(true));
@@ -669,31 +665,25 @@ const CohortForm = ({ ...props }) => {
   };
 
   const showFileList = (title, fileListName, targetList) => {
-    batch(() => {
-      setFileListTitle(title);
-      setCurrentFileListName(fileListName);
-      setCurrentFileList(targetList);
-      //setFileListShow(targetList.length > 0)
-      setFileModal(true);
-    });
+    setFileListTitle(title);
+    setCurrentFileListName(fileListName);
+    setCurrentFileList(targetList);
+    //setFileListShow(targetList.length > 0)
+    setFileModal(true);
   };
 
   const showUrlModal = (title, urlTile) => {
-    batch(() => {
-      setUrlTitle(title);
-      setUrlTile(urlTile);
-      setUrlInput(""); // remove previous url
-      setUrlModal(true);
-    });
+    setUrlTitle(title);
+    setUrlTile(urlTile);
+    setUrlInput(""); // remove previous url
+    setUrlModal(true);
   };
 
   const showUrlListModal = (title, urlTile) => {
-    batch(() => {
-      setUrlTitle(title);
-      setUrlTile(urlTile);
-      setCurrentUrlList(cohort[urlTile]);
-      setUrlListModal(true);
-    });
+    setUrlTitle(title);
+    setUrlTile(urlTile);
+    setCurrentUrlList(cohort[urlTile]);
+    setUrlListModal(true);
   };
 
   const deleteFileFromList = (fileListName, fileName, fileId, cohort_ID) => {
@@ -1586,14 +1576,12 @@ const CohortForm = ({ ...props }) => {
                           e.target.value.length <= 4 &&
                             dispatch(allactions.cohortActions.enrollment_year_end(e.target.value));
                           if (/^\s*\d{4}\s*$/.test(e.target.value) && e.target.value <= new Date().getFullYear()) {
-                            batch(() => {
-                              //dispatch(allactions.cohortActions.enrollment_ongoing(0))
-                              dispatch(allactions.cohortErrorActions.enrollment_ongoing(true));
-                              dispatch(allactions.cohortErrorActions.enrollment_target(true));
-                              dispatch(allactions.cohortErrorActions.enrollment_year_complete(true));
-                              //cohort.enrollment_target && dispatch(allactions.cohortActions.enrollment_target(''))
-                              //cohort.enrollment_year_complete && dispatch(allactions.cohortActions.enrollment_year_complete(''))
-                            });
+                            //dispatch(allactions.cohortActions.enrollment_ongoing(0))
+                            dispatch(allactions.cohortErrorActions.enrollment_ongoing(true));
+                            dispatch(allactions.cohortErrorActions.enrollment_target(true));
+                            dispatch(allactions.cohortErrorActions.enrollment_year_complete(true));
+                            //cohort.enrollment_target && dispatch(allactions.cohortActions.enrollment_target(''))
+                            //cohort.enrollment_year_complete && dispatch(allactions.cohortActions.enrollment_year_complete(''))
                           }
                         }
                       }}

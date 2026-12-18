@@ -1,5 +1,4 @@
 import React, { Component } from "react";
-import PropTypes from "prop-types";
 import { saveAs } from "file-saver";
 import * as XLSX from "xlsx";
 
@@ -49,12 +48,6 @@ function sheet_from_array_of_arrays(data, header_Pos) {
 }
 
 export class Column extends Component {
-  // eslint-disable-line react/require-render-return
-  static propTypes = {
-    label: PropTypes.string.isRequired,
-    value: PropTypes.oneOfType([PropTypes.string, PropTypes.func]).isRequired,
-  };
-
   render() {
     return null;
     //throw new Error('<Column/> is not meant to be rendered.')
@@ -62,12 +55,6 @@ export class Column extends Component {
 }
 
 export class Sheet extends Component {
-  // eslint-disable-line react/require-render-return
-  static propTypes = {
-    name: PropTypes.string.isRequired,
-    children: PropTypes.node,
-  };
-
   render() {
     return null;
     //throw new Error('<Sheet/> is not meant to be rendered.')
@@ -75,19 +62,6 @@ export class Sheet extends Component {
 }
 
 export class Workbook extends Component {
-  static propTypes = {
-    filename: PropTypes.string,
-    dataSource: PropTypes.oneOfType([PropTypes.func]).isRequired,
-    element: PropTypes.any,
-    children: function (props, propName, componentName) {
-      React.Children.forEach(props[propName], (child) => {
-        if (child.type !== Sheet) {
-          throw new Error("<Workbook> can only have <Sheet>'s as children. ");
-        }
-      });
-    },
-  };
-
   constructor(props) {
     super(props);
     this.download = this.download.bind(this);
