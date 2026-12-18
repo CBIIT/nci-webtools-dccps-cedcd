@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useHistory, NavLink } from "react-router-dom";
+import { useNavigate, useParams, NavLink } from "react-router-dom";
 import Select from "../controls/Select";
 import validator from "../../validators";
 import Messenger from "../Snackbar/Snackbar";
@@ -20,7 +20,7 @@ const EditUser = ({ ...props }) => {
   const [existingList, setExistingList] = useState([]);
   const [failureMsg, setFailureMsg] = useState(false);
   const [firstName, setFirstName] = useState("");
-  const history = useHistory();
+  const navigate = useNavigate();
   const [lastName, setLastName] = useState("");
   const [modalShow, setModalShow] = useState(false);
   const [nonExistUser, setNonExistUser] = useState(false);
@@ -34,7 +34,7 @@ const EditUser = ({ ...props }) => {
   const isNew = props.isNew;
   const LOGIN_EMAIL_ERR_MSG = "Existing user email & login type";
 
-  const userId = window.location.pathname.split("/").pop();
+  const { id: userId } = useParams();
 
   // const lookup = useSelector(state => state.lookupReducer)
 
@@ -269,7 +269,7 @@ const EditUser = ({ ...props }) => {
   };
 
   const goBack = () => {
-    history.push(`/admin/manageuser`);
+    navigate(`/admin/manageuser`);
   };
 
   return (

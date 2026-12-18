@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch, batch } from "react-redux";
-import { useHistory } from "react-router-dom";
+import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import classNames from "classnames";
 import allactions from "../../actions";
 import dataLinkageActions from "../../actions/dataLinkageActions";
@@ -45,7 +45,7 @@ const DataLinkageForm = ({ ...props }) => {
     });
   const [userEmails, setEmails] = useState("");
   // const [message, setMessage] = useState('')
-  const history = useHistory();
+  const navigateToCohort = useNavigateToCohort();
 
   const isReadOnly = props.isReadOnly;
 
@@ -350,12 +350,7 @@ const DataLinkageForm = ({ ...props }) => {
                   dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
                 });
               dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              history.push(window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id));
-              window.history.pushState(
-                null,
-                "Cancer Epidemiology Descriptive Cohort Database (CEDCD)",
-                window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id),
-              );
+              navigateToCohort(result.data.duplicated_cohort_id);
             } else dispatch(fetchCohort(cohortId));
             if (result.data.status && result.data.status != cohortStatus) {
               dispatch({ type: "SET_COHORT_STATUS", value: result.data.status });

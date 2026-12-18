@@ -158,7 +158,7 @@ class Home extends Component {
     const list = this.state.list;
     let content = list.map((item, index) => {
       let id = item.cohort_id;
-      let url = "./cohort?id=" + id;
+      let url = "/cohort?id=" + id;
       let website = item.cohort_web_site;
       let website_content = "";
       if (website == "Not Available") {
@@ -225,7 +225,7 @@ class Home extends Component {
         <div className="row-for-home-grid" style={{ marginBottom: "50px" }}>
           <div className="column-for-home-grid" style={{ paddingLeft: "0px" }}>
             <Link
-              to={"select"}
+              to={"/select"}
               onClick={() => {
                 this.props.onClickLink(2);
               }}
@@ -252,7 +252,7 @@ class Home extends Component {
           </div>
           <div className="column-for-home-grid">
             <Link
-              to={"enrollment"}
+              to={"/enrollment"}
               onClick={() => {
                 this.props.onClickLink(3);
               }}
@@ -278,7 +278,7 @@ class Home extends Component {
           </div>
           <div className="column-for-home-grid">
             <Link
-              to={"cancer"}
+              to={"/cancer"}
               onClick={() => {
                 this.props.onClickLink(4);
               }}
@@ -301,7 +301,7 @@ class Home extends Component {
           </div>
           <div className="column-for-home-grid" style={{ paddingRight: "0px" }}>
             <Link
-              to={"biospecimen"}
+              to={"/biospecimen"}
               onClick={() => {
                 this.props.onClickLink(5);
               }}

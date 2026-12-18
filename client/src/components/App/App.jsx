@@ -13,12 +13,13 @@ class App extends Component {
     this.state = {
       currTab: 0,
       admin: 0,
+      resetKey: 0,
     };
   }
 
   handleClick(i) {
     localStorage.clear();
-    this.setState({ currTab: i });
+    this.setState(({ resetKey }) => ({ currTab: i, resetKey: resetKey + 1 }));
   }
 
   handleAdmin(v) {
@@ -85,7 +86,7 @@ class App extends Component {
         </div>
         <div id="cedcd-main-content" className="row">
           <ContactBox />
-          <MainContent onClickLink={(i) => this.handleClick(i)} />
+          <MainContent onClickLink={(i) => this.handleClick(i)} resetKey={this.state.resetKey} />
           <div className="clearFix"></div>
         </div>
       </div>

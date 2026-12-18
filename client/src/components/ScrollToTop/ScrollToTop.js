@@ -1,16 +1,16 @@
-import React, { Component } from "react";
-import { withRouter } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 
-class ScrollToTop extends Component {
-  componentDidUpdate(prevProps) {
-    if (this.props.location.pathname !== prevProps.location.pathname) {
+export default function ScrollToTop({ children }) {
+  const { pathname } = useLocation();
+  const previousPathname = useRef(pathname);
+
+  useEffect(() => {
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname;
       window.scrollTo(0, 0);
     }
-  }
+  }, [pathname]);
 
-  render() {
-    return this.props.children || null;
-  }
+  return children || null;
 }
-
-export default withRouter(ScrollToTop);

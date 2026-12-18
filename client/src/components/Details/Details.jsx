@@ -1572,7 +1572,7 @@ class Details extends Component {
       //let loadstatus = this.state.list
       let content = list.map((item, index) => {
         let id = item.id;
-        let url = "./cohort?id=" + id;
+        let url = "/cohort?id=" + id;
         let website = item.cohort_web_site;
         let website_content = "";
         if (website) {

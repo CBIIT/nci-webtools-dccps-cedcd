@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useContext } from "react";
 import { useSelector, useDispatch, batch } from "react-redux";
-import { useHistory } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
+import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import allactions from "../../actions";
 import validator from "../../validators";
 import Person from "./Person/Person";
@@ -52,7 +54,8 @@ const CohortForm = ({ ...props }) => {
   const [urlModal, setUrlModal] = useState(false);
   const [proceed, setProceed] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [tempId, setTempId] = useState(+window.location.pathname.split("/").pop());
+  const { id: routeCohortId } = useParams();
+  const [tempId, setTempId] = useState(+routeCohortId);
   const [activePanel, setActivePanel] = useState("panelA");
   const [fileListShow, setFileListShow] = useState(false);
   const [fileListTile, setFileListTitle] = useState("");
@@ -65,7 +68,7 @@ const CohortForm = ({ ...props }) => {
   const [urlList, setUrlListModal] = useState(false);
   const [currentUrlList, setCurrentUrlList] = useState([]);
 
-  const history = useHistory();
+  const navigateToCohort = useNavigateToCohort();
 
   useEffect(() => {
     //if (!cohort.hasLoaded || tempId != cohortID) {
@@ -108,6 +111,7 @@ const CohortForm = ({ ...props }) => {
       .then((result) => {
         //if (result.status === 200) {}
         if (result.status === 200) {
+          dispatch(setHasUnsavedChanges(false));
           if (Object.entries(errors).length === 0)
             dispatch(allactions.sectionActions.setSectionStatus("A", "complete"));
           else {
@@ -125,12 +129,7 @@ const CohortForm = ({ ...props }) => {
               });
             // context.cohorts.push({id: result.newCohortInfo.newCohortID})
             dispatch(allactions.cohortIDAction.setCohortId(result.newCohortInfo.newCohortID));
-            history.push(window.location.pathname.replace(/\d+$/, result.newCohortInfo.newCohortID));
-            window.history.pushState(
-              null,
-              "Cancer Epidemiology Descriptive Cohort Database (CEDCD)",
-              window.location.pathname.replace(/\d+$/, result.newCohortInfo.newCohortID),
-            );
+            navigateToCohort(result.newCohortInfo.newCohortID);
           } else {
             dispatch(fetchCohort(cohortID));
           }

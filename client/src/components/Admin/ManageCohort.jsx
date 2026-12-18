@@ -1,5 +1,6 @@
 import React, { Component } from "react";
 import { Link } from "react-router-dom";
+import { withBasename } from "../../basename";
 import { connect } from "react-redux";
 import PageSummary from "../PageSummary/PageSummary";
 import Paging from "../Paging/Paging";
@@ -253,7 +254,7 @@ class ManageCohort extends Component {
     let review_url = `/admin/viewcohort/${id}`;
     if (["submitted"].includes(status.toLowerCase())) this.resetCohortStatus(id, status);
 
-    window.location.assign(window.location.origin + review_url);
+    window.location.assign(window.location.origin + withBasename(review_url));
   };
 
   renderTableHeader(title, width) {
@@ -286,6 +287,7 @@ class ManageCohort extends Component {
           <td>{item.update_time}</td>
           <td>
             <Link
+              to={`/admin/viewcohort/${id}`}
               onClick={(e) => {
                 this.reviewCohort(e, id, item.status);
               }}>

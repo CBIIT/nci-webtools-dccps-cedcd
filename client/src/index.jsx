@@ -5,7 +5,7 @@ import { Provider } from "react-redux";
 import reducer from "./reducers";
 import { initializeLookup } from "./reducers/lookupReducer";
 import { fetchUser } from "./reducers/user";
-import RoutedApp from "./components/RoutedApp/RoutedApp";
+import RoutedApp, { createAppRouter } from "./components/RoutedApp/RoutedApp";
 import "./index.scss";
 
 (async function main() {
@@ -20,10 +20,12 @@ import "./index.scss";
   });
   await store.dispatch(initializeLookup());
   await store.dispatch(fetchUser());
+  // Created once, outside render, so StrictMode doesn't create a second router and history listener.
+  const router = createAppRouter();
   createRoot(document.getElementById("root")).render(
     <StrictMode>
       <Provider store={store}>
-        <RoutedApp />
+        <RoutedApp router={router} />
       </Provider>
     </StrictMode>,
   );

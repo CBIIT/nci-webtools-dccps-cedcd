@@ -1,6 +1,6 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useCallback, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { Link, Prompt, NavLink, useHistory } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import Form from "react-bootstrap/Form";
 import Container from "react-bootstrap/Container";
 import classNames from "classnames";
@@ -9,9 +9,11 @@ import "./QuestionnaireHeader.css";
 import allactions from "../../actions";
 import Modal from "../controls/modal/modal";
 import Reminder from "../Tooltip/Tooltip";
+import LeavePagePrompt from "../RoutedApp/LeavePagePrompt";
+import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 
 const QuestionnaireHeader = ({ ...props }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const sectionStatus = useSelector((state) => state.sectionReducer);
   const hasUnsavedChanges = useSelector((state) => state.unsavedChangesReducer);
@@ -41,6 +43,19 @@ const QuestionnaireHeader = ({ ...props }) => {
 
   const isReadOnly = props.isReadOnly;
 
+  // Ask before leaving the questionnaire for another page. Moves between questionnaire pages (a save
+  // that creates a draft copy navigates to the new cohort id) don't ask.
+  const shouldBlockLeaving = useCallback(
+    ({ currentLocation, nextLocation }) =>
+      !isReadOnly &&
+      currentLocation.pathname !== nextLocation.pathname &&
+      !/^\/cohort\/questionnaire\/\d+\/?$/.test(nextLocation.pathname),
+    [isReadOnly],
+  );
+
+  // The flag is only set by section forms, so clear it when the questionnaire is closed.
+  useEffect(() => () => dispatch(setHasUnsavedChanges(false)), [dispatch]);
+
   const asDateString = (date) => (date instanceof Date ? date.toLocaleDateString() : null);
 
   // todo: replace with property map
@@ -61,7 +76,7 @@ const QuestionnaireHeader = ({ ...props }) => {
 
   const goBackManageCohort = () => {
     dispatch(allactions.cohortIDAction.setCohortId(0));
-    history.push(`/admin/managecohort`);
+    navigate(`/admin/managecohort`);
   };
 
   // todo: replace state with :hover css selector
@@ -110,15 +125,10 @@ const QuestionnaireHeader = ({ ...props }) => {
           </div>
         )}
         <h1 className="pg-title">{cohort.acronym} Questionnaire</h1>
-        <Prompt
-          when={!isReadOnly}
-          message={(location) => {
-            const showPrompt = !/\/cohort\/questionnaire\/\d+/.test(location.pathname);
-            return (
-              showPrompt &&
-              `Make sure all the changes were saved before leaving the page. Please confirm that you wish to navigate away from the current page.`
-            );
-          }}
+        <LeavePagePrompt
+          shouldBlock={shouldBlockLeaving}
+          confirmUnload={!isReadOnly && !!hasUnsavedChanges}
+          message="Make sure all the changes were saved before leaving the page. Please confirm that you wish to navigate away from the current page."
         />
 
         <div>

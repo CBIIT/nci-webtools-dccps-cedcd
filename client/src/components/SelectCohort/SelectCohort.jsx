@@ -2,13 +2,13 @@ import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
 import RequireAuthorization from "../RequireAuthorization/RequireAuthorization";
 import Select from "../controls/Select";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import allactions from "../../actions";
 
 export default function SelectCohort() {
   const user = useSelector((state) => state.user);
   //const dispatch = useDispatch();
-  const history = useHistory();
+  const navigate = useNavigate();
   /* useEffect(() => {
         batch(() => {
             dispatch(allactions.cohortActions.setHasLoaded(false));
@@ -33,7 +33,7 @@ export default function SelectCohort() {
         <Select
           inputId="select-cohort"
           options={user.cohorts.map(({ acronym, name, id }) => ({ label: `${acronym} - ${name}`, value: id }))}
-          onChange={(e) => history.push(`/cohort/questionnaire/${e.value}`)}
+          onChange={(e) => navigate(`/cohort/questionnaire/${e.value}`)}
         />
       </div>
     </div>

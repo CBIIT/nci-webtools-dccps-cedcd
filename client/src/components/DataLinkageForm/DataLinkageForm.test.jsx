@@ -1,9 +1,7 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { Provider } from "react-redux";
-import { BrowserRouter } from "react-router-dom";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { mockFetch } from "../../test/mockFetch";
-import { createStore } from "../../test/renderApp";
+import { createStore, renderAtUrl } from "../../test/renderApp";
 import DataLinkageForm from "./DataLinkageForm";
 
 const NEW_ID = 43;
@@ -23,6 +21,8 @@ const dlhInfo = {
   dlh_enclave_location: "",
 };
 
+const cohortAdmin = { role: "CohortAdmin", cohorts: [{ id: NEW_ID, acronym: "ACS", name: "Alpha Cohort Study" }] };
+
 function setupApi() {
   return mockFetch([
     [
@@ -35,6 +35,7 @@ function setupApi() {
       /^\/api\/questionnaire\/update_dlh\/(\d+)$/,
       () => ({ status: 200, data: { duplicated_cohort_id: NEW_ID, sectionStatusList: [], status: "draft" } }),
     ],
+    ["GET", /^\/api\/user-session$/, () => ({ user: cohortAdmin })],
     ["GET", /^\/api\/questionnaire\/cohort\/(\d+)$/, (match) => ({ id: +match[1], status: "draft" })],
   ]);
 }
@@ -44,8 +45,9 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-// Saving a published cohort creates a draft copy with a new id. The form then calls history.push
-// and window.history.pushState with the same URL, which adds two history entries.
+// Saving a published cohort creates a draft copy with a new id. The form refreshes the user's cohort
+// list, then navigates to the new id: one history entry, with the /cedcd prefix kept once.
+// (In react-router 5 the form also called window.history.pushState, which added a second entry.)
 describe.each([
   ["at the site root", ""],
   ["under /cedcd", "/cedcd"],
@@ -56,13 +58,11 @@ describe.each([
     const startLength = window.history.length;
     const store = createStore({ cohortIDReducer: 5 });
 
-    render(
-      <Provider store={store}>
-        <BrowserRouter>
-          <DataLinkageForm sectionPicker={() => {}} />
-        </BrowserRouter>
-      </Provider>,
-    );
+    renderAtUrl(<DataLinkageForm sectionPicker={() => {}} />, {
+      url: `${prefix}/cohort/questionnaire/5`,
+      path: "/cohort/questionnaire/:id",
+      store,
+    });
 
     await waitFor(() => expect(store.getState().dataLinkageReducer.dataOnlineURL).toBe("https://example.org/data"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -74,7 +74,8 @@ describe.each([
     expect(api.calls.some((c) => c.path === "/api/questionnaire/update_dlh/5")).toBe(true);
     expect(store.getState().cohortIDReducer).toBe(NEW_ID);
     expect(window.location.pathname.match(/\/cedcd/g)?.length || 0).toBe(prefix ? 1 : 0);
-    expect(window.history.length - startLength).toBe(2);
+    expect(window.history.length - startLength).toBe(1);
+    expect(store.getState().user).toEqual(cohortAdmin);
     expect(api.unhandled).toEqual([]);
   });
 });

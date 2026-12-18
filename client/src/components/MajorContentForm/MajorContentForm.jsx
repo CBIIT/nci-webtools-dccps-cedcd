@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch, batch } from "react-redux";
-import { useHistory } from "react-router-dom";
+import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import allactions from "../../actions";
 import Messenger from "../Snackbar/Snackbar";
 import CenterModal from "../controls/modal/modal";
@@ -36,7 +36,7 @@ const MajorContentForm = ({ ...props }) => {
   const [reviewModalShow, setReviewModalShow] = useState(false);
   const [hasErrors, setHasErrors] = useState(false);
   const [proceed, setProceed] = useState(false);
-  const history = useHistory();
+  const navigateToCohort = useNavigateToCohort();
 
   //const cohortId = +window.location.pathname.split('/').pop();
 
@@ -550,7 +550,7 @@ const MajorContentForm = ({ ...props }) => {
                   dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
                 });
               dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              history.push(window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id));
+              navigateToCohort(result.data.duplicated_cohort_id);
             } else {
               dispatch(fetchCohort(cohortId));
             }

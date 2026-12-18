@@ -1,5 +1,6 @@
 import React, { Component } from "react";
 import { NavLink } from "react-router-dom";
+import { withBasename } from "../../basename";
 import Select from "../controls/Select";
 import { connect } from "react-redux";
 import Messenger from "../Snackbar/Snackbar";
@@ -92,7 +93,7 @@ class AddNewCohort extends Component {
   };
 
   handleCancel = () => {
-    window.location.assign(window.location.origin + "/admin/managecohort/");
+    window.location.assign(window.location.origin + withBasename("/admin/managecohort/"));
   };
 
   handleChange(field, event) {

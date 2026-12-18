@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
+import { useLocation } from "react-router-dom";
 import "./NavBar.scss";
 import Tab from "../Tab/Tab";
 import TourBox from "../Tour/TourBox";
 
 const NavBar = (props) => {
   const userSession = useSelector((state) => state.user);
+  const { pathname } = useLocation();
 
   const logout = async (e) => {
     // can not use normal 301 response, since session is not properly cleared
@@ -20,9 +22,8 @@ const NavBar = (props) => {
     //console.log(showSubMenu);
     setSubMenuShow(!showSubMenu);
   };
-  let urlparts = window.location.pathname.split("/");
-  urlparts.shift();
-  let active = "/" + urlparts.join("/");
+  // Relative to the router basename, so the active tab also works under /cedcd.
+  let active = pathname;
   if (active === "/") active = "/home";
   const validTour = [/^\/select*/, /^\/enrollment*/, /^\/cancer*/, /^\/biospecimen*/];
 

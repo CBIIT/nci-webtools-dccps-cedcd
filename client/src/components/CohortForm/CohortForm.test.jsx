@@ -1,13 +1,13 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { Provider } from "react-redux";
-import { BrowserRouter } from "react-router-dom";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import InitialStates from "../../states";
 import { mockFetch } from "../../test/mockFetch";
-import { createStore } from "../../test/renderApp";
+import { createStore, renderAtUrl } from "../../test/renderApp";
 import CohortForm from "./CohortForm";
 
 const NEW_ID = 42;
+
+const cohortAdmin = { role: "CohortAdmin", cohorts: [{ id: NEW_ID, acronym: "ACS", name: "Alpha Cohort Study" }] };
 
 function setupApi() {
   return mockFetch([
@@ -33,6 +33,7 @@ function setupApi() {
         newCohortInfo: { newCohortID: NEW_ID, sectionStatusList: [], investigators: [], status: "draft" },
       }),
     ],
+    ["GET", /^\/api\/user-session$/, () => ({ user: cohortAdmin })],
     ["GET", /^\/api\/questionnaire\/cohort\/(\d+)$/, (match) => ({ id: +match[1], status: "draft" })],
   ]);
 }
@@ -42,8 +43,9 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-// Saving a published cohort creates a draft copy with a new id. The form then calls history.push
-// and window.history.pushState with the same URL, which adds two history entries.
+// Saving a published cohort creates a draft copy with a new id. The form refreshes the user's cohort
+// list, then navigates to the new id: one history entry, with the /cedcd prefix kept once.
+// (In react-router 5 the form also called window.history.pushState, which added a second entry.)
 describe.each([
   ["at the site root", ""],
   ["under /cedcd", "/cedcd"],
@@ -52,14 +54,10 @@ describe.each([
     const api = setupApi();
     window.history.replaceState(null, "", `${prefix}/cohort/questionnaire/5`);
     const startLength = window.history.length;
-
-    render(
-      <Provider store={createStore()}>
-        <BrowserRouter>
-          <CohortForm sectionPicker={() => {}} />
-        </BrowserRouter>
-      </Provider>,
-    );
+    const { store } = renderAtUrl(<CohortForm sectionPicker={() => {}} />, {
+      url: `${prefix}/cohort/questionnaire/5`,
+      path: "/cohort/questionnaire/:id",
+    });
 
     await waitFor(() =>
       expect(api.calls.some((c) => c.path === "/api/questionnaire/cohort_basic_info/5")).toBe(true),
@@ -73,7 +71,8 @@ describe.each([
     );
     expect(api.calls.some((c) => c.path === "/api/questionnaire/update_cohort_basic/5")).toBe(true);
     expect(window.location.pathname.match(/\/cedcd/g)?.length || 0).toBe(prefix ? 1 : 0);
-    expect(window.history.length - startLength).toBe(2);
+    expect(window.history.length - startLength).toBe(1);
+    expect(store.getState().user).toEqual(cohortAdmin);
     expect(api.unhandled).toEqual([]);
   });
 });
@@ -81,14 +80,10 @@ describe.each([
 describe("CohortForm radio checks", () => {
   it("selects an answer from its label and keeps the Bootstrap 4 check markup", async () => {
     setupApi();
-    window.history.replaceState(null, "", "/cohort/questionnaire/5");
-    const { container } = render(
-      <Provider store={createStore()}>
-        <BrowserRouter>
-          <CohortForm sectionPicker={() => {}} />
-        </BrowserRouter>
-      </Provider>,
-    );
+    const { container } = renderAtUrl(<CohortForm sectionPicker={() => {}} />, {
+      url: "/cohort/questionnaire/5",
+      path: "/cohort/questionnaire/:id",
+    });
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
 
     const yes = container.querySelector("#clarification-contact-radio-yes");

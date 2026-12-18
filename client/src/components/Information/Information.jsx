@@ -1,12 +1,12 @@
 import React, { Component, useState } from "react";
-import { useHistory, Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./Information.css";
 import FormattedDate from "../controls/FormattedDate";
 import Reminder from "../Tooltip/Tooltip";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import ViewCohortData from "../ViewCohortData/ViewCohortData";
 
-class Information extends Component {
+class InformationPage extends Component {
   constructor(props) {
     super(props);
     // `?? undefined` keeps the old query-string result for a missing id.
@@ -33,7 +33,7 @@ class Information extends Component {
   };
 
   goBack = () => {
-    this.props.history.push("/select");
+    this.props.navigate("/select");
   };
 
   descriptionClick = () => {
@@ -62,7 +62,7 @@ class Information extends Component {
 
   updateUrl = (newCohortID) => {
     if (newCohortID) {
-      this.props.history.push({
+      this.props.navigate({
         pathname: "/cohort",
         search: new URLSearchParams({ id: newCohortID }).toString(),
       });
@@ -456,4 +456,6 @@ class Information extends Component {
   }
 }
 
-export default Information;
+export default function Information(props) {
+  return <InformationPage {...props} location={useLocation()} navigate={useNavigate()} />;
+}

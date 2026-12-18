@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Reminder from "../Tooltip/Tooltip";
 import { useSelector, useDispatch, batch } from "react-redux";
-import { useHistory } from "react-router-dom";
+import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import DatePicker from "react-datepicker";
 import allactions from "../../actions";
 //import validator from '../../validators'
@@ -42,7 +42,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
   const [proceed, setProceed] = useState(false);
   const [saved, setSaved] = useState(false);
   const [activePanel, setActivePanel] = useState("panelA");
-  const history = useHistory();
+  const navigateToCohort = useNavigateToCohort();
   //const cohortId = +window.location.pathname.split('/').pop();
   //const [errors, setErrors] = useState({mostRecentDate: 'please provide a value'})
   function updateCells(cellid, amount) {
@@ -190,7 +190,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
                   dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
                 });
               dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              history.push(window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id));
+              navigateToCohort(result.data.duplicated_cohort_id);
               // window.history.pushState(null, 'Cancer Epidemiology Descriptive Cohort Database (CEDCD)', window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id))
             } else {
               dispatch(fetchCohort(cohortID));

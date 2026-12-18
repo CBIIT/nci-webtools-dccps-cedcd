@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useSelector, useDispatch, batch } from "react-redux";
-import { useHistory } from "react-router-dom";
+import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import Container from "react-bootstrap/Container";
 import Table from "react-bootstrap/Table";
 import Form from "react-bootstrap/Form";
@@ -32,7 +32,7 @@ const SpecimenForm = ({ ...props }) => {
   const lookup = useSelector((state) => state.lookupReducer);
   const specimen = useSelector((state) => state.specimenReducer);
   const section = useSelector((state) => state.sectionReducer);
-  const history = useHistory();
+  const navigateToCohort = useNavigateToCohort();
   const userSession = useSelector((state) => state.user);
 
   const [activePanel, setActivePanel] = useState("panelA");
@@ -672,7 +672,7 @@ const SpecimenForm = ({ ...props }) => {
                   dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
                 });
               dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              history.push(window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id));
+              navigateToCohort(result.data.duplicated_cohort_id);
               // window.history.pushState(null, 'Cancer Epidemiology Descriptive Cohort Database (CEDCD)', window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id))
             } else dispatch(fetchCohort(cohortId));
             if (result.data.status && result.data.status != cohortStatus) {
