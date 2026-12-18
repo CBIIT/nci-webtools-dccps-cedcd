@@ -68,6 +68,8 @@ describe("Add New Cohort", () => {
       cohortAcronym: "GS",
       cohortType: "Etiology",
       cohortOwners: [11, 12],
+      // `createBy` comes from connect(mapStateToProps): the signed-in SystemAdmin's id.
+      createBy: 1,
     });
     await waitFor(() => expect(posted(api, "/api/cohort/sendUserEmail").map((b) => b.email)).toEqual(["ann@example.org", "bo@example.org"]));
   });
@@ -110,7 +112,12 @@ describe("Edit Cohort", () => {
     fireEvent.click(formOf(owner).getByRole("button", { name: "Submit" }));
 
     await waitFor(() => expect(posted(api, "/api/cohort/update")).toHaveLength(1));
-    expect(posted(api, "/api/cohort/update")[0]).toMatchObject({ id: 1, cohortType: "Survivor", cohortOwners: [12] });
+    expect(posted(api, "/api/cohort/update")[0]).toMatchObject({
+      id: 1,
+      cohortType: "Survivor",
+      cohortOwners: [12],
+      createBy: 1,
+    });
     expect(chosen(owner)).toEqual(["Bo Kim (bo@example.org)"]);
   });
 
