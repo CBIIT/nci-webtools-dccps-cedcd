@@ -51,8 +51,8 @@
 13. select_mortality
 14. select_questionnaire_specimen_info
 15. select_unpublished_cohort_id
-16. update_cancer_count
-17. update_cancer_info
+16. update_cancer_section
+17. finish_questionnaire_section
 18. update_cohort_basic
 19. update_dlh
 20. update_enrollment_count
@@ -1138,85 +1138,47 @@ BEGIN
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
--- Stored Procedure: update_cancer_count
--- -----------------------------------------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS `update_cancer_count` //
-CREATE PROCEDURE `update_cancer_count`(in cohort_id integer, in params json)
+-- Called inside a section's transaction after its data has been written.
+DROP PROCEDURE IF EXISTS finish_questionnaire_section //
+CREATE PROCEDURE `finish_questionnaire_section`(
+    IN draft_id INT, IN actor_id INT, IN section_code CHAR(1), IN section_status VARCHAR(30)
+)
 BEGIN
-	DECLARE success INT DEFAULT 1;
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-	BEGIN
-      SET success = 0;
-      ROLLBACK;
-	END;
+    IF section_status IS NULL OR section_status NOT IN ('complete', 'incomplete') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid questionnaire section status';
+    END IF;
+    INSERT INTO cohort_edit_status (cohort_id, page_code, status)
+    VALUES (draft_id, section_code, section_status)
+    ON DUPLICATE KEY UPDATE status = section_status;
 
-    START TRANSACTION;
-
-    set @cohort_id = cohort_id;
-    set @params = params;
-    set @query = "
-            INSERT into cancer_count (
-            cohort_id,
-            cancer_id,
-            race_id, ethnicity_id,
-            gender_id,
-            case_type_id,
-            cancer_counts
-        )
-        SELECT
-            ?,
-            cancer_id,
-            race_id, ethnicity_id,
-            gender_id,
-            case_type_id,
-            cancer_counts
-        FROM json_table(
-            ?,
-            '$[*]' columns(
-                cancer_id integer path '$.cancer_id',
-                race_id integer path '$.race_id', 
-                ethnicity_id integer path '$.ethnicity_id',
-                gender_id integer path '$.gender_id',
-                case_type_id integer path '$.case_type_id',
-                cancer_counts integer path '$.cancer_counts'    )
-        ) AS json_params
-        on duplicate key update
-            cancer_counts = values(cancer_counts)";
-
-    PREPARE stmt FROM @query;
-	EXECUTE stmt using @cohort_id, @params;
-	DEALLOCATE PREPARE stmt;
-
-    COMMIT;
-
-    SELECT success;
+    IF EXISTS (SELECT 1 FROM cohort WHERE id = draft_id AND status IN ('new', 'rejected')) THEN
+        INSERT INTO cohort_activity_log (cohort_id, user_id, activity) VALUES (draft_id, actor_id, 'draft');
+    END IF;
+    UPDATE cohort SET status = 'draft', cohort_last_update_date = NOW(), update_time = NOW()
+    WHERE id = draft_id;
 END //
 
--- -----------------------------------------------------------------------------------------------------------
--- Stored Procedure: update_cancer_info
--- -----------------------------------------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS `update_cancer_info` //
-CREATE PROCEDURE `update_cancer_info`(in cohort_id integer, in params json)
+-- The old independent routines cannot safely be used by cached clients.
+DROP PROCEDURE IF EXISTS update_cancer_count //
+DROP PROCEDURE IF EXISTS update_cancer_info //
+DROP PROCEDURE IF EXISTS update_cancer_section //
+CREATE PROCEDURE `update_cancer_section`(IN source_id INT, IN actor_id INT, IN payload JSON)
 BEGIN
-	DECLARE success INT DEFAULT 1;
-    DECLARE new_id INT DEFAULT cohort_id;
-	DECLARE user_id INT DEFAULT 1;
-   
+    DECLARE draft_id INT;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
-	BEGIN
-      SET success = 0;
-      ROLLBACK;
-	END;
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-	SELECT `status` INTO @cohort_status FROM cohort WHERE id = new_id;
-    IF @cohort_status = 'published' THEN CALL SELECT_unpublished_cohort_id(cohort_id, new_id, user_id); END IF;
+    IF NOT (JSON_TYPE(JSON_EXTRACT(payload, '$.info')) <=> 'OBJECT')
+       OR NOT (JSON_TYPE(JSON_EXTRACT(payload, '$.counts')) <=> 'ARRAY') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid cancer section';
+    END IF;
     START TRANSACTION;
-	
-    set @cohort_id = new_id;
-    set @old_id = cohort_id;
-    set @params = params;
-    set @query = "
-        INSERT into cancer_info (
+    CALL SELECT_unpublished_cohort_id(source_id, draft_id, actor_id);
+
+    INSERT into cancer_info (
             cohort_id,
             ci_confirmed_cancer_year,
             ci_confirmed_cancer_date,
@@ -1251,7 +1213,7 @@ BEGIN
             ci_cancer_subtype_molecular
         )
         SELECT
-            ?,
+            draft_id,
             ci_confirmed_cancer_year,
             ci_confirmed_cancer_date,
             ci_ascertained_self_reporting,
@@ -1284,39 +1246,39 @@ BEGIN
             ci_cancer_subtype_histological,
             ci_cancer_subtype_molecular
         FROM json_table(
-            ?,
-            '$[*]' columns(
-                ci_confirmed_cancer_year integer path '$.ci_confirmed_cancer_year',
-                ci_confirmed_cancer_date DATE path '$.ci_confirmed_cancer_date',
-                ci_ascertained_self_reporting integer path '$.ci_ascertained_self_reporting',
-                ci_ascertained_tumor_registry integer path '$.ci_ascertained_tumor_registry',
-                ci_ascertained_medical_records integer path '$.ci_ascertained_medical_records',
-                ci_ascertained_other integer path '$.ci_ascertained_other',
-                ci_ascertained_other_specify varchar(300) path '$.ci_ascertained_other_specify',
-                ci_cancer_recurrence integer path '$.ci_cancer_recurrence',
-                ci_second_primary_diagnosis integer path '$.ci_second_primary_diagnosis',
-                ci_cancer_treatment_data integer path '$.ci_cancer_treatment_data',
-                ci_treatment_data_surgery integer path '$.ci_treatment_data_surgery',
-                ci_treatment_data_radiation integer path '$.ci_treatment_data_radiation',
-                ci_treatment_data_chemotherapy integer path '$.ci_treatment_data_chemotherapy',
-                ci_treatment_data_hormonal_therapy integer path '$.ci_treatment_data_hormonal_therapy',
-                ci_treatment_data_bone_stem_cell integer path '$.ci_treatment_data_bone_stem_cell',
-                ci_treatment_data_other integer path '$.ci_treatment_data_other',
-                ci_treatment_data_other_specify varchar(200) path '$.ci_treatment_data_other_specify',
-                ci_data_source_admin_claims integer path '$.ci_data_source_admin_claims',
-                ci_data_source_electronic_records integer path '$.ci_data_source_electronic_records',
-                ci_data_source_chart_abstraction integer path '$.ci_data_source_chart_abstraction',
-                ci_data_source_patient_reported integer path '$.ci_data_source_patient_reported',
-                ci_data_source_other integer path '$.ci_data_source_other',
-                ci_data_source_other_specify varchar(200) path '$.ci_data_source_other_specify',
-                ci_collect_other_information integer path '$.ci_collect_other_information',
-                ci_cancer_staging_data integer path '$.ci_cancer_staging_data',
-                ci_tumor_grade_data integer path '$.ci_tumor_grade_data',
-                ci_tumor_genetic_markers_data integer path '$.ci_tumor_genetic_markers_data',
-                ci_tumor_genetic_markers_data_describe varchar(200) path '$.ci_tumor_genetic_markers_data_describe',
-                ci_histologically_confirmed integer path '$.ci_histologically_confirmed',
-                ci_cancer_subtype_histological integer path '$.ci_cancer_subtype_histological',
-                ci_cancer_subtype_molecular integer path '$.ci_cancer_subtype_molecular'
+            payload,
+            '$.info' columns(
+                ci_confirmed_cancer_year integer path '$.ci_confirmed_cancer_year' ERROR ON ERROR,
+                ci_confirmed_cancer_date DATE path '$.ci_confirmed_cancer_date' ERROR ON ERROR,
+                ci_ascertained_self_reporting integer path '$.ci_ascertained_self_reporting' ERROR ON ERROR,
+                ci_ascertained_tumor_registry integer path '$.ci_ascertained_tumor_registry' ERROR ON ERROR,
+                ci_ascertained_medical_records integer path '$.ci_ascertained_medical_records' ERROR ON ERROR,
+                ci_ascertained_other integer path '$.ci_ascertained_other' ERROR ON ERROR,
+                ci_ascertained_other_specify varchar(300) path '$.ci_ascertained_other_specify' ERROR ON ERROR,
+                ci_cancer_recurrence integer path '$.ci_cancer_recurrence' ERROR ON ERROR,
+                ci_second_primary_diagnosis integer path '$.ci_second_primary_diagnosis' ERROR ON ERROR,
+                ci_cancer_treatment_data integer path '$.ci_cancer_treatment_data' ERROR ON ERROR,
+                ci_treatment_data_surgery integer path '$.ci_treatment_data_surgery' ERROR ON ERROR,
+                ci_treatment_data_radiation integer path '$.ci_treatment_data_radiation' ERROR ON ERROR,
+                ci_treatment_data_chemotherapy integer path '$.ci_treatment_data_chemotherapy' ERROR ON ERROR,
+                ci_treatment_data_hormonal_therapy integer path '$.ci_treatment_data_hormonal_therapy' ERROR ON ERROR,
+                ci_treatment_data_bone_stem_cell integer path '$.ci_treatment_data_bone_stem_cell' ERROR ON ERROR,
+                ci_treatment_data_other integer path '$.ci_treatment_data_other' ERROR ON ERROR,
+                ci_treatment_data_other_specify varchar(200) path '$.ci_treatment_data_other_specify' ERROR ON ERROR,
+                ci_data_source_admin_claims integer path '$.ci_data_source_admin_claims' ERROR ON ERROR,
+                ci_data_source_electronic_records integer path '$.ci_data_source_electronic_records' ERROR ON ERROR,
+                ci_data_source_chart_abstraction integer path '$.ci_data_source_chart_abstraction' ERROR ON ERROR,
+                ci_data_source_patient_reported integer path '$.ci_data_source_patient_reported' ERROR ON ERROR,
+                ci_data_source_other integer path '$.ci_data_source_other' ERROR ON ERROR,
+                ci_data_source_other_specify varchar(200) path '$.ci_data_source_other_specify' ERROR ON ERROR,
+                ci_collect_other_information integer path '$.ci_collect_other_information' ERROR ON ERROR,
+                ci_cancer_staging_data integer path '$.ci_cancer_staging_data' ERROR ON ERROR,
+                ci_tumor_grade_data integer path '$.ci_tumor_grade_data' ERROR ON ERROR,
+                ci_tumor_genetic_markers_data integer path '$.ci_tumor_genetic_markers_data' ERROR ON ERROR,
+                ci_tumor_genetic_markers_data_describe varchar(200) path '$.ci_tumor_genetic_markers_data_describe' ERROR ON ERROR,
+                ci_histologically_confirmed integer path '$.ci_histologically_confirmed' ERROR ON ERROR,
+                ci_cancer_subtype_histological integer path '$.ci_cancer_subtype_histological' ERROR ON ERROR,
+                ci_cancer_subtype_molecular integer path '$.ci_cancer_subtype_molecular' ERROR ON ERROR
             )
         ) AS json_params
         on duplicate key update
@@ -1350,34 +1312,41 @@ BEGIN
             ci_tumor_genetic_markers_data_describe = values(ci_tumor_genetic_markers_data_describe),
             ci_histologically_confirmed = values(ci_histologically_confirmed),
             ci_cancer_subtype_histological = values(ci_cancer_subtype_histological),
-            ci_cancer_subtype_molecular = values(ci_cancer_subtype_molecular)
-            ";
+            ci_cancer_subtype_molecular = values(ci_cancer_subtype_molecular);
 
-    PREPARE stmt FROM @query;
-	EXECUTE stmt using @cohort_id, @params;
-	DEALLOCATE PREPARE stmt;
-	
+    INSERT into cancer_count (
+            cohort_id,
+            cancer_id,
+            race_id, ethnicity_id,
+            gender_id,
+            case_type_id,
+            cancer_counts
+        )
+        SELECT
+            draft_id,
+            cancer_id,
+            race_id, ethnicity_id,
+            gender_id,
+            case_type_id,
+            cancer_counts
+        FROM json_table(
+            payload,
+            '$.counts[*]' columns(
+                cancer_id integer path '$.cancer_id' ERROR ON EMPTY ERROR ON ERROR,
+                race_id integer path '$.race_id' ERROR ON EMPTY ERROR ON ERROR,
+                ethnicity_id integer path '$.ethnicity_id' ERROR ON EMPTY ERROR ON ERROR,
+                gender_id integer path '$.gender_id' ERROR ON EMPTY ERROR ON ERROR,
+                case_type_id integer path '$.case_type_id' ERROR ON EMPTY ERROR ON ERROR,
+                cancer_counts integer path '$.cancer_counts' ERROR ON EMPTY ERROR ON ERROR    )
+        ) AS json_params
+        on duplicate key update
+            cancer_counts = values(cancer_counts);
+
+    CALL finish_questionnaire_section(draft_id, actor_id, 'D', JSON_UNQUOTE(JSON_EXTRACT(payload, '$.status')));
     COMMIT;
-	
-	IF success = 1 then
-    BEGIN
-	  IF exists (SELECT * FROM cohort WHERE id = new_id and lower(status) in ('new', 'rejected') ) then
-		update cohort set status = 'draft', cohort_last_update_date = now(), update_time = NOW() WHERE id = new_id;
-		INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (new_id, user_id, 'draft', null);
-	  else
-        update cohort set  cohort_last_update_date = now(), update_time = NOW() WHERE id = new_id;
-	  END IF;
-	  SELECT success , id AS duplicated_cohort_id , `status` FROM cohort WHERE id = new_id;
-	end;
-    else
-        SELECT success;
-    END IF;
-    set @query1 = "SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = ? ";
-      PREPARE stmt1 FROM @query1;
-    EXECUTE stmt1 using @cohort_id;
-    DEALLOCATE PREPARE stmt1;
+    SELECT 1 AS success, draft_id AS duplicated_cohort_id, 'draft' AS status;
+    SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = draft_id;
 END //
-
 
 -- -----------------------------------------------------------------------------------------------------------
 -- Stored Procedure: SELECT_cancer_counts
@@ -1678,41 +1647,22 @@ DROP PROCEDURE IF EXISTS `update_cohort_basic` //
 
 CREATE  PROCEDURE `update_cohort_basic`(in targetID int, in info JSON)
 BEGIN
-	DECLARE i INT DEFAULT 0;
-	DECLARE new_id INT DEFAULT targetID;
-    DECLARE user_id INT DEFAULT 1;
+    DECLARE new_id INT;
+    DECLARE user_id INT;
+    DECLARE i INT DEFAULT 0;
+    DECLARE investigator_ids JSON DEFAULT (JSON_ARRAY());
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    DECLARE flag INT DEFAULT 1;
- 	
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-   
-	set @acronym = IF(JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohort_acronym')) in ('null', ''), null, JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohort_acronym')));
-    
-	SELECT `status` INTO @cohort_status FROM cohort WHERE id = `targetID`;
-    set user_id = IF(JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')) in ('null', '') , 1, JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')));
-
-    IF @cohort_status = 'published' then
-	   IF exists (SELECT acronym FROM cohort WHERE acronym is not null and acronym = @acronym and status not in ('published', 'archived', 'submitted', 'in review')) Then
-			SELECT id into new_id FROM cohort WHERE acronym = @acronym and status not in ('published', 'archived', 'submitted', 'in review');
-	   ELSE 
-			call SELECT_unpublished_cohort_id(targetID, new_id, user_id); 
-       END IF;
-    ELSE 
-       set new_id = targetID;
+    SET user_id = JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID'));
+    START TRANSACTION;
+    CALL SELECT_unpublished_cohort_id(targetID, new_id, user_id);
+    IF NOT EXISTS (SELECT 1 FROM cohort_basic WHERE cohort_id = new_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Missing section A data';
     END IF;
-  
-  START transaction;
-  
-	drop table IF exists temp_PI_IDS;
-    create table temp_PI_IDS(
-		upToDatePIId int not null default 0
-    );
-    
-	SELECT `status` INTO @cohort_status FROM cohort WHERE id = new_id;
 
     SET @latest_cohort = new_id;
 	UPDATE `cohort_basic` 
@@ -1768,14 +1718,6 @@ BEGIN
 		strategy_other_specify = IF(strategy_other = 1, if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.strategy_other_specify')) in ('null', ''), null, JSON_UNQUOTE(JSON_EXTRACT(info, '$.strategy_other_specify'))), ''),
 		update_time = NOW()
 		WHERE cohort_id = new_id;
-		-- update section status
-		
-        IF ROW_COUNT() > 0 THEN
-        BEGIN
-			UPDATE cohort_edit_status SET `status` = JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionAStatus')) 
-			WHERE cohort_id = new_id AND page_code = 'A';
-		END;
-        END IF;
 		IF EXISTS (SELECT * FROM person WHERE cohort_id = new_id AND category_id = 1) THEN
 			UPDATE person 
 			SET `name` = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.completerName'))='null', null, JSON_UNQUOTE(JSON_EXTRACT(info, '$.completerName'))),
@@ -1836,33 +1778,34 @@ BEGIN
 			SELECT JSON_EXTRACT(@investigators, concat('$[',i,']')) INTO @investigator;
 		
 			IF targetID <> new_id THEN -- IF duplication occurred
-				SELECT new_PI_Id into @new_PI_Id FROM mapping_old_PI_Id_To_New WHERE old_PI_Id =  JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.personId'));
+				SET @new_PI_Id = (SELECT new_PI_Id FROM mapping_old_PI_Id_To_New
+                    WHERE cohort_id = new_id AND old_PI_Id = JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.personId')));
 			else
 				set @new_PI_Id = JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.personId'));
 			END IF;
 		
-			IF exists(SELECT * FROM person WHERE id = @new_PI_Id) then
+			IF exists(SELECT * FROM person WHERE cohort_id = new_id AND category_id = 3 AND id = @new_PI_Id) then
 			BEGIN
-				INSERT into temp_PI_IDS (upToDatePIId) values (@new_PI_Id);
+				SET investigator_ids = JSON_ARRAY_APPEND(investigator_ids, '$', CAST(@new_PI_Id AS UNSIGNED));
 				update person 
 				SET `name` = JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.name')),
 					institution = JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.institution')),
 					email = JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.email'))
-				WHERE id = @new_PI_Id;
+				WHERE cohort_id = new_id AND category_id = 3 AND id = @new_PI_Id;
 				-- delete FROM mapping_old_PI_Id_To_New WHERE new_PI_Id = @new_PI_Id;
 			end;
 			ELSE 
             BEGIN
 				INSERT into person (cohort_id, category_id, `name`, institution, email) values (new_id, 3,  JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.name')),
 				JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.institution')), JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.email')));
-				INSERT into temp_PI_IDS (upToDatePIId) values (last_insert_id());
+				SET investigator_ids = JSON_ARRAY_APPEND(investigator_ids, '$', LAST_INSERT_ID());
 			end;
 			END IF;
 			SELECT i + 1 INTO i;
 		END WHILE;
 		
-		delete FROM person WHERE cohort_id = new_id and category_id = 3 and id not in (SELECT upToDatePIId FROM temp_PI_IDS);
-		TRUNCATE TABLE mapping_old_PI_Id_To_New;
+		DELETE FROM person WHERE cohort_id = new_id AND category_id = 3
+          AND NOT JSON_CONTAINS(investigator_ids, CAST(id AS JSON));
         
         set @questionnaireUrlEntry = JSON_UNQUOTE(JSON_EXTRACT(info, '$.questionnaire_url'));
         set @mainUrlEntry = JSON_UNQUOTE(JSON_EXTRACT(info, '$.main_cohort_url'));
@@ -1894,74 +1837,26 @@ BEGIN
 			SELECT i + 1 INTO i;
 		END WHILE;
 
-        -- data file/url-2
-        SELECT 0 into i;
-/*
-        WHILE i < JSON_LENGTH(@dataUrlEntry) DO
-			INSERT INTO cohort_document (cohort_id, attachment_type, category, filename, website, `status`, create_time, update_time) VALUES (@latest_cohort, 0, 2, '', JSON_UNQUOTE(JSON_EXTRACT(@dataUrlEntry,concat('$[',i,']'))), 1, NOW(), NOW());
-			SELECT i + 1 INTO i;
-		END WHILE;
-        -- specimen file/url-3
-        SELECT 0 into i;
-
-        WHILE i < JSON_LENGTH(@specimenUrlEntry) DO
-			INSERT INTO cohort_document (cohort_id, attachment_type, category, filename, website, `status`, create_time, update_time) VALUES (@latest_cohort, 0, 3, '', JSON_UNQUOTE(JSON_EXTRACT(@specimenUrlEntry,concat('$[',i,']'))), 1, NOW(), NOW());
-			SELECT i + 1 INTO i;
-		END WHILE;
-        -- publication file/url-4
-        SELECT 0 into i;
-*/
+        -- publication URLs
+        SELECT 0 INTO i;
         WHILE i < JSON_LENGTH(@publicationUrlEntry) DO
 			INSERT INTO cohort_document (cohort_id, attachment_type, category, filename, website, `status`, create_time, update_time) VALUES (@latest_cohort, 0, 4, '', JSON_UNQUOTE(JSON_EXTRACT(@publicationUrlEntry,concat('$[',i,']'))), 1, NOW(), NOW());
 			SELECT i + 1 INTO i;
 		END WHILE;
 
- commit;
-	
-    SELECT flag AS rowsAffacted;
-    SELECT id AS personId, cohort_id, category_id,
-	`name`, `position`, institution, phone, country_code,
-	email, create_time, update_time FROM person
-	WHERE cohort_id = new_id and category_id = 3;
-	 SELECT new_id AS duplicated_cohort_id;
-    IF exists (SELECT * FROM cohort WHERE id = new_id and lower(status) in ('new', 'rejected') ) then
-		update cohort set status = 'draft',  cohort_last_update_date = now(), update_time = NOW() WHERE id = new_id;
-        INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (new_id, user_id, 'draft', null);
-	else
-        update cohort set  cohort_last_update_date = now(), update_time = NOW() WHERE id = new_id;
-	END IF;
-	 SELECT `status` FROM cohort WHERE id = new_id;
+    CALL add_file_attachment(new_id, 0, @questionnaireFiles);
+    CALL add_file_attachment(new_id, 1, @mainFiles);
+    CALL add_file_attachment(new_id, 4, @publicationFiles);
 
-	 SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = new_id;
-     
-	 IF JSON_LENGTH(@questionnaireFiles) > 0 Then
-		call add_file_attachment(new_id, 0,JSON_OBJECT('filenames', @questionnaireFiles ));
-	 else
-		update cohort_document set status = 0 WHERE cohort_id = new_id and category = 0 and attachment_type = 1;
-	 END IF;
-
-	IF JSON_LENGTH(@mainFiles) > 0 Then
-		call add_file_attachment(new_id, 1,JSON_OBJECT('filenames', @mainFiles ));
-	else
-		update cohort_document set status = 0 WHERE cohort_id = new_id and category = 1 and attachment_type = 1;
-	END IF;
- /*   
-	IF JSON_LENGTH(@dataFiles) > 0 Then
-		call add_file_attachment(new_id, 2,JSON_OBJECT('filenames', @dataFiles )); 
-	 else
-		update cohort_document set status = 0 WHERE cohort_id = new_id and category = 2 and attachment_type = 1;
-	END IF;
-	IF JSON_LENGTH(@specimenFiles) > 0 Then
-		call add_file_attachment(new_id, 3,JSON_OBJECT('filenames', @specimenFiles ));
-	 else
-		update cohort_document set status = 0 WHERE cohort_id = new_id and category = 3 and attachment_type = 1;
-	END IF;
-    */
-	IF JSON_LENGTH(@publicationFiles) > 0 Then
-		call add_file_attachment(new_id, 4,JSON_OBJECT('filenames', @publicationFiles ));
-	 else
-		update cohort_document set status = 0 WHERE cohort_id = new_id and category = 4 and attachment_type = 1;
-	END IF;
+    CALL finish_questionnaire_section(new_id, user_id, 'A', JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionAStatus')));
+    COMMIT;
+    SELECT 1 AS rowsAffacted;
+    SELECT id AS personId, cohort_id, category_id, name, position, institution,
+           phone, country_code, email, create_time, update_time
+    FROM person WHERE cohort_id = new_id AND category_id = 3;
+    SELECT new_id AS duplicated_cohort_id;
+    SELECT 'draft' AS status;
+    SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = new_id;
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -2151,37 +2046,27 @@ DROP PROCEDURE IF EXISTS update_enrollment_count //
 
 CREATE PROCEDURE `update_enrollment_count`(in targetID int, in info JSON)
 BEGIN
-	DECLARE new_id INT DEFAULT 0;
-	DECLARE user_id INT DEFAULT 1;
-    DECLARE flag INT DEFAULT 1;
- 
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-    
-	SELECT `status` INTO @cohort_status FROM cohort WHERE id = targetID;
-    set user_id = IF(JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')) in ('null', '') , 1, JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')));
-    IF @cohort_status = 'published' THEN 
-    call SELECT_unpublished_cohort_id(targetID, new_id, user_id); 
-    else
-     set new_id = targetID;
+    DECLARE new_id INT;
+    DECLARE user_id INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    SET user_id = JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID'));
+    START TRANSACTION;
+    CALL SELECT_unpublished_cohort_id(targetID, new_id, user_id);
+    IF NOT EXISTS (SELECT 1 FROM cohort_basic WHERE cohort_id = new_id)
+       OR (SELECT COUNT(DISTINCT race_id, ethnicity_id, gender_id) FROM enrollment_count
+           WHERE cohort_id = new_id AND race_id BETWEEN 1 AND 7
+           AND ethnicity_id BETWEEN 1 AND 3 AND gender_id BETWEEN 1 AND 3) <> 63 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Missing section B data';
     END IF;
-    
-     /*
-    *  SELECT_unpublished_cohort_id should retunr a cohort_id not in published status
-    * IF new_id not 0 (default value), continue
-    */
- 
-    
-  IF new_id > 0  THEN
-		BEGIN
 
-	SET @recentDate = JSON_UNQUOTE(JSON_EXTRACT(info, '$.mostRecentDate'));
+    SET @recentDate = JSON_UNQUOTE(JSON_EXTRACT(info, '$.mostRecentDate'));
 
-	IF exists (SELECT * FROM enrollment_count WHERE cohort_id = new_id) then
-		update enrollment_count set enrollment_counts = JSON_UNQUOTE(JSON_EXTRACT(info, '$."111"')) where
+			update enrollment_count set enrollment_counts = JSON_UNQUOTE(JSON_EXTRACT(info, '$."111"')) where
         race_id=1 and ethnicity_id=1 and gender_id=1 and cohort_id=new_id;
         update enrollment_count set enrollment_counts = JSON_UNQUOTE(JSON_EXTRACT(info, '$."112"')) where
         race_id=1 and ethnicity_id=1 and gender_id=2 and cohort_id=new_id;
@@ -2313,33 +2198,17 @@ BEGIN
         race_id=7 and ethnicity_id=3 and gender_id=2 and cohort_id=new_id;
         update enrollment_count set enrollment_counts = JSON_UNQUOTE(JSON_EXTRACT(info, '$."733"')) where
         race_id=7 and ethnicity_id=3 and gender_id=3 and cohort_id=new_id;
-        
-        update cohort_edit_status set `status` = JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionBStatus')) WHERE 
-        cohort_id = new_id and page_code = 'B';
-	
-    END IF;
     
     update cohort_basic 
     set enrollment_most_recent_date = if(@recentDate is not null and @recentDate != '' and @recentDate != 'null', replace(replace(@recentDate, 'T', ' '), 'Z', ''), NULL)
 	WHERE cohort_id = new_id;
 
-    -- SET @rowcount = ROW_COUNT();
-    SELECT flag AS rowsAffacted;
-    
-	SELECT new_id AS duplicated_cohort_id;
-    IF exists (SELECT * FROM cohort WHERE id = new_id and lower(status) in  ('new', 'rejected')) then
-		update cohort set status = 'draft', cohort_last_update_date = now(), update_time = NOW() WHERE id = new_id;
-		INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (new_id, user_id, 'draft', null);
-	else
-        update cohort set  cohort_last_update_date = now(), update_time = NOW() WHERE id = new_id;
-	END IF;
-	SELECT `status` FROM cohort WHERE id = new_id;
+    CALL finish_questionnaire_section(new_id, user_id, 'B', JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionBStatus')));
+    COMMIT;
+    SELECT 1 AS rowsAffacted;
+    SELECT new_id AS duplicated_cohort_id;
+    SELECT 'draft' AS status;
     SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = new_id;
-	
-    end;
-    END IF;
-    
-    
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -2379,48 +2248,25 @@ END//
 -- -----------------------------------------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS add_file_attachment //
 
-CREATE PROCEDURE `add_file_attachment`(in targetID int, in categoryType int, in info JSON)
+CREATE PROCEDURE `add_file_attachment`(IN targetID INT, IN categoryType INT, IN filenames JSON)
 BEGIN
-	DECLARE i INT default 0;
-    DECLARE flag INT DEFAULT 1;
-
-	DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-
-    START TRANSACTION;
-    set @inputFileNames = '';
-    set @fileCategory = categoryType;
-    set @cohort_id = targetID;
-	SET @filenames = JSON_UNQUOTE(JSON_EXTRACT(info, '$.filenames'));
-	SELECT JSON_LENGTH(@filenames) AS json_length;
-    IF JSON_LENGTH(@filenames) > 0 Then
-		WHILE i < JSON_LENGTH(@filenames) DO
-			SELECT JSON_EXTRACT(@filenames, concat('$[',i,']')) INTO @filename;
-            set @inputFileNames = concat(@inputFileNames, @filename, ",");
-            set @filename = replace(@filename, '"', '');
-            
-            IF NOT EXISTS (SELECT * FROM cohort_document WHERE cohort_id = targetID and category = categoryType and attachment_type = 1 and filename = @filename) THEN
-				INSERT into cohort_document (cohort_id, attachment_type, category, fileName, website, status, create_time, update_time)
-				values (targetID, 1, categoryType, @fileName, '', 1, NOW(), NOW());
-			ELSE 
-				update cohort_document set status = 1, update_time=now() WHERE cohort_id = targetID and category = categoryType and attachment_type = 1 and filename = @filename;
-			END IF;
-			SELECT i + 1 INTO i;
-		END WHILE;
-
-		set @inputFileNames = substring(@inputFileNames, 1, length(@inputFileNames)-1);
-		IF @inputFileNames != "" THEN 
-        -- call ConvertIntToTable(@inputFileNames) to convert str values into tempStrTable
-			call ConvertStrToTable(@inputFileNames);
-			update cohort_document c set c.status = 0 WHERE c.cohort_id = @cohort_id and c.attachment_type = 1 and c.category = @fileCategory  and filename not in (SELECT replace(val, '"', '') FROM tempStrTable ); 
-		END IF; 
-	END IF;
-       
-	COMMIT;
-
+    -- The Section A caller owns the transaction. Keep filenames intact, including commas.
+    DECLARE i INT DEFAULT 0;
+    DECLARE file_name VARCHAR(500);
+    UPDATE cohort_document SET status = 0
+    WHERE cohort_id = targetID AND category = categoryType AND attachment_type = 1;
+    WHILE i < JSON_LENGTH(filenames) DO
+        SET file_name = JSON_UNQUOTE(JSON_EXTRACT(filenames, CONCAT('$[', i, ']')));
+        IF EXISTS (SELECT 1 FROM cohort_document WHERE cohort_id = targetID
+                   AND category = categoryType AND attachment_type = 1 AND filename = file_name) THEN
+            UPDATE cohort_document SET status = 1, update_time = NOW()
+            WHERE cohort_id = targetID AND category = categoryType AND attachment_type = 1 AND filename = file_name;
+        ELSE
+            INSERT INTO cohort_document (cohort_id, attachment_type, category, filename, website, status)
+            VALUES (targetID, 1, categoryType, file_name, '', 1);
+        END IF;
+        SET i = i + 1;
+    END WHILE;
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -2449,26 +2295,24 @@ DROP PROCEDURE IF EXISTS upsert_major_content //
 
 CREATE  PROCEDURE `upsert_major_content`(in Old_targetID int, in info JSON)
 BEGIN
-	DECLARE flag INT DEFAULT 1;
-	DECLARE targetID INT DEFAULT 0;
-	DECLARE user_id INT DEFAULT 1;
+    DECLARE targetID INT;
+    DECLARE user_id INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-
-	SELECT `status` INTO @cohort_status FROM cohort WHERE id = Old_targetID;
-    set user_id = IF(JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')) in ('null', '') , 1, JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')));
-    IF @cohort_status = 'published' THEN call SELECT_unpublished_cohort_id(Old_targetID, targetID, user_id);
-	ELSE set targetID = Old_targetID;
+    SET user_id = JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID'));
+    START TRANSACTION;
+    CALL SELECT_unpublished_cohort_id(Old_targetID, targetID, user_id);
+    IF EXISTS (SELECT 1 FROM lu_data_category d WHERE d.id BETWEEN 1 AND 42 AND NOT EXISTS (
+            SELECT 1 FROM major_content m WHERE m.cohort_id = targetID AND m.category_id = d.id
+       ))
+       OR NOT EXISTS (SELECT 1 FROM cancer_info WHERE cohort_id = targetID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Missing section C data';
     END IF;
-    IF targetID > 0 then
-    BEGIN
-    start transaction;
-	IF exists (SELECT * FROM major_content WHERE cohort_id = targetID) then
-    BEGIN
+
 		update major_content set baseline = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.seStatusBaseLine')) = 'null', null,JSON_UNQUOTE(JSON_EXTRACT(info, '$.seStatusBaseLine'))), followup = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.seStatusFollowUp')) = 'null', null, JSON_UNQUOTE(JSON_EXTRACT(info, '$.seStatusFollowUp'))) WHERE cohort_id = targetID and category_id = 1 ;
 
 		update major_content set baseline = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.educationBaseLine')) = 'null', null,JSON_UNQUOTE(JSON_EXTRACT(info, '$.educationBaseLine'))), followup = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.educationFollowUp')) = 'null', null, JSON_UNQUOTE(JSON_EXTRACT(info, '$.educationFollowUp'))) WHERE cohort_id = targetID and category_id = 2 ;
@@ -2564,30 +2408,13 @@ update major_content set baseline = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.sexgen
                                mdc_other_cancer_condition = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.cancerOther')) = 'null', null, JSON_UNQUOTE(JSON_EXTRACT(info, '$.cancerOther'))),
                                mdc_other_cancer_condition_specify = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.cancerOtherSpecify')) = 'null', null, JSON_UNQUOTE(JSON_EXTRACT(info, '$.cancerOtherSpecify')))
 		WHERE cohort_id = targetID;
-        update cohort_edit_status set `status` = JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionCStatus'))
-        
-        WHERE 
-        cohort_id = targetID and page_code = 'C';
-     
-    end;
 
-    END IF;
-    commit;
-    
-    SELECT flag AS rowAffacted;
-    
+    CALL finish_questionnaire_section(targetID, user_id, 'C', JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionCStatus')));
+    COMMIT;
+    SELECT 1 AS rowAffacted;
     SELECT targetID AS duplicated_cohort_id;
-    IF exists (SELECT * FROM cohort WHERE id = targetID and lower(status) in ('new', 'rejected') ) then
-		update cohort set status = 'draft', cohort_last_update_date = now(), update_time = NOW() WHERE id = targetID;
-		INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (targetID, user_id, 'draft', null);
-	else
-        update cohort set  cohort_last_update_date = now(), update_time = NOW() WHERE id = targetID;
-	END IF;
-	SELECT `status` FROM cohort WHERE id = targetID;
-	SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = targetID;
-    end;
-    END IF;
-
+    SELECT 'draft' AS status;
+    SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = targetID;
 END //
 
 
@@ -2598,37 +2425,28 @@ DROP PROCEDURE IF EXISTS `update_specimen_section_data` //
 
 CREATE  PROCEDURE `update_specimen_section_data`(in targetID int, in info JSON)
 BEGIN
-	DECLARE flag INT DEFAULT 1;
-	DECLARE i INT DEFAULT 0;
-    DECLARE cohortID INT DEFAULT 0;
-	DECLARE user_id INT DEFAULT 1;
-    
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-    
-    SELECT `status` INTO @cohort_status FROM cohort WHERE id = `targetID`;
-	set user_id = IF(JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')) in ('null', '') , 1, JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')));
+    DECLARE cohortID INT;
+    DECLARE user_id INT;
+    DECLARE i INT DEFAULT 0;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    IF @cohort_status = 'published' THEN call SELECT_unpublished_cohort_id(targetID, cohortID, user_id); 
-    ELSE 
-     set cohortID = targetID;
+    SET user_id = JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID'));
+    START TRANSACTION;
+    CALL SELECT_unpublished_cohort_id(targetID, cohortID, user_id);
+    IF NOT EXISTS (SELECT 1 FROM specimen WHERE cohort_id = cohortID)
+       OR (SELECT COUNT(DISTINCT cancer_id, specimen_id) FROM specimen_count
+           WHERE cohort_id = cohortID AND cancer_id BETWEEN 1 AND 29 AND specimen_id BETWEEN 1 AND 7) <> 203 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Missing section G data';
     END IF;
-    /*
-    *  SELECT_unpublished_cohort_id should retunr a cohort_id not in published status
-    * IF cohortID not 0 (default value), continue
-    */
- 
-    
-  IF cohortID > 0  THEN
-		BEGIN
-        
-  SET @counts = JSON_UNQUOTE(JSON_EXTRACT(info, '$.counts')) ;
+
+    SET @counts = JSON_UNQUOTE(JSON_EXTRACT(info, '$.counts')) ;
 
 
-  START transaction;
+
 	update specimen_count set specimens_counts = JSON_UNQUOTE(JSON_EXTRACT( @counts, '$."1-1"')) WHERE cancer_id = 1 and specimen_id = 1 and cohort_id = `cohortID`;
 	update specimen_count set specimens_counts = JSON_UNQUOTE(JSON_EXTRACT( @counts, '$."1-2"')) WHERE cancer_id = 1 and specimen_id = 2 and cohort_id = `cohortID`;
 	update specimen_count set specimens_counts = JSON_UNQUOTE(JSON_EXTRACT( @counts, '$."1-3"')) WHERE cancer_id = 1 and specimen_id = 3 and cohort_id = `cohortID`;
@@ -2893,24 +2711,12 @@ BEGIN
     OR JSON_UNQUOTE(JSON_EXTRACT( info, '$.bioYearSamplesSent')) ='' , null, JSON_UNQUOTE(JSON_EXTRACT( info, '$.bioYearSamplesSent')))
   WHERE cohort_id = `cohortID`;
 
-  update cohort_edit_status set `status` = JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionGStatus')) WHERE 
-        cohort_id = `cohortID` and page_code = 'G';
-	
-  commit;
-  	SELECT flag AS rowsAffacted;
-  	SELECT cohortID AS duplicated_cohort_id;
-  	IF exists (SELECT * FROM cohort WHERE id = cohortID and lower(status) in ('new', 'rejected')) then
-		update cohort set status = 'draft', cohort_last_update_date = now(), update_time = NOW() WHERE id = cohortID;
-		INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (cohortID, user_id, 'draft', null);
-	else
-        update cohort set  cohort_last_update_date = now(), update_time = NOW() WHERE id = cohortID;
-  	END IF;
-  	SELECT `status` FROM cohort WHERE id = cohortID;
-
- 	SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = cohortID;
-   END ;
-  END IF ;
-  
+    CALL finish_questionnaire_section(cohortID, user_id, 'G', JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionGStatus')));
+    COMMIT;
+    SELECT 1 AS rowsAffacted;
+    SELECT cohortID AS duplicated_cohort_id;
+    SELECT 'draft' AS status;
+    SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = cohortID;
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -2950,24 +2756,56 @@ END //
 -- -----------------------------------------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS `SELECT_unpublished_cohort_id` //
 
-CREATE PROCEDURE `SELECT_unpublished_cohort_id`(in targetID int, out new_id int, in user_id int)
+CREATE PROCEDURE `SELECT_unpublished_cohort_id`(IN targetID INT, OUT new_id INT, IN user_id INT)
 BEGIN
-	  set new_id = targetID; -- assume it is draft
-    IF exists (SELECT * FROM cohort WHERE status = 'published' and id = targetID) THEN -- IF it is published
-        IF exists (SELECT * FROM cohort a join cohort b on a.acronym = b.acronym and a.status <> b.status and b.id = targetID and a.status != 'archived') THEN -- find its copy
-            SELECT a.id into new_id FROM cohort a join cohort b on a.acronym = b.acronym and a.status <> b.status and b.id = targetID;
-        ELSE -- IF copy not exists, create a new one
-		   SELECT value into @latest_ver FROM lu_config WHERE type = 'questionnaire ver' and active = 1 order by id desc LIMIT 1;
-        	IF (@latest_ver IS NULL or @latest_ver = '') THEN set @latest_ver='1.0'; END IF;
-           INSERT cohort (name, acronym, type, status, publish_by, document_ver,create_by, create_time, update_time, cohort_last_update_date, publish_time) 
-           SELECT name, acronym, type, 'draft', null,@latest_ver,user_id, now(), now(),now(),  publish_time FROM cohort
-           WHERE id = targetID;
-           set new_id = last_insert_id();
-           call insert_new_cohort_from_published(new_id, targetID);
+    DECLARE source_acronym VARCHAR(100);
+    DECLARE source_status VARCHAR(50);
+    DECLARE sibling_status VARCHAR(50);
+    DECLARE latest_version VARCHAR(45);
 
-		   INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (new_id, user_id, 'draft', null);
- 
+    -- The calling save owns the transaction. Lock the published row first so two
+    -- concurrent saves must agree on the same draft, even if none existed yet.
+    SELECT acronym, status INTO source_acronym, source_status
+    FROM cohort WHERE id = targetID FOR UPDATE;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM user u WHERE u.id = user_id AND u.active_status = 'Y'
+        AND (u.access_level = 'SystemAdmin' OR (u.access_level = 'CohortAdmin' AND EXISTS (
+            SELECT 1 FROM cohort_user_mapping m WHERE m.user_id = u.id
+              AND m.cohort_acronym = source_acronym AND m.active = 'Y'
+        )))
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cohort is not assigned to this user';
+    END IF;
+
+    IF source_status IN ('new', 'draft', 'rejected') THEN
+        SET new_id = targetID;
+    ELSEIF source_status = 'published' THEN
+        SET new_id = NULL;
+        -- A second active sibling is ambiguous. Let SELECT INTO fail in that case.
+        SELECT id, status INTO new_id, sibling_status
+        FROM cohort WHERE acronym = source_acronym AND id <> targetID AND status <> 'archived'
+        FOR UPDATE;
+
+        IF new_id IS NULL THEN
+            SET latest_version = COALESCE(NULLIF((
+                SELECT value FROM lu_config WHERE type = 'questionnaire ver' AND active = 1
+                ORDER BY id DESC LIMIT 1
+            ), ''), '1.0');
+
+            INSERT INTO cohort (name, acronym, type, status, document_ver, create_by,
+                                cohort_last_update_date, publish_time)
+            SELECT name, acronym, type, 'draft', latest_version, user_id, NOW(), publish_time
+            FROM cohort WHERE id = targetID;
+            SET new_id = LAST_INSERT_ID();
+            CALL insert_new_cohort_from_published(new_id, targetID);
+            INSERT INTO cohort_activity_log (cohort_id, user_id, activity)
+            VALUES (new_id, user_id, 'draft');
+        ELSEIF sibling_status NOT IN ('new', 'draft', 'rejected') THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'The unpublished cohort is not editable';
         END IF;
+    ELSE
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cohort missing or not editable';
     END IF;
 END //
 
@@ -2976,196 +2814,192 @@ END //
 -- -----------------------------------------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS `insert_new_cohort_from_published` //
 
-CREATE  PROCEDURE `insert_new_cohort_from_published`(in new_cohort_id int, in old_cohort_id int)
+CREATE PROCEDURE `insert_new_cohort_from_published`(IN new_cohort_id INT, IN old_cohort_id INT)
 BEGIN
- DECLARE flag INT DEFAULT 1;
- 
- DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
+    -- All copies, ID mappings and section statuses are part of the caller's save.
+    -- Use explicit column lists so no table DDL interrupts the transaction.
+    DECLARE source_id INT;
+    DECLARE source_category INT;
+    DECLARE source_type INT;
+    DECLARE finished BOOL DEFAULT FALSE;
+    DECLARE people CURSOR FOR
+        SELECT id, category_id FROM person WHERE cohort_id = old_cohort_id;
+    DECLARE documents CURSOR FOR
+        SELECT id, attachment_type FROM cohort_document WHERE cohort_id = old_cohort_id;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET finished = TRUE;
 
-set sql_mode='';
-SET SQL_SAFE_UPDATES = 0;
+    INSERT INTO cohort_basic (cohort_id, cohort_name, cohort_acronym, cohort_web_site, date_completed,
+        clarification_contact, sameAsSomeone, cohort_description, eligible_gender_id, eligible_disease,
+        eligible_disease_cancer_specify, eligible_disease_other_specify, enrollment_total,
+        enrollment_year_start, enrollment_year_end, enrollment_ongoing, enrollment_target,
+        enrollment_year_complete, enrollment_age_min, enrollment_age_max, enrollment_age_median,
+        enrollment_age_mean, current_age_min, current_age_max, current_age_median, current_age_mean,
+        time_interval, most_recent_year, data_collected_in_person, data_collected_phone, data_collected_paper,
+        data_collected_web, data_collected_other, data_collected_other_specify, other_tools,
+        other_tools_specify, restrictions, restrictions_other_specify, strategy_routine, strategy_mailing,
+        strategy_aggregate_study, strategy_individual_study, strategy_committees, strategy_invitation,
+        strategy_participant_input, strategy_other, strategy_other_specify, enrollment_most_recent_date,
+        create_time, update_time, status)
+    SELECT new_cohort_id, cohort_name, cohort_acronym, cohort_web_site, date_completed, clarification_contact,
+        sameAsSomeone, cohort_description, eligible_gender_id, eligible_disease,
+        eligible_disease_cancer_specify, eligible_disease_other_specify, enrollment_total,
+        enrollment_year_start, enrollment_year_end, enrollment_ongoing, enrollment_target,
+        enrollment_year_complete, enrollment_age_min, enrollment_age_max, enrollment_age_median,
+        enrollment_age_mean, current_age_min, current_age_max, current_age_median, current_age_mean,
+        time_interval, most_recent_year, data_collected_in_person, data_collected_phone, data_collected_paper,
+        data_collected_web, data_collected_other, data_collected_other_specify, other_tools,
+        other_tools_specify, restrictions, restrictions_other_specify, strategy_routine, strategy_mailing,
+        strategy_aggregate_study, strategy_individual_study, strategy_committees, strategy_invitation,
+        strategy_participant_input, strategy_other, strategy_other_specify, enrollment_most_recent_date,
+        create_time, update_time, status
+    FROM cohort_basic WHERE cohort_id = old_cohort_id;
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Expected one published cohort basic record';
+    END IF;
 
-  START transaction;
--- INSERT into Cohort table
-/* assune cohort table was updated, and new cohort_id is passed in
-* INSERT into cohort (id, name, acronym, status, create_by, create_time, update_time)
-* SELECT new_cohort_id, cohort_name, cohort_acronym, 'draft', 3, now(), now() FROM cohort_basic WHERE cohort_id =old_cohort_id;
-*/
+    -- Version 3.3.4 added this legacy column to some installations only.
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = DATABASE() AND table_name = 'cohort_basic' AND column_name = 'cohort_type') THEN
+        UPDATE cohort_basic dst JOIN cohort_basic src ON src.cohort_id = old_cohort_id
+        SET dst.cohort_type = src.cohort_type WHERE dst.cohort_id = new_cohort_id;
+    END IF;
 
--- INSERT into cohort_basic 
-drop table IF exists cohort_temp;
+    -- Names and filenames can repeat. Capture each generated ID directly.
+    OPEN people;
+    copy_people: LOOP
+        FETCH people INTO source_id, source_category;
+        IF finished THEN LEAVE copy_people; END IF;
+        INSERT INTO person (cohort_id, category_id, name, position, institution, phone, country_code, email)
+        SELECT new_cohort_id, category_id, name, position, institution, phone, country_code, email
+        FROM person WHERE id = source_id AND cohort_id = old_cohort_id;
+        IF source_category = 3 THEN
+            INSERT INTO mapping_old_PI_Id_To_New (cohort_id, old_PI_Id, new_PI_Id)
+            VALUES (new_cohort_id, source_id, LAST_INSERT_ID());
+        END IF;
+    END LOOP;
+    CLOSE people;
 
-CREATE TABLE cohort_temp AS SELECT * FROM
-    cohort_basic
-WHERE
-    cohort_id = old_cohort_id;
+    SET finished = FALSE;
+    OPEN documents;
+    copy_documents: LOOP
+        FETCH documents INTO source_id, source_type;
+        IF finished THEN LEAVE copy_documents; END IF;
+        INSERT INTO cohort_document (cohort_id, attachment_type, category, filename, website, status)
+        SELECT new_cohort_id, attachment_type, category, filename, website, status
+        FROM cohort_document WHERE id = source_id AND cohort_id = old_cohort_id;
+        IF source_type = 1 THEN
+            INSERT INTO mapping_old_file_Id_To_New (cohort_id, old_file_id, new_file_id)
+            VALUES (new_cohort_id, source_id, LAST_INSERT_ID());
+        END IF;
+    END LOOP;
+    CLOSE documents;
 
-UPDATE cohort_temp 
-SET 
-    cohort_id = new_cohort_id;
-alter table cohort_temp drop column id;
+    INSERT INTO enrollment_count (cohort_id, race_id, ethnicity_id, gender_id, enrollment_counts)
+    SELECT new_cohort_id, race_id, ethnicity_id, gender_id, enrollment_counts
+    FROM enrollment_count WHERE cohort_id = old_cohort_id;
 
-INSERT into cohort_basic SELECT null, a.* FROM cohort_temp a; 
+    INSERT INTO dlh (cohort_id, dlh_linked_to_existing_databases, dlh_linked_to_existing_databases_specify,
+        dlh_harmonization_projects, dlh_harmonization_projects_specify, dlh_nih_repository, dlh_nih_cedr,
+        dlh_nih_dbgap, dlh_nih_biolincc, dlh_nih_other, dlh_procedure_online, dlh_procedure_enclave,
+        dlh_enclave_location, create_time, update_time)
+    SELECT new_cohort_id, dlh_linked_to_existing_databases, dlh_linked_to_existing_databases_specify,
+        dlh_harmonization_projects, dlh_harmonization_projects_specify, dlh_nih_repository, dlh_nih_cedr,
+        dlh_nih_dbgap, dlh_nih_biolincc, dlh_nih_other, dlh_procedure_online, dlh_procedure_enclave,
+        dlh_enclave_location, create_time, update_time
+    FROM dlh WHERE cohort_id = old_cohort_id;
 
--- INSERT into person, attachment
--- first person who are not PIs
-drop table IF exists temp_person;
-set sql_mode='';
-create table temp_person SELECT * FROM person WHERE 1=2;
+    INSERT INTO cancer_count (cohort_id, cancer_id, gender_id, ethnicity_id, race_id, case_type_id, cancer_counts)
+    SELECT new_cohort_id, cancer_id, gender_id, ethnicity_id, race_id, case_type_id, cancer_counts
+    FROM cancer_count WHERE cohort_id = old_cohort_id;
 
-INSERT into temp_person (cohort_id, category_id, name, position, institution, phone, email, create_time, update_time)
-SELECT new_cohort_id, category_id, name, position, institution, phone, email, now(), now() 
-FROM person  WHERE cohort_id = old_cohort_id and name is not null and name != '';
+    INSERT INTO cancer_info (cohort_id, ci_confirmed_cancer_year, ci_confirmed_cancer_date,
+        ci_ascertained_self_reporting, ci_ascertained_tumor_registry, ci_ascertained_medical_records,
+        ci_ascertained_other, ci_ascertained_other_specify, ci_cancer_recurrence, ci_second_primary_diagnosis,
+        ci_cancer_treatment_data, ci_treatment_data_surgery, ci_treatment_data_radiation,
+        ci_treatment_data_chemotherapy, ci_treatment_data_hormonal_therapy, ci_treatment_data_bone_stem_cell,
+        ci_treatment_data_other, ci_treatment_data_other_specify, ci_data_source_admin_claims,
+        ci_data_source_electronic_records, ci_data_source_chart_abstraction, ci_data_source_patient_reported,
+        ci_data_source_other, ci_data_source_other_specify, ci_collect_other_information,
+        ci_cancer_staging_data, ci_tumor_grade_data, ci_tumor_genetic_markers_data,
+        ci_tumor_genetic_markers_data_describe, ci_histologically_confirmed, ci_cancer_subtype_histological,
+        ci_cancer_subtype_molecular, mdc_cancer_related_conditions_na, mdc_acute_treatment_toxicity,
+        mdc_late_effects_of_treatment, mdc_symptoms_management, mdc_other_cancer_condition,
+        mdc_other_cancer_condition_specify, create_time, update_time)
+    SELECT new_cohort_id, ci_confirmed_cancer_year, ci_confirmed_cancer_date, ci_ascertained_self_reporting,
+        ci_ascertained_tumor_registry, ci_ascertained_medical_records, ci_ascertained_other,
+        ci_ascertained_other_specify, ci_cancer_recurrence, ci_second_primary_diagnosis,
+        ci_cancer_treatment_data, ci_treatment_data_surgery, ci_treatment_data_radiation,
+        ci_treatment_data_chemotherapy, ci_treatment_data_hormonal_therapy, ci_treatment_data_bone_stem_cell,
+        ci_treatment_data_other, ci_treatment_data_other_specify, ci_data_source_admin_claims,
+        ci_data_source_electronic_records, ci_data_source_chart_abstraction, ci_data_source_patient_reported,
+        ci_data_source_other, ci_data_source_other_specify, ci_collect_other_information,
+        ci_cancer_staging_data, ci_tumor_grade_data, ci_tumor_genetic_markers_data,
+        ci_tumor_genetic_markers_data_describe, ci_histologically_confirmed, ci_cancer_subtype_histological,
+        ci_cancer_subtype_molecular, mdc_cancer_related_conditions_na, mdc_acute_treatment_toxicity,
+        mdc_late_effects_of_treatment, mdc_symptoms_management, mdc_other_cancer_condition,
+        mdc_other_cancer_condition_specify, create_time, update_time
+    FROM cancer_info WHERE cohort_id = old_cohort_id;
 
-INSERT into person (cohort_id, category_id, name, position, institution, phone, email, create_time, update_time)
-SELECT new_cohort_id, category_id, name, position, institution, phone, email, now(), now() 
-FROM temp_person WHERE cohort_id = new_cohort_id and name is not null and name != '';
+    INSERT INTO major_content (cohort_id, category_id, baseline, followup, other_specify_baseline,
+                               other_specify_followup, create_time, update_time)
+    SELECT new_cohort_id, lu.id, m.baseline, m.followup, m.other_specify_baseline,
+           m.other_specify_followup, COALESCE(m.create_time, NOW()), COALESCE(m.update_time, NOW())
+    FROM lu_data_category lu
+    LEFT JOIN major_content m ON m.cohort_id = old_cohort_id AND m.category_id = lu.id
+    WHERE lu.category <> 'Cancer Treatment';
 
-INSERT into mapping_old_PI_Id_To_New 
-SELECT new_cohort_id, old.id, new.id 
-FROM person new 
-join (SELECT * FROM person WHERE cohort_id = old_cohort_id and category_id = 3 and name is not null and name != '') AS old
-on new.name = old.name  and new.category_id and old.category_id WHERE new.cohort_id = new_cohort_id and new.category_id = 3;
+    INSERT INTO mortality (cohort_id, mort_year_mortality_followup, mort_death_confirmed_by_ndi_linkage,
+        mort_death_confirmed_by_death_certificate, mort_death_confirmed_by_other,
+        mort_death_confirmed_by_other_specify, mort_have_date_of_death, mort_have_cause_of_death,
+        mort_death_code_used_icd9, mort_death_code_used_icd10, mort_death_not_coded,
+        mort_death_code_used_other, mort_death_code_used_other_specify, mort_number_of_deaths, create_time,
+        update_time)
+    SELECT new_cohort_id, mort_year_mortality_followup, mort_death_confirmed_by_ndi_linkage,
+        mort_death_confirmed_by_death_certificate, mort_death_confirmed_by_other,
+        mort_death_confirmed_by_other_specify, mort_have_date_of_death, mort_have_cause_of_death,
+        mort_death_code_used_icd9, mort_death_code_used_icd10, mort_death_not_coded,
+        mort_death_code_used_other, mort_death_code_used_other_specify, mort_number_of_deaths, create_time,
+        update_time
+    FROM mortality WHERE cohort_id = old_cohort_id;
 
-INSERT into cohort_document (cohort_id, attachment_type, category, filename, website, status, create_time, update_time)
-SELECT new_cohort_id, old.attachment_type, old.category, old.filename, old.website, old.status, now() AS old_create_time, now() AS old_update_time 
-FROM cohort_document AS old WHERE old.cohort_id = old_cohort_id;
+    INSERT INTO specimen_count (cohort_id, cancer_id, specimen_id, specimens_counts)
+    SELECT new_cohort_id, cancer_id, specimen_id, specimens_counts
+    FROM specimen_count WHERE cohort_id = old_cohort_id;
 
-INSERT into mapping_old_file_Id_To_New (cohort_id, old_file_id, new_file_id)
-SELECT new_cohort_id, old.id, new.id
-FROM cohort_document AS new join (SELECT * FROM cohort_document WHERE cohort_id = old_cohort_id and attachment_type = 1) AS old
-on new.filename = old.filename and new.category WHERE new.attachment_type = 1 and new.cohort_id = new_cohort_id;
+    INSERT INTO specimen_collected_type (cohort_id, specimen_id, collected_yn, create_time, update_time)
+    SELECT new_cohort_id, lu.id, t.collected_yn, COALESCE(t.create_time, NOW()), COALESCE(t.update_time, NOW())
+    FROM lu_specimen lu
+    LEFT JOIN specimen_collected_type t ON t.specimen_id = lu.id AND t.cohort_id = old_cohort_id
+    WHERE lu.id > 10;
 
--- INSERT into enrollment_count
-INSERT into enrollment_count (cohort_id, race_id, ethnicity_id, gender_id, enrollment_counts, create_time, update_time)
-SELECT new_cohort_id, old.race_id, old.ethnicity_id, old.gender_id, old.enrollment_counts, now() AS col1, now() AS col2
-FROM enrollment_count AS old WHERE old.cohort_id =old_cohort_id;
+    INSERT INTO specimen (cohort_id, bio_other_baseline_specify, bio_other_other_time_specify,
+        bio_meta_outcomes_other_study_specify, bio_member_in_study, bio_labs_used_for_analysis,
+        bio_analytical_platform, bio_separation_platform, bio_number_metabolites_measured,
+        bio_year_samples_sent, create_time, update_time)
+    SELECT new_cohort_id, bio_other_baseline_specify, bio_other_other_time_specify,
+        bio_meta_outcomes_other_study_specify, bio_member_in_study, bio_labs_used_for_analysis,
+        bio_analytical_platform, bio_separation_platform, bio_number_metabolites_measured,
+        bio_year_samples_sent, create_time, update_time
+    FROM specimen WHERE cohort_id = old_cohort_id;
 
--- ---- INSERT into dlh --
-drop table IF exists cohort_temp;
+    INSERT INTO technology (cohort_id, tech_use_of_mobile, tech_use_of_mobile_describe,
+                            tech_use_of_cloud, tech_use_of_cloud_describe)
+    SELECT new_cohort_id, tech_use_of_mobile, tech_use_of_mobile_describe,
+           tech_use_of_cloud, tech_use_of_cloud_describe
+    FROM technology WHERE cohort_id = old_cohort_id;
 
-CREATE TABLE cohort_temp AS SELECT * FROM
-    dlh
-WHERE
-    cohort_id = old_cohort_id;
+    INSERT INTO cohort_edit_status (cohort_id, page_code, status)
+    VALUES (new_cohort_id, 'A', 'complete'), (new_cohort_id, 'B', 'complete'),
+           (new_cohort_id, 'C', 'complete'), (new_cohort_id, 'D', 'complete'),
+           (new_cohort_id, 'E', 'complete'), (new_cohort_id, 'F', 'complete'),
+           (new_cohort_id, 'G', 'complete');
 
-UPDATE cohort_temp 
-SET 
-    cohort_id = new_cohort_id;
-alter table cohort_temp drop column id;
-
-INSERT into dlh SELECT null, a.* FROM cohort_temp a; 
-
--- INSERT into cancer_count
-INSERT into cancer_count (cohort_id,cancer_id,gender_id,ethnicity_id, race_id, case_type_id,cancer_counts, create_time, update_time)
-SELECT new_cohort_id, old.cancer_id,old.gender_id,old.ethnicity_id, old.race_id, old.case_type_id,old.cancer_counts, now() AS col1, now() AS col2
-FROM cancer_count AS old WHERE old.cohort_id =old_cohort_id;
-
-drop table IF exists cohort_temp;
-
-CREATE TABLE cohort_temp AS SELECT * FROM
-    cancer_info
-WHERE
-    cohort_id = old_cohort_id;
-
-UPDATE cohort_temp 
-SET 
-    cohort_id = new_cohort_id;
-alter table cohort_temp drop column id;
-
-INSERT into cancer_info SELECT null, a.* FROM cohort_temp a; 
-
--- INSERT into major_count
-INSERT into major_content (cohort_id,category_id,baseline, followup, other_specify_baseline,other_specify_followup, create_time, update_time)
-SELECT new_cohort_id, lu.id AS category_id,baseline, followup, other_specify_baseline,other_specify_followup, 
-( CASE  WHEN mdc.create_time is null THEN now() ELSE mdc.create_time end) AS create_time, 
-( CASE  WHEN mdc.update_time is null THEN now() ELSE mdc.update_time end) AS update_time
-FROM major_content AS mdc right join  
-(SELECT * FROM lu_data_category WHERE category <> 'Cancer Treatment') AS lu 
-on mdc.cohort_id = old_cohort_id and mdc.category_id = lu.id ;
-
-
--- inert into mortality
-
-drop table IF exists cohort_temp;
-
-CREATE TABLE cohort_temp AS SELECT * FROM
-    mortality
-WHERE
-    cohort_id = old_cohort_id;
-
-UPDATE cohort_temp 
-SET 
-    cohort_id = new_cohort_id;
-alter table cohort_temp drop column id;
-
-INSERT into mortality SELECT null, a.* FROM cohort_temp a; 
-
--- INSERT into specimen_count
-INSERT into specimen_count (cohort_id,cancer_id,specimen_id, specimens_counts, create_time, update_time)
-SELECT new_cohort_id, old.cancer_id,old.specimen_id, old.specimens_counts, now() AS col1, now() AS col2
-FROM specimen_count AS old WHERE old.cohort_id =old_cohort_id;
-
-INSERT into specimen_collected_type
-SELECT null, new_cohort_id, c.id AS specimen_id, b.collected_yn,
-( CASE  WHEN b.create_time is null THEN now() ELSE b.create_time  END ) AS create_time,
-( CASE  WHEN b.update_time is null THEN now() ELSE b.create_time  END ) AS update_time
-FROM specimen_collected_type b right join (SELECT * FROM lu_specimen WHERE id > 10) c
-on b.specimen_id = c.id and b.cohort_id = old_cohort_id;
-
--- inert into specimen
-
-drop table IF exists cohort_temp;
-
-CREATE TABLE cohort_temp AS SELECT * FROM
-    specimen
-WHERE
-    cohort_id = old_cohort_id;
-
-UPDATE cohort_temp 
-SET 
-    cohort_id = new_cohort_id;
-alter table cohort_temp drop column id;
-
-INSERT into specimen SELECT null, a.* FROM cohort_temp a; 
-
--- INSERT into technology
-INSERT into technology (cohort_id,tech_use_of_mobile, tech_use_of_mobile_describe, tech_use_of_cloud, tech_use_of_cloud_describe, create_time, update_time)
-SELECT new_cohort_id, old.tech_use_of_mobile, old.tech_use_of_mobile_describe, old.tech_use_of_cloud, old.tech_use_of_cloud_describe, now() AS col1, now() AS col2
-FROM technology AS old WHERE old.cohort_id =old_cohort_id;
-
-
--- INSERT update supporting tables ,for published cohort, 
-
-SELECT document_ver INTO @cohort_ver FROM cohort WHERE id = old_cohort_id;
-
-SELECT value into @latest_ver FROM lu_config WHERE type = 'questionnaire ver' and active = 1 order by id desc LIMIT 1;
- 
-IF (@latest_ver IS NULL or @latest_ver = '') THEN set @latest_ver='1.0'; END IF;
-set @new_status = 'complete' ;
- INSERT into cohort_edit_status (cohort_id, page_code, status)
-    values ( new_cohort_id, 'A', @new_status),
-    ( new_cohort_id, 'B', @new_status ),
-    ( new_cohort_id, 'C', @new_status ),
-    ( new_cohort_id, 'D', @new_status ),
-    ( new_cohort_id, 'E', @new_status ),
-    ( new_cohort_id, 'F', @new_status ),
-    ( new_cohort_id, 'G', @new_status );
-
-IF @cohort_ver != @latest_ver THEN 
-   UPDATE cohort_edit_status src set src.status ='incomplete' 
-   where src.id > 1 and src.cohort_id = new_cohort_id and src.page_code in (select section_code_updated from lu_questionnaire_version where base_ver = @cohort_ver) ;
-END IF;
-/* update log table 
-INSERT into cohort_activity_log (cohort_id, user_id, activity, notes, create_time)
-values ( new_cohort_id,  3, 'init new cohort FROM published cohort new_cohort_id', null, now());
-*/
-
-SET SQL_SAFE_UPDATES = 1;
+    UPDATE cohort_edit_status s
+    JOIN cohort src ON src.id = old_cohort_id
+    JOIN cohort dst ON dst.id = new_cohort_id
+    JOIN lu_questionnaire_version v ON v.base_ver = src.document_ver AND v.section_code_updated = s.page_code
+    SET s.status = 'incomplete'
+    WHERE s.cohort_id = new_cohort_id AND src.document_ver <> dst.document_ver;
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -3202,25 +3036,21 @@ DROP PROCEDURE IF EXISTS `update_mortality` //
 
 CREATE  PROCEDURE `update_mortality`(in Old_targetID int, in info JSON)
 BEGIN
-	DECLARE flag INT DEFAULT 1;
-	DECLARE targetID INT DEFAULT 0;
-	DECLARE user_id INT DEFAULT 1;
-    
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-    
-	SELECT `status` INTO @cohort_status FROM cohort WHERE id = Old_targetID;
-	set user_id = IF(JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')) in ('null', '') , 1, JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')));
-    IF @cohort_status = 'published' THEN call SELECT_unpublished_cohort_id(Old_targetID, targetID, user_id);
-	ELSE set targetID = Old_targetID;
-    END IF;
-    IF targetID > 0 then
+    DECLARE targetID INT;
+    DECLARE user_id INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
-    start transaction;
-	IF exists (SELECT * FROM mortality WHERE cohort_id = `targetID`) THEN 
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    SET user_id = JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID'));
+    START TRANSACTION;
+    CALL SELECT_unpublished_cohort_id(Old_targetID, targetID, user_id);
+    IF NOT EXISTS (SELECT 1 FROM mortality WHERE cohort_id = targetID) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Missing section E data';
+    END IF;
+
 		update mortality set mort_year_mortality_followup = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.mortalityYear')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.mortalityYear')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.mortalityYear'))) WHERE cohort_id = `targetID`;
 		update mortality set mort_death_confirmed_by_ndi_linkage = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathIndex')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathIndex')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathIndex'))) WHERE cohort_id = `targetID`;
 		update mortality set mort_death_confirmed_by_death_certificate = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathCertificate')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathCertificate')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathCertificate'))) WHERE cohort_id = `targetID`;
@@ -3235,22 +3065,13 @@ BEGIN
 		update mortality set mort_death_code_used_other_specify = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.otherCodeSpecify')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.otherCodeSpecify')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.otherCodeSpecify'))) WHERE cohort_id = `targetID`;
 		update mortality set mort_number_of_deaths = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathNumbers')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathNumbers')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.deathNumbers'))) WHERE cohort_id = `targetID`;
 		update mortality set update_time = NOW() WHERE cohort_id = `targetID`;
-		update cohort_edit_status set `status` = JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionEStatus')) WHERE cohort_id = `targetID` and page_code = 'E';
-	END IF;
-    commit;
-	SELECT flag AS rowAffacted;
-    
-	SELECT targetID AS duplicated_cohort_id;
-    IF exists (SELECT * FROM cohort WHERE id = targetID and lower(status) in ('new', 'rejected') ) then
-		update cohort set status = 'draft', cohort_last_update_date = now(), update_time = NOW() WHERE id = targetID;
-		INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (targetID, user_id, 'draft', null);
-	else
-        update cohort set  cohort_last_update_date = now(), update_time = NOW() WHERE id = targetID;
-	END IF;
-	SELECT `status` FROM cohort WHERE id = targetID;
-	SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = targetID;
-    end;
-    END IF;
+
+    CALL finish_questionnaire_section(targetID, user_id, 'E', JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionEStatus')));
+    COMMIT;
+    SELECT 1 AS rowAffacted;
+    SELECT targetID AS duplicated_cohort_id;
+    SELECT 'draft' AS status;
+    SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = targetID;
 END //
 
 
@@ -3294,24 +3115,18 @@ DROP PROCEDURE IF EXISTS `update_dlh` //
 
 CREATE PROCEDURE `update_dlh`(in Old_targetID int, in info JSON)
 BEGIN
-	DECLARE targetID INT DEFAULT Old_targetID;
-	DECLARE user_id INT DEFAULT 1;
-    DECLARE flag INT DEFAULT 1;
-    
-	DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-    
-	SELECT `status` INTO @cohort_status FROM cohort WHERE id = Old_targetID;
-	set user_id = IF(JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')) in ('null', '') , 1, JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID')));
-    IF @cohort_status = 'published' THEN call SELECT_unpublished_cohort_id(Old_targetID, targetID, user_id );
-	ELSE set targetID = Old_targetID;
-    END IF;
-    IF targetID > 0 then
+    DECLARE targetID INT;
+    DECLARE user_id INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
-    start transaction;
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    SET user_id = JSON_UNQUOTE(JSON_EXTRACT(info, '$.userID'));
+    START TRANSACTION;
+    CALL SELECT_unpublished_cohort_id(Old_targetID, targetID, user_id);
+
     set @dataFileName = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.dataFileName')) in ('null', ''), '', JSON_UNQUOTE(JSON_EXTRACT(info, '$.dataFileName')));
     set @dataUrl = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.dataOnlineURL')) in ('null', ''), '', JSON_UNQUOTE(JSON_EXTRACT(info, '$.dataOnlineURL')));
     set @dataOnline = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.dataOnline')) in ('null',''), null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.dataOnline'))); 
@@ -3331,7 +3146,6 @@ BEGIN
 		update dlh set dlh_procedure_enclave = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.createdRepo')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.createdRepo')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.createdRepo'))) WHERE cohort_id = `targetID`;
 		update dlh set dlh_enclave_location = if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.createdRepoSpecify')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.createdRepoSpecify')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.createdRepoSpecify'))) WHERE cohort_id = `targetID`;
 		update dlh set update_time = NOW() WHERE cohort_id = `targetID`;
-		update cohort_edit_status set `status` = JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionFStatus')) WHERE cohort_id = `targetID` and page_code = 'F';
 		
 	else
 		INSERT into dlh (
@@ -3345,9 +3159,6 @@ BEGIN
 			,dlh_nih_biolincc
 			,dlh_nih_other
 			,dlh_procedure_online
-			,dlh_procedure_website
-			,dlh_procedure_url
-			,dlh_procedure_attached
 			,dlh_procedure_enclave
 			,dlh_enclave_location
 			,create_time
@@ -3371,8 +3182,6 @@ BEGIN
 			,NOW()
 			,NOW()
 		);
-		INSERT into cohort_edit_status (cohort_id, page_code, `status`)
-		values (targetID, 'F', JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionFStatus')));
 	END IF;
     
 	IF exists (SELECT * FROM cohort_document WHERE cohort_id = targetID and attachment_type = 1 and category = 5) THEN 
@@ -3390,23 +3199,13 @@ BEGIN
 		INSERT into cohort_document (cohort_id, attachment_type, category, filename, website, status, create_time, update_time)
 		values (targetID, 0, 5, null, @dataUrl, 1, Now(), Now());
 	END IF;
-    commit;
-    
-	SELECT flag AS rowAffacted;
-    SELECT targetID AS duplicated_cohort_id;
-    IF exists (SELECT * FROM cohort WHERE id = targetID and lower(status) in ( 'new', 'rejected') ) then
-		update cohort set status = 'draft', cohort_last_update_date = now(), update_time = NOW() WHERE id = targetID;
-		INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) values (targetID, user_id, 'draft', null);
-	else
-        update cohort set  cohort_last_update_date = now(), update_time = NOW() WHERE id = targetID;
-		
-	END IF;
-	SELECT `status` FROM cohort WHERE id = targetID;
 
-	SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = targetID;
-    
-    end;
-    END IF;
+    CALL finish_questionnaire_section(targetID, user_id, 'F', JSON_UNQUOTE(JSON_EXTRACT(info, '$.sectionFStatus')));
+    COMMIT;
+    SELECT 1 AS rowAffacted;
+    SELECT targetID AS duplicated_cohort_id;
+    SELECT 'draft' AS status;
+    SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = targetID;
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -3414,76 +3213,66 @@ END //
 -- -----------------------------------------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS reset_cohort_status //
 
-CREATE  PROCEDURE `reset_cohort_status`(in targetID int, in cohort_status varchar(30), in userID int)
+CREATE PROCEDURE `reset_cohort_status`(IN targetID INT, IN cohort_status VARCHAR(30), IN userID INT)
 BEGIN
-	DECLARE rowAffacted int default 0;
-    DECLARE flag INT DEFAULT 1;
- 
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-	
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
     START TRANSACTION;
-	 BEGIN
-          if( lower(cohort_status) = "published") THEN 
-		   update cohort set `status` = cohort_status, publish_by = IFNULL(userID,10), 
-           cohort_last_update_date = now(), update_time = now()
-           WHERE id = targetID;
-        elseif(lower(cohort_status) = "submitted" ) THEN 
-           update cohort set `status` = cohort_status , cohort_last_update_date = now(), 
-           update_time = now(), submit_by = IFNULL(userID,1) WHERE id = targetID;
-        ELSE  
-           update cohort set `status` = cohort_status , cohort_last_update_date = now(), 
-           update_time = now() WHERE id = targetID;
-        END IF;
-        INSERT into cohort_activity_log (cohort_id, user_id, activity, notes ) 
-        values (targetID, IFNULL(userID,1),  cohort_status, null);
-	end;
-    commit;
-    SELECT flag AS rowAffacted;
- END //
-
--- -----------------------------------------------------------------------------------------------------------
--- Stored Procedure: reject_cohort_status
--- -----------------------------------------------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS reject_cohort_status //
-
-CREATE PROCEDURE `reject_cohort_status`(in targetID int, in userID int, in notes varchar(2000))
-BEGIN
-	DECLARE rowAffacted int default 0;
-    DECLARE flag INT DEFAULT 1;
- 
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-    
-    select status, document_ver into @cohort_status, @cohort_ver from cohort where id = targetID LIMIT 1;
-    
-    IF (@cohort_status = 'in review' ) THEN 
-		START TRANSACTION;
-		BEGIN
-			 SELECT value into @latest_ver FROM lu_config WHERE type = 'questionnaire ver' and active = 1 order by id desc LIMIT 1;
-             IF (@latest_ver IS NULL or @latest_ver = '') THEN set @latest_ver='1.0'; END IF;
-			 IF( @latest_ver != @cohort_ver) THEN 
-                UPDATE cohort set `status` = 'rejected' , document_ver = @latest_ver, cohort_last_update_date = now(), update_time = now() WHERE id = targetID;
-                UPDATE cohort_edit_status src set src.status ='incomplete' 
-                where src.id > 1 and src.cohort_id = targetID 
-                and src.page_code in (select section_code_updated from lu_questionnaire_version where base_ver = @cohort_ver) ;
-			  ELSE 
-                UPDATE cohort set `status` = 'rejected' , cohort_last_update_date = now(), update_time = now() WHERE id = targetID;
-			  END IF;
-			
-			INSERT INTO cohort_activity_log (cohort_id, user_id, activity, notes ) 
-			values (targetID, IFNULL(userID,1),  'rejected', notes);
-		END;
-		commit;
-		SELECT flag AS rowAffacted;
+    UPDATE cohort c SET status = cohort_status, cohort_last_update_date = NOW(), update_time = NOW(),
+        submit_by = IF(cohort_status = 'submitted', userID, submit_by)
+    WHERE c.id = targetID AND EXISTS (
+        SELECT 1 FROM user u WHERE u.id = userID AND u.active_status = 'Y' AND
+        (u.access_level = 'SystemAdmin' OR (u.access_level = 'CohortAdmin' AND cohort_status = 'submitted'
+         AND EXISTS (SELECT 1 FROM cohort_user_mapping m WHERE m.user_id = u.id
+                     AND m.cohort_acronym = c.acronym AND m.active = 'Y')))
+    ) AND (
+        (cohort_status = 'submitted' AND c.status IN ('draft', 'rejected')) OR
+        (cohort_status = 'in review' AND c.status = 'submitted')
+    );
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid cohort status transition';
     END IF;
- END //
+    INSERT INTO cohort_activity_log (cohort_id, user_id, activity) VALUES (targetID, userID, cohort_status);
+    COMMIT;
+    SELECT 1 AS rowAffacted;
+END //
+
+DROP PROCEDURE IF EXISTS reject_cohort_status //
+CREATE PROCEDURE `reject_cohort_status`(IN targetID INT, IN userID INT, IN review_notes VARCHAR(2000))
+BEGIN
+    DECLARE old_status VARCHAR(50);
+    DECLARE old_version VARCHAR(45);
+    DECLARE latest_version VARCHAR(45);
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT status, document_ver INTO old_status, old_version FROM cohort WHERE id = targetID FOR UPDATE;
+    IF old_status IS NULL OR old_status NOT IN ('submitted', 'in review') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cohort is no longer in review';
+    END IF;
+    SET latest_version = COALESCE(NULLIF((
+        SELECT value FROM lu_config WHERE type = 'questionnaire ver' AND active = 1
+        ORDER BY id DESC LIMIT 1
+    ), ''), '1.0');
+    IF NOT (latest_version <=> old_version) THEN
+        UPDATE cohort_edit_status SET status = 'incomplete' WHERE cohort_id = targetID
+        AND page_code IN (SELECT section_code_updated FROM lu_questionnaire_version WHERE base_ver = old_version);
+    END IF;
+    UPDATE cohort SET status = 'rejected', document_ver = latest_version,
+        cohort_last_update_date = NOW(), update_time = NOW() WHERE id = targetID;
+    INSERT INTO cohort_activity_log (cohort_id, user_id, activity, notes)
+    VALUES (targetID, userID, 'rejected', review_notes);
+    COMMIT;
+    SELECT 1 AS rowAffacted;
+END //
 
 -- -----------------------------------------------------------------------------------------------------------
 -- Stored Procedure: update_cohort
@@ -3515,9 +3304,13 @@ BEGIN
 			SET @owners = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortOwners'));
 
 			SELECT value into @latest_ver FROM lu_config WHERE type = 'questionnaire ver' and active = 1 order by id desc LIMIT 1;
-			IF (@latest_ver IS NULL or @latest_status = '') THEN SET @latest_status='1.0'; END IF;
+			IF (@latest_ver IS NULL or @latest_ver = '') THEN SET @latest_ver='1.0'; END IF;
 
-			SELECT acronym INTO @oldAcronym FROM cohort WHERE id = @id;
+			SET @oldAcronym = NULL;
+			SELECT acronym INTO @oldAcronym FROM cohort WHERE id = @id FOR UPDATE;
+			IF @oldAcronym IS NULL THEN
+			    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cohort not found';
+			END IF;
 			DELETE FROM cohort_user_mapping
 			WHERE cohort_acronym = @oldAcronym;
 
@@ -3554,63 +3347,52 @@ END //
 -- -----------------------------------------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS `insert_new_cohort` //
 
-CREATE PROCEDURE `insert_new_cohort`(in info JSON)
+CREATE PROCEDURE `insert_new_cohort`(IN info JSON)
 BEGIN
-	DECLARE i INT DEFAULT 0;
-    DECLARE new_id INT DEFAULT 0;
-    DECLARE popSuccess INT DEFAULT 1;
-    DECLARE flag INT DEFAULT 1;
-    
-	DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-		SET flag = 0;
-		GET STACKED DIAGNOSTICS CONDITION 1
-			@p1 = RETURNED_SQLSTATE, @p2 = MESSAGE_TEXT;
-		ROLLBACK;
-		SELECT flag AS success, @p1, @p2;
-	END;
+    DECLARE i INT DEFAULT 0;
+    DECLARE new_id INT;
+    DECLARE popSuccess INT;
+    DECLARE new_name VARCHAR(500);
+    DECLARE new_acronym VARCHAR(100);
+    DECLARE created_by INT;
+    DECLARE latest_version VARCHAR(45);
+    DECLARE owners JSON;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
     START TRANSACTION;
-		BEGIN
-			set @cohortName = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortName'));
-			set @cohortAcronym = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortAcronym'));
-			set @cohortType = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortType'));
-            set @createBy = JSON_UNQUOTE(JSON_EXTRACT(info, '$.createBy'));
-			set @notes = JSON_UNQUOTE(JSON_EXTRACT(info, '$.notes'));
-			SET @outdated = JSON_EXTRACT(info, '$.outdated')=true;
-			SET @owners = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortOwners'));
+    SET new_name = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortName'));
+    SET new_acronym = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortAcronym'));
+    SET created_by = JSON_UNQUOTE(JSON_EXTRACT(info, '$.createBy'));
+    SET owners = JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortOwners'));
+    SET latest_version = COALESCE(NULLIF((
+        SELECT value FROM lu_config WHERE type = 'questionnaire ver' AND active = 1
+        ORDER BY id DESC LIMIT 1
+    ), ''), '1.0');
 
-			SELECT value into @latest_ver FROM lu_config WHERE type = 'questionnaire ver' and active = 1 order by id desc LIMIT 1;
-			
-			IF (@latest_ver IS NULL or @latest_status = '') THEN set @latest_status='1.0'; END IF;
-			
-			INSERT into cohort 
-				(name, acronym, type, status, document_ver, submit_by, create_by, update_time, outdated) 
-				values(@cohortName, @cohortAcronym, @cohortType, "new", @latest_ver, @createBy, @createBy, now(), @outdated);
-            set new_id = last_insert_id();
-			INSERT into cohort_activity_log 
-				(cohort_id, user_id, activity, notes ) 
-				values(new_id, @createBy, 'new', @notes);
-            
-			call populate_cohort_tables(new_id, @cohortName, @cohortAcronym, popSuccess);
-            
-			IF popSuccess < 1 THEN
-				BEGIN
-					delete FROM cohort WHERE acronym = @cohortAcronym;
-					call raise_error;
-				END;
-			END IF;
-            
-			WHILE i < JSON_LENGTH(@owners) DO
-				INSERT into cohort_user_mapping 
-					(cohort_acronym, user_id, active, update_time) 
-					values(@cohortAcronym, JSON_EXTRACT(@owners, concat('$[',i,']')), 'Y', NOW());
-				SELECT i + 1 INTO i;	
-			 END WHILE;
-		END;
+    INSERT INTO cohort (name, acronym, type, status, document_ver, submit_by, create_by, outdated)
+    VALUES (new_name, new_acronym, JSON_UNQUOTE(JSON_EXTRACT(info, '$.cohortType')),
+            'new', latest_version, created_by, created_by, JSON_EXTRACT(info, '$.outdated') = TRUE);
+    SET new_id = LAST_INSERT_ID();
+    INSERT INTO cohort_activity_log (cohort_id, user_id, activity, notes)
+    VALUES (new_id, created_by, 'new', JSON_UNQUOTE(JSON_EXTRACT(info, '$.notes')));
+
+    CALL populate_cohort_tables(new_id, new_name, new_acronym, popSuccess);
+    IF NOT (popSuccess <=> 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Could not initialize questionnaire';
+    END IF;
+
+    WHILE i < JSON_LENGTH(owners) DO
+        INSERT INTO cohort_user_mapping (cohort_acronym, user_id, active)
+        VALUES (new_acronym, JSON_EXTRACT(owners, CONCAT('$[', i, ']')), 'Y');
+        SET i = i + 1;
+    END WHILE;
     COMMIT;
-    
-    SELECT flag AS success;
+    SELECT 1 AS success;
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -3716,16 +3498,17 @@ DROP PROCEDURE IF EXISTS `update_user_profile` //
 CREATE PROCEDURE `update_user_profile`(in userID int, in info JSON)
 BEGIN
     DECLARE i INT DEFAULT 0;
-   DECLARE new_id INT DEFAULT userID;
-	
-    DECLARE flag INT DEFAULT 1;
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-    
-     START transaction;
+    DECLARE new_id INT DEFAULT userID;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SELECT 0 AS rowAffacted;
+    END;
+
+    START TRANSACTION;
+     IF userID <> 0 AND NOT EXISTS (SELECT 1 FROM user WHERE id = userID FOR UPDATE) THEN
+         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'User not found';
+     END IF;
      if(`userID` = 0 ) then
         INSERT into  user ( user_name, login_type, email,last_name, first_name, access_level, active_status, create_time) values (  
         if(JSON_UNQUOTE(JSON_EXTRACT(info, '$.user_name')) ='null' OR JSON_UNQUOTE(JSON_EXTRACT(info, '$.user_name')) ='',null , JSON_UNQUOTE(JSON_EXTRACT(info, '$.user_name'))),
@@ -3768,7 +3551,7 @@ BEGIN
         
         commit;
 
-	SELECT flag AS rowAffacted;
+	SELECT 1 AS rowAffacted;
 
 END //
 
@@ -3778,41 +3561,31 @@ END //
 -- -----------------------------------------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS delete_cohort_file //
 
-CREATE PROCEDURE `delete_cohort_file`(in file_Id int, in cohort_ID int)
+CREATE PROCEDURE `delete_cohort_file`(IN file_id INT, IN source_id INT, IN actor_id INT)
 BEGIN
-	DECLARE flag INT DEFAULT 1;
-	DECLARE new_id INT DEFAULT 0;
-	DECLARE user_id INT DEFAULT 1;
-   
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      ROLLBACK;
-	END;
-
-    SELECT `status` INTO @cohort_status FROM cohort WHERE id = cohort_ID;
-
-    IF @cohort_status = 'published' THEN 
-	   call SELECT_unpublished_cohort_id(cohort_ID, new_id, user_id); 
-    ELSE 
-       set new_id = cohort_ID;
-    END IF;
-    
-    IF new_id > 0 THEN
+    DECLARE draft_id INT;
+    DECLARE target_file INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
-		START TRANSACTION;
-			IF new_id <> cohort_ID then
-				SELECT new_file_id into @updated_file_id FROM mapping_old_file_Id_To_New WHERE old_file_id = file_Id;
-			else
-				set @updated_file_id = file_Id;
-			END IF;
-        update cohort_document set status = 0 WHERE id = @updated_file_id;
-
-		COMMIT;
+        ROLLBACK;
+        RESIGNAL;
     END;
+
+    START TRANSACTION;
+    CALL SELECT_unpublished_cohort_id(source_id, draft_id, actor_id);
+    SET target_file = file_id;
+    IF draft_id <> source_id THEN
+        SET target_file = (SELECT new_file_id FROM mapping_old_file_Id_To_New
+                           WHERE cohort_id = draft_id AND old_file_id = file_id);
     END IF;
-    SELECT flag AS rowsAffacted;
-    SELECT new_id;
+    UPDATE cohort_document SET status = 0
+    WHERE id = target_file AND cohort_id = draft_id AND attachment_type = 1 AND status = 1;
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Attachment not found';
+    END IF;
+    COMMIT;
+    SELECT 1 AS rowsAffacted;
+    SELECT draft_id AS new_id;
 END //
 
 -- -----------------------------------------------------------------------------------------------------------
@@ -3820,53 +3593,38 @@ END //
 -- -----------------------------------------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS `populate_cohort_tables` //
 
-CREATE  PROCEDURE `populate_cohort_tables`(in cohortID int, in cohortName varchar(50), in acronym varchar(20), out popSuccess int)
+CREATE PROCEDURE `populate_cohort_tables`(IN cohortID INT, IN cohortName VARCHAR(500),
+                                         IN acronym VARCHAR(100), OUT popSuccess INT)
 BEGIN
-	DECLARE flag INT DEFAULT 1;
- 
-	DECLARE EXIT HANDLER FOR SQLEXCEPTION 
-	BEGIN
-      SET flag = 0; 
-      SET popSuccess = 0;
-      ROLLBACK;
-	END;
-	
-   START TRANSACTION;
-   
-   INSERT cohort_basic (cohort_id, cohort_name, cohort_acronym) values (cohortID, cohortName, acronym);
-   INSERT cohort_edit_status (cohort_id, page_code, status) values (cohortID, 'A', 'new'), (cohortID, 'B', 'new'), (cohortID, 'C', 'new'),
- 																   (cohortID, 'D', 'new'), (cohortID, 'E', 'new'), (cohortID, 'F', 'new'), (cohortID, 'G', 'new');
-	
-    INSERT enrollment_count(cohort_id, race_id, ethnicity_id, gender_id, enrollment_counts, create_time, update_time) 
-    SELECT cohortID, r.id, e.id, g.id, 0, NOW(), NOW()
-	FROM lu_race r, lu_ethnicity e, lu_gender g WHERE g.id < 4 ORDER BY r.id, e.id, g.id;
-	
-	INSERT major_content(cohort_id, category_id)
+    -- insert_new_cohort also writes activity and owners in this transaction.
+    SET popSuccess = 0;
+    INSERT INTO cohort_basic (cohort_id, cohort_name, cohort_acronym) VALUES (cohortID, cohortName, acronym);
+    INSERT INTO cohort_edit_status (cohort_id, page_code, status)
+    VALUES (cohortID, 'A', 'new'), (cohortID, 'B', 'new'), (cohortID, 'C', 'new'),
+           (cohortID, 'D', 'new'), (cohortID, 'E', 'new'), (cohortID, 'F', 'new'), (cohortID, 'G', 'new');
+
+    INSERT INTO enrollment_count (cohort_id, race_id, ethnicity_id, gender_id, enrollment_counts)
+    SELECT cohortID, r.id, e.id, g.id, 0
+    FROM lu_race r, lu_ethnicity e, lu_gender g WHERE g.id < 4 ORDER BY r.id, e.id, g.id;
+
+    INSERT INTO major_content (cohort_id, category_id)
     SELECT cohortID, id FROM lu_data_category WHERE id < 99;
-  
-	
-    INSERT cancer_info (cohort_id, create_time, update_time) values (cohortID, NOW(), NOW());
-	
-    
-    INSERT into cancer_count (cohort_id, cancer_id, gender_id, case_type_id, cancer_counts, create_time, update_time)
-    SELECT cohortID, c.id, g.id, t.id, 0, NOW(), NOW() FROM 
-	lu_cancer c, lu_gender g, lu_case_type t WHERE g.id < 3;
-    
-	INSERT mortality (cohort_id, create_time, update_time) values (cohortID, NOW(), NOW());
-    INSERT dlh (cohort_id, create_time, update_time) values (cohortID, NOW(), NOW());
-    INSERT specimen (cohort_id, create_time, update_time) values (cohortID, NOW(), NOW());
-    
-    INSERT into specimen_count (cohort_id, cancer_id, specimen_id, specimens_counts, create_time, update_time)
-    SELECT cohortID, c.id, s.id, 0, NOW(), NOW() FROM lu_cancer c, lu_specimen s WHERE s.id < 10;
-    
-    INSERT into specimen_collected_type (cohort_id, specimen_id, collected_yn, create_time, update_time)
-    SELECT cohortID, id, null, NOW(), NOW() FROM lu_specimen WHERE id > 10;
-    
-	COMMIT;
-   
-	-- SELECT flag AS rowsAffacted;
-						
-			
+
+    INSERT INTO cancer_info (cohort_id) VALUES (cohortID);
+    INSERT INTO cancer_count (cohort_id, cancer_id, gender_id, case_type_id, cancer_counts)
+    SELECT cohortID, c.id, g.id, t.id, 0
+    FROM lu_cancer c, lu_gender g, lu_case_type t WHERE g.id < 3;
+
+    INSERT INTO mortality (cohort_id) VALUES (cohortID);
+    INSERT INTO dlh (cohort_id) VALUES (cohortID);
+    INSERT INTO specimen (cohort_id) VALUES (cohortID);
+
+    INSERT INTO specimen_count (cohort_id, cancer_id, specimen_id, specimens_counts)
+    SELECT cohortID, c.id, s.id, 0 FROM lu_cancer c, lu_specimen s WHERE s.id < 10;
+
+    INSERT INTO specimen_collected_type (cohort_id, specimen_id, collected_yn)
+    SELECT cohortID, id, NULL FROM lu_specimen WHERE id > 10;
+    SET popSuccess = 1;
 END //
 
 

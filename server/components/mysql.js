@@ -126,7 +126,7 @@ export function execute(sql, next) {
   pool.getConnection(function (err, connection) {
     if (err) {
       logger.error(err);
-      next(null);
+      return next(null);
     }
 
     logger.debug("sql:" + sql);
@@ -146,7 +146,7 @@ export function callJsonProcedure(func, params, next) {
   pool.getConnection(function (err, connection) {
     if (err) {
       logger.error(err);
-      next(null);
+      return next(null);
     }
 
     /*
@@ -194,7 +194,7 @@ export function callProcedure(func, params, next) {
   pool.getConnection(function (err, connection) {
     if (err) {
       logger.error(err);
-      next(null);
+      return next(null);
     }
     const placeholders = params.map((_) => "?").join(",");
     const sql = `call ?? (${placeholders})`;
@@ -246,6 +246,34 @@ export function deferUntilConnected(connection) {
   });
 }
 
+// Only use this for application-owned transactions. Procedures that start their
+// own transactions must run as standalone CALLs.
+export async function withTransaction(mysql, operation) {
+  const pool = mysql.connection;
+  const connection = await promisify(pool.getConnection).call(pool);
+  let discard = false;
+  try {
+    await promisify(connection.beginTransaction).call(connection);
+    const result = await operation({
+      query: promisify(connection.query).bind(connection),
+      upsert: (params) => mysql.upsert({ ...params, connection }),
+    });
+    await promisify(connection.commit).call(connection);
+    return result;
+  } catch (error) {
+    try {
+      await promisify(connection.rollback).call(connection);
+    } catch (rollbackError) {
+      discard = true;
+      throw new AggregateError([error, rollbackError], "Could not roll back database transaction");
+    }
+    throw error;
+  } finally {
+    if (discard) connection.destroy();
+    else connection.release();
+  }
+}
+
 export async function upsert({ connection, table, record }) {
   for (const key in record) if (record[key] === undefined) delete record[key];
 
@@ -254,19 +282,24 @@ export async function upsert({ connection, table, record }) {
   const escape = connection.escapeId.bind(connection);
 
   const validColumns = (
-    await query(`SELECT COLUMN_NAME FROM information_schema.COLUMNS where TABLE_NAME = ?`, table)
+    await query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?`,
+      table,
+    )
   ).map((e) => e.COLUMN_NAME);
 
   if (record.id) {
     // when upserting, columns without default values must be provided
-    const [existingRecord] = await query(`SELECT * FROM ?? WHERE id = ?`, [table, record.id]);
+    const [existingRecord] = await query(`SELECT * FROM ?? WHERE id = ? FOR UPDATE`, [table, record.id]);
+    if (!existingRecord) throw new Error("Missing record for update");
     record = { ...existingRecord, ...record };
   }
 
   const columns = Object.keys(record).filter((column) => validColumns.includes(column));
   const values = columns.map((column) => record[column]);
   const valuePlaceholders = columns.map((_) => "?").join(",");
-  const valueAssignments = validColumns
+  const valueAssignments = columns
+    .filter((column) => column !== "id")
     .map((column) => `${escape(column)} = COALESCE(VALUES(${escape(column)}), ${escape(column)}) `)
     .join(",");
 

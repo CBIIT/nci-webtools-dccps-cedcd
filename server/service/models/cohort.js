@@ -1,3 +1,5 @@
+import { withTransaction } from "../../components/mysql.js";
+
 export async function getTablesWithColumn(mysql, column, schema) {
   const tables = await mysql.query(
     `select distinct c.table_name as name
@@ -31,7 +33,36 @@ export async function getCohort(mysql, id) {
   return cohort;
 }
 
-export async function saveCohort(mysql, body, id, user) {
+export function approveCohort(mysql, id, userId) {
+  return withTransaction(mysql, async ({ query }) => {
+    const [target] = await query("SELECT acronym FROM cohort WHERE id = ?", [id]);
+    if (!target) throw new Error("Missing review cohort");
+
+    // Lock the published version before the replacement, just like a draft copy.
+    await query(
+      "UPDATE cohort SET status = 'archived', update_time = NOW() WHERE acronym = ? AND status = 'published'",
+      [target.acronym],
+    );
+    const result = await query(
+      `UPDATE cohort SET status = 'published', outdated = 0, outdated_reminder = 0,
+          publish_by = ?, publish_time = NOW(), update_time = NOW()
+       WHERE id = ? AND acronym = ? AND status IN ('submitted', 'in review')`,
+      [userId, id, target.acronym],
+    );
+    if (result.affectedRows !== 1) throw new Error("Cohort is no longer in review");
+    await query("INSERT INTO cohort_activity_log (cohort_id, user_id, activity) VALUES (?, ?, 'published')", [
+      id,
+      userId,
+    ]);
+    return true;
+  });
+}
+
+export function saveCohort(mysql, body, id, user) {
+  return withTransaction(mysql, (transaction) => writeCohort(transaction, body, id, user));
+}
+
+async function writeCohort(mysql, body, id, user) {
   const restrictedTables = ["cohort_user_mapping"];
   const userIdTables = ["cohort_activity_log"];
 
@@ -45,14 +76,15 @@ export async function saveCohort(mysql, body, id, user) {
       id: id || undefined,
       create_time: undefined,
       update_time: new Date(),
-      publish_by: user ? user.id : undefined,
+      publish_by: undefined,
     },
   });
 
   // if inserting a new cohort, preserve the insertId
   if (id === undefined && results.insertId) id = results.insertId;
 
-  // if a related table is provided, replace all records for the specified cohort
+  if (!id) throw new Error("Cohort insert did not return an ID");
+  // Related records participate in the same transaction as the parent.
   for (const table of tables) {
     let records = body[table] || [];
     if (!Array.isArray(records)) records = [records];

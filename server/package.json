@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node index.js",
     "test": "node --test",
+    "test:mysql": "node --test integration/mysql.mjs",
     "build": "webpack --config client/webpack.config.js",
     "watch": "webpack --watch --config client/webpack.config.js",
     "format": "prettier --write --ignore-unknown ."

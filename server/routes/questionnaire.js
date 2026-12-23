@@ -3,11 +3,11 @@ import express from "express";
 import Router from "express-promise-router";
 import * as mysql from "../components/mysql.js";
 import * as cache from "../components/cache.js";
-import fs from "fs";
+import { canReferenceAttachments, parseAttachment, uploadAttachments } from "../service/attachments.js";
 import ejs from "ejs";
 import config from "../config/index.js";
 import * as mail from "../components/mail.js";
-import { getCohort, saveCohort } from "../service/models/cohort.js";
+import { approveCohort, getCohort, saveCohort } from "../service/models/cohort.js";
 /*const { ifError } = require('assert');
 const { send } = require('process');
 const { lang } = require('moment'); */
@@ -16,7 +16,7 @@ const router = Router();
 router.use((request, response, next) => {
   const { user } = request;
   //console.log(" session user ", user);
-  if (!user || !/CohortAdmin|SystemAdmin/.test(user.role)) {
+  if (!user || !["CohortAdmin", "SystemAdmin"].includes(user.role)) {
     response.status(401).json("Unauthorized").end();
   } else {
     next();
@@ -42,14 +42,6 @@ router.post("/select_owners_from_id", async function (req, res) {
   });
 });
 
-router.post("/get_updated_cohortID", function (req, res) {
-  let proc = "select_unpublished_cohort_id";
-  mysql.callProcedure(proc, [req.body.oldID, req.body.newID], function (result) {
-    if (result && result[0]) res.json({ status: 200, data: result[0][0].new_id });
-    else res.json({ status: 400 });
-  });
-});
-
 router.post("/select_admin_info", async function (req, res) {
   let params = [req.body.id];
   let proc = "select_admin_info";
@@ -60,79 +52,63 @@ router.post("/select_admin_info", async function (req, res) {
   });
 });
 
-/* router.post('/upload/:id/:category', function (req, res, next) {
-    let cohortFiles = req.files.cohortFile.length > 1 ? Array.from(req.files.cohortFile) : req.files.cohortFile
-    let idIn = req.params.id
-    let uploadedFiles = { filenames: [] }
-    if (cohortFiles.length > 1)
-        //Array.from(cohortFiles).forEach(f => uploadedFiles.filenames.push(f.name)) 
-        cohortFiles.forEach(f => uploadedFiles.filenames.push(f.name))
-    else
-        uploadedFiles.filenames.push(cohortFiles.name)
-    let proc = 'add_file_attachment'
-    let params = []
-    params.push(idIn)
-    params.push(req.params.category)
-    params.push(JSON.stringify(uploadedFiles))
-    //logger.debug(uploadedFiles)
+router.post("/upload/:id/:category", parseAttachment, uploadAttachments);
 
-    mysql.callJsonProcedure(proc, params, function (result) {
-        if (result && result[0] && result[0][0].rowsAffacted > 0) {
-            const returnedData = {}
-            returnedData.new_ID = result[1][0].new_id
-            returnedData.files = result[2]
-            if (returnedData.new_ID !== idIn) returnedData.updatedStatus = result[3]
-            fs.access(`${config.file_path}`, (err) => {
-                if (err) {
-                    fs.mkdirSync(`${config.file_path}`, { recursive: true }, (err) => {
-                        logger.debug(err.message)
-                        if (err) res.json({ status: 500 })
-                    });
-                }
-                if (Array.isArray(cohortFiles)) cohortFiles.forEach(f => { f.mv(`${config.file_path}/${f.name}`) })
-                else cohortFiles.mv(`${config.file_path}/${cohortFiles.name}`)
-            })
-            res.json({ status: 200, data: returnedData })
-        }
-        else
-            res.json({ status: 500 })
-    }) 
+router.post("/deleteFile", async (req, res) => {
+  try {
+    const [result, draft] = await req.app.locals.mysql.query("CALL delete_cohort_file(?, ?, ?)", [
+      req.body.id,
+      req.body.cohortId,
+      req.user.id,
+    ]);
+    if (result?.[0]?.rowsAffacted !== 1 || !draft?.[0]?.new_id) throw new Error("Attachment update failed");
+    res.json({ status: 200, data: draft[0].new_id });
+  } catch {
+    res.status(500).json({ status: 500 });
+  }
+});
 
-    //res.json({status: 200})
-}) */
-
-router.post("/upload/:id/:category", function (req, res, next) {
-  const { logger } = req.app.locals;
-  let cohortFiles = req.files.cohortFile.length > 1 ? Array.from(req.files.cohortFile) : req.files.cohortFile;
-  fs.access(`${config.file_path}`, (err) => {
-    if (err) {
-      fs.mkdirSync(`${config.file_path}`, { recursive: true }, (err) => {
-        logger.debug(err.message);
-        if (err) res.json({ status: 500 });
-      });
+// The stored procedure owns the transaction. A CALL resolves only once the
+// complete response (including COMMIT) has arrived on the same connection.
+async function saveSection(req, res, section, procedure, payload, attachments = []) {
+  const status = payload[`section${section}Status`];
+  if (!["complete", "incomplete"].includes(status)) {
+    return res.status(400).json({ status: 400, message: "Invalid section status" });
+  }
+  try {
+    if (attachments.length && !(await canReferenceAttachments(req, attachments))) {
+      return res.status(403).json({ status: 403, message: "Invalid attachment reference" });
     }
-    if (Array.isArray(cohortFiles))
-      cohortFiles.forEach((f) => {
-        f.mv(`${config.file_path}/${f.name}`);
-      });
-    else cohortFiles.mv(`${config.file_path}/${cohortFiles.name}`);
-  });
-  res.json({ status: 200 });
-});
+    const results = await req.app.locals.mysql.query("CALL ??(?, ?)", [
+      procedure,
+      req.params.id,
+      JSON.stringify({ ...payload, userID: req.user.id }),
+    ]);
+    const flag = results[0]?.[0];
+    const offset = section === "A" ? 2 : 1;
+    const id = results[offset]?.[0]?.duplicated_cohort_id;
+    const cohortStatus = results[offset + 1]?.[0]?.status;
+    const sectionStatusList = results[offset + 2];
+    if (
+      (flag?.rowsAffacted ?? flag?.rowAffacted) !== 1 ||
+      !id ||
+      cohortStatus !== "draft" ||
+      !Array.isArray(sectionStatusList) ||
+      !sectionStatusList.some((row) => row.page_code === section && row.status === status)
+    )
+      throw new Error("Incomplete section save result");
 
-router.post("/deleteFile", function (req, res) {
-  let proc = "delete_cohort_file";
-  let currentFile = req.body.filename;
-  let cohort_ID = req.body.cohortId;
-
-  mysql.callProcedure(proc, [req.body.id, cohort_ID], function (result) {
-    if (result && result[0] && result[0][0].rowsAffacted > 0) {
-      if (Array.isArray(result[1])) {
-        res.json({ status: 200, data: result[1][0].new_id });
-      } else res.json({ status: 200 });
-    } else res.json({ status: 500 });
-  });
-});
+    const metadata = { status: cohortStatus, sectionStatusList };
+    const data =
+      section === "A"
+        ? { newCohortInfo: { ...metadata, newCohortID: id, investigators: results[1] } }
+        : { data: { ...metadata, duplicated_cohort_id: id } };
+    res.json({ status: 200, message: "update successful", ...data });
+  } catch (error) {
+    req.app.locals.logger.error({ section, code: error.code, message: "Questionnaire save failed" });
+    res.status(500).json({ status: 500, message: "update failed" });
+  }
+}
 
 router.post("/update_cohort_basic/:id", function (req, res) {
   let keys = [
@@ -190,37 +166,16 @@ router.post("/update_cohort_basic/:id", function (req, res) {
     body.collaboratorPhone = body.contacterPhone;
     body.collaboratorEmail = body.contacterEmail;
   }
-  let fileToUpload = [];
-  ["questionnaireFileName", "mainFileName", "dataFileName", "specimenFileName", "publicationFileName"].forEach((k) => {
-    if (body[k].length > 0) {
-      body[k].forEach((f) => {
-        fileToUpload.push(f.filename);
-      });
-      body[k] = [...fileToUpload];
-      fileToUpload = [];
-    }
-  });
-  let updatedBody = JSON.stringify(body);
-  let proc = "update_cohort_basic";
-  let params = [];
-  params.push(req.params.id);
-  params.push(updatedBody);
-
-  mysql.callJsonProcedure(proc, params, function (result) {
-    if (result && result[0] && result[0][0].rowsAffacted > 0) {
-      const updatedCohortInfo = {};
-      if (Array.isArray(result[1])) {
-        updatedCohortInfo.investigators = [];
-        result[1].map((item) => {
-          updatedCohortInfo.investigators.push(item);
-        });
-      }
-      if (result[2]) updatedCohortInfo.newCohortID = result[2][0].duplicated_cohort_id;
-      if (result[3]) updatedCohortInfo.status = result[3][0].status;
-      if (result[4]) updatedCohortInfo.sectionStatusList = result[4];
-      res.json({ status: 200, message: "update successful", newCohortInfo: updatedCohortInfo });
-    } else res.json({ status: 500, message: "update failed" });
-  });
+  const attachments = [];
+  const fields = ["questionnaireFileName", "mainFileName", "dataFileName", "specimenFileName", "publicationFileName"];
+  for (const [category, key] of fields.entries()) {
+    // Categories 2 and 3 are no longer part of the form.
+    if (category === 2 || category === 3) continue;
+    if (!Array.isArray(body[key])) return res.status(400).json({ status: 400, message: "Missing attachment list" });
+    body[key] = body[key].map((file) => file?.filename);
+    for (const name of body[key]) attachments.push({ name, category });
+  }
+  return saveSection(req, res, "A", "update_cohort_basic", body, attachments);
 });
 
 router.post("/cohort_basic_info/:id", function (req, res) {
@@ -488,23 +443,7 @@ router.post("/cohort_basic_info/:id", function (req, res) {
 });
 
 router.post("/upsert_enrollment_counts/:id", function (req, res) {
-  let body = JSON.stringify(req.body);
-  let proc = "update_enrollment_count";
-  let params = [];
-  params.push(req.params.id);
-  params.push(body);
-
-  mysql.callJsonProcedure(proc, params, function (result) {
-    if (result && result[0] && result[0][0].rowsAffacted > 0) {
-      if (Array.isArray(result[1])) {
-        const updatedCounts = {};
-        updatedCounts.duplicated_cohort_id = result[1][0].duplicated_cohort_id;
-        if (result[2]) updatedCounts.status = result[2][0].status;
-        if (result[3]) updatedCounts.sectionStatusList = result[3];
-        res.json({ status: 200, message: "update successful", data: updatedCounts });
-      } else res.json({ status: 200, message: "update successful" });
-    } else res.json({ status: 500, message: "update failed" });
-  });
+  return saveSection(req, res, "B", "update_enrollment_count", req.body);
 });
 
 router.post("/enrollment_counts/:id", function (req, res) {
@@ -542,25 +481,9 @@ router.post("/major_content/:id", function (req, res) {
 });
 
 router.post("/update_major_content/:id", function (req, res) {
-  let func = "upsert_major_content";
   let keys = ["noncigarBaseLineSpecify", "noncigarFollowUpSpecify", "cancerOtherSpecify"];
   keys.forEach((k) => (req.body[k] = req.body[k] ? req.body[k].replace(/\n/g, "\\n") : req.body[k]));
-  let body = JSON.stringify(req.body);
-  let params = [];
-  params.push(req.params.id);
-  params.push(body);
-
-  mysql.callJsonProcedure(func, params, function (result) {
-    if (result && result[0] && result[0][0].rowAffacted > 0) {
-      if (Array.isArray(result[1])) {
-        const updatedInfo = {};
-        updatedInfo.duplicated_cohort_id = result[1][0].duplicated_cohort_id;
-        if (result[2]) updatedInfo.status = result[2][0].status;
-        if (result[3]) updatedInfo.sectionStatusList = result[3];
-        res.json({ status: 200, message: "update successful", data: updatedInfo });
-      } else res.json({ status: 200, message: "update successful" });
-    } else res.json({ status: 500, message: "update failed" });
-  });
+  return saveSection(req, res, "C", "upsert_major_content", req.body);
 });
 
 router.post("/mortality/:id", function (req, res) {
@@ -578,25 +501,9 @@ router.post("/mortality/:id", function (req, res) {
 });
 
 router.post("/update_mortality/:id", function (req, res) {
-  let func = "update_mortality";
   let keys = ["otherDeathSpecify", "otherCodeSpecify"];
   keys.forEach((k) => (req.body[k] = req.body[k] ? req.body[k].replace(/\n/g, "\\n") : req.body[k]));
-  let body = JSON.stringify(req.body);
-  let params = [];
-  params.push(req.params.id);
-  params.push(body);
-
-  mysql.callJsonProcedure(func, params, function (result) {
-    if (result && result[0] && result[0][0].rowAffacted > 0) {
-      if (Array.isArray(result[1])) {
-        const updatedMortality = {};
-        updatedMortality.duplicated_cohort_id = result[1][0].duplicated_cohort_id;
-        if (result[2]) updatedMortality.status = result[2][0].status;
-        if (result[3]) updatedMortality.sectionStatusList = result[3];
-        res.json({ status: 200, message: "update successful", data: updatedMortality });
-      } else res.json({ status: 200, message: "update successful" });
-    } else res.json({ status: 500, message: "update failed" });
-  });
+  return saveSection(req, res, "E", "update_mortality", req.body);
 });
 
 router.post("/dlh/:id", function (req, res) {
@@ -618,27 +525,12 @@ router.post("/dlh/:id", function (req, res) {
 });
 
 router.post("/update_dlh/:id", function (req, res) {
-  let func = "update_dlh";
   let body = { ...req.body };
   let keys = ["dataOnlineURL", "haveHarmonizationSpecify", "haveDataLinkSpecify", "createdRepoSpecify"];
   keys.forEach((k) => (body[k] = body[k] ? body[k].replace(/\n/g, "\\n") : body[k]));
-  body.dataFileName = !body.dataFileName || body.dataFileName.status !== 1 ? "" : body.dataFileName.filename;
-  let bodyJson = JSON.stringify(body);
-  let params = [];
-  params.push(req.params.id);
-  params.push(bodyJson);
-
-  mysql.callJsonProcedure(func, params, function (result) {
-    if (result && result[0] && result[0][0].rowAffacted > 0) {
-      if (Array.isArray(result[1])) {
-        const updatedDlh = {};
-        updatedDlh.duplicated_cohort_id = result[1][0].duplicated_cohort_id;
-        if (result[2]) updatedDlh.status = result[2][0].status;
-        if (result[3]) updatedDlh.sectionStatusList = result[3];
-        res.json({ status: 200, message: "update successful", data: updatedDlh });
-      } else res.json({ status: 200, message: "update successful" });
-    } else res.json({ status: 500, message: "update failed" });
-  });
+  const attachments = body.dataFileName?.status === 1 ? [{ name: body.dataFileName.filename, category: 5 }] : [];
+  body.dataFileName = attachments[0]?.name ?? "";
+  return saveSection(req, res, "F", "update_dlh", body, attachments);
 });
 
 router.get("/cancer_count/:id", function (req, res) {
@@ -664,54 +556,73 @@ router.get("/cancer_info/:id", function (req, res) {
   });
 });
 
-router.post("/update_cancer_count/:id", async function (req, res) {
-  const { app, params, body } = req;
-  const { mysql, logger } = app.locals;
-  const { id } = params;
-  try {
-    const [result] = await mysql.query("CALL update_cancer_count(?, ?)", [id, JSON.stringify(body)]);
-
-    if (result) {
-      res.json({ status: 200, message: "update successful", result });
-    } else {
-      throw new Error("SQL Exception");
-    }
-  } catch (e) {
-    logger.debug(e);
-    res.status(500).json({ status: 500, message: "update failed" });
-  }
+// A cached client must never start the former three-request save.
+router.post(["/update_cancer_info/:id", "/update_cancer_count/:id"], (req, res) => {
+  res.status(409).json({ status: 409, message: "Reload the questionnaire before saving Section D." });
 });
 
-router.post("/update_cancer_info/:id", async function (req, res) {
-  const { app, params, body } = req;
-  const { mysql, logger } = app.locals;
-  const { id } = params;
-  try {
-    const [result, result1] = await mysql.query("CALL update_cancer_info(?, ?)", [id, JSON.stringify(body)]);
+function validCancerSection({ info, counts, status }) {
+  if (
+    !info ||
+    typeof info !== "object" ||
+    Array.isArray(info) ||
+    !Object.hasOwn(info, "ci_confirmed_cancer_date") ||
+    !Object.hasOwn(info, "ci_confirmed_cancer_year") ||
+    !Array.isArray(counts) ||
+    !["complete", "incomplete"].includes(status)
+  )
+    return false;
 
-    if (result && result[0] && result[0].success === 1) {
-      if (result[0].duplicated_cohort_id) {
-        res.json({
-          status: 200,
-          message: "update successful",
-          data: {
-            duplicated_cohort_id: result[0].duplicated_cohort_id,
-            status: result[0].status,
-            sectionStatusList: result1,
-          },
-        });
-      } else res.json({ status: 200, message: "update successful" });
-    } else {
-      throw new Error("SQL Exception");
+  const dimensions = ["cancer_id", "race_id", "ethnicity_id", "gender_id", "case_type_id"];
+  const seen = new Set();
+  for (const row of counts) {
+    if (
+      !row ||
+      !dimensions.every((key) => Number.isSafeInteger(row[key]) && row[key] > 0) ||
+      !Number.isSafeInteger(row.cancer_counts) ||
+      row.cancer_counts < 0 ||
+      row.cancer_counts > 2147483647
+    )
+      return false;
+    const key = dimensions.map((field) => row[field]).join("_");
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
+  return true;
+}
+
+router.post("/update_cancer_section/:id", async (req, res) => {
+  if (!validCancerSection(req.body ?? {})) {
+    return res.status(400).json({ status: 400, message: "Invalid cancer section" });
+  }
+  try {
+    const [result, sectionStatusList] = await req.app.locals.mysql.query("CALL update_cancer_section(?, ?, ?)", [
+      req.params.id,
+      req.user.id,
+      JSON.stringify(req.body),
+    ]);
+    const row = result?.[0];
+    if (
+      row?.success !== 1 ||
+      !row.duplicated_cohort_id ||
+      row.status !== "draft" ||
+      !Array.isArray(sectionStatusList) ||
+      !sectionStatusList.some((item) => item.page_code === "D" && item.status === req.body.status)
+    ) {
+      throw new Error("Incomplete cancer section result");
     }
-  } catch (e) {
-    logger.debug(e);
+    res.json({
+      status: 200,
+      message: "update successful",
+      data: { duplicated_cohort_id: row.duplicated_cohort_id, status: row.status, sectionStatusList },
+    });
+  } catch (error) {
+    req.app.locals.logger.error({ section: "D", code: error.code, message: "Questionnaire save failed" });
     res.status(500).json({ status: 500, message: "update failed" });
   }
 });
 
 router.post("/update_specimen/:id", function (req, res) {
-  let func = "update_specimen_section_data";
   let keys = [
     "bioOtherBaselineSpecify",
     "bioOtherOtherTimeSpecify",
@@ -725,23 +636,7 @@ router.post("/update_specimen/:id", function (req, res) {
   for (let k of Object.keys(body.counts)) {
     if (body.counts[k] === "") body.counts[k] = 0;
   }
-  body = JSON.stringify(body);
-  let params = [];
-  params.push(req.params.id);
-  params.push(body);
-  //logger.debug(body)
-
-  mysql.callJsonProcedure(func, params, function (result) {
-    if (result && result[0] && result[0][0].rowsAffacted > 0)
-      if (Array.isArray(result[1])) {
-        const updatedSpecimen = {};
-        updatedSpecimen.duplicated_cohort_id = result[1][0].duplicated_cohort_id;
-        if (result[2]) updatedSpecimen.status = result[2][0].status;
-        if (result[3]) updatedSpecimen.sectionStatusList = result[3];
-        res.json({ status: 200, message: "update successful", data: updatedSpecimen });
-      } else res.json({ status: 200, message: "update successful" });
-    else res.json({ status: 500, message: "update failed" });
-  });
+  return saveSection(req, res, "G", "update_specimen_section_data", body);
 });
 
 router.get("/cohort/:id(\\d+)", async (request, response) => {
@@ -761,6 +656,15 @@ router.post("/cohort(/:id(\\d+))?", async (request, response) => {
   const { mysql, logger } = app.locals;
   let id = params ? params.id : undefined; // can be undefined (for new cohorts)
 
+  // The generic writer cannot bypass the section, attachment and review workflows.
+  if (
+    user.role !== "SystemAdmin" ||
+    body.cohort_document ||
+    body.cohort_edit_status ||
+    (id ? body.status !== undefined : body.status !== "new")
+  ) {
+    return response.status(403).json({ message: "Use the dedicated questionnaire endpoint" });
+  }
   try {
     response.json(await saveCohort(mysql, body, id, user));
   } catch (e) {
@@ -823,83 +727,45 @@ router.post("/get_specimen/:id", function (req, res) {
   });
 });
 
-router.post("/reset_cohort_status/:id/:status/:uid?", function (req, res) {
-  let func = "reset_cohort_status";
-  let params = [];
-  params.push(req.params.id, req.params.status, req.params.uid || 1);
-  mysql.callProcedure(func, params, function (result) {
-    if (result && result[0] && result[0][0].rowAffacted > 0)
-      res.json({ status: 200, message: "update was successful" });
-    else res.json({ status: 500, message: "update failed" });
-  });
+router.post("/reset_cohort_status/:id/:status/:uid?", async (req, res) => {
+  const { id, status } = req.params;
+  if (status !== "submitted" && !(status === "in review" && req.user.role === "SystemAdmin")) {
+    return res.status(403).json({ status: 403, message: "Invalid transition" });
+  }
+  try {
+    const [result] = await req.app.locals.mysql.query("CALL reset_cohort_status(?, ?, ?)", [id, status, req.user.id]);
+    if (result?.[0]?.rowAffacted !== 1) throw new Error("Status update failed");
+    res.json({ status: 200, message: "update was successful" });
+  } catch (error) {
+    req.app.locals.logger.error({ code: error.code, message: "Status update failed" });
+    res.status(500).json({ status: 500, message: "update failed" });
+  }
 });
 
-router.post("/approve/:id", async function (request, response) {
-  const { app, params, body, user } = request;
-  const { mysql } = app.locals;
-  const id = params ? params.id : undefined; // can be undefined (for new cohorts)
-  const userId = user.id;
-
-  if (!/SystemAdmin/.test(user.role)) {
-    return response.status(401).json("Unauthorized").end();
+router.post("/approve/:id", async (req, res) => {
+  if (req.user.role !== "SystemAdmin") return res.status(401).json("Unauthorized");
+  try {
+    res.json(await approveCohort(req.app.locals.mysql, req.params.id, req.user.id));
+  } catch (error) {
+    req.app.locals.logger.error({ code: error.code, message: "Approval failed" });
+    res.status(500).json(false);
   }
-
-  const { acronym } = (await mysql.query(`SELECT acronym from cohort where id = ?`, id))[0];
-  await mysql.query(
-    `update cohort
-      set status = 'archived', update_time = now()
-      where 
-      acronym = ? and 
-      status = 'published'`,
-    acronym,
-  );
-
-  const updates = {
-    status: "published",
-    outdated: false,
-    outdated_reminder: false,
-    publish_by: userId,
-    publish_time: new Date(),
-    cohort_activity_log: [
-      {
-        user_id: userId,
-        activity: "published",
-      },
-    ],
-  };
-
-  await saveCohort(mysql, updates, id, user);
-  response.json(true);
 });
 
-router.post("/reject/:id", function (request, response) {
-  const { app, params, body, user } = request;
-  const id = params ? params.id : undefined; // can be undefined (for new cohorts)
-  const userId = user.id;
-
-  if (!/SystemAdmin/.test(user.role)) {
-    return response.status(401).json("Unauthorized").end();
+router.post("/reject/:id", async (req, res) => {
+  if (req.user.role !== "SystemAdmin") return res.status(401).json("Unauthorized");
+  try {
+    const [result] = await req.app.locals.mysql.query("CALL reject_cohort_status(?, ?, ?)", [
+      req.params.id,
+      req.user.id,
+      req.body.notes,
+    ]);
+    if (result?.[0]?.rowAffacted !== 1) throw new Error("Rejection failed");
+    res.json(true);
+  } catch (error) {
+    req.app.locals.logger.error({ code: error.code, message: "Rejection failed" });
+    res.status(500).json(false);
   }
-  const { notes } = body;
-  // const updates = {
-  //     status: 'rejected',
-  //     cohort_activity_log: [{
-  //         user_id: userId,
-  //         activity: 'rejected',
-  //         notes,
-  //     }]
-  // }
-
-  // await saveCohort(mysql, updates, id, session.user);
-  // response.json(true);
-
-  let func = "reject_cohort_status";
-  let params1 = [];
-  params1.push(id, userId, notes);
-  mysql.callProcedure(func, params1, function (result) {
-    if (result && result[0] && result[0][0].rowAffacted > 0) response.json(true);
-    else response.json(false);
-  });
 });
 
 export default router;

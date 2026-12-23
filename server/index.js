@@ -17,7 +17,6 @@ import { createLogger } from "./service/logger.js";
 import morgan from "morgan";
 import fs from "fs";
 import rfs from "rotating-file-stream";
-import fileUpload from "express-fileupload";
 import session from "./service/session.js";
 import UserManager from "./service/auth/userManager.js";
 
@@ -106,7 +105,6 @@ export async function createApp() {
       limit: "4mb", // 100kb default is too small
     }),
   );
-  app.use(fileUpload());
   app.use(methodOverride());
   app.use(cookieParser());
   app.use(session);
