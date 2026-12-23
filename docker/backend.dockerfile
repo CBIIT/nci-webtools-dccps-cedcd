@@ -12,7 +12,7 @@ WORKDIR /app/server
 
 COPY server/package.json server/package-lock.json ./
 
-RUN npm install \
+RUN npm ci --omit=dev \
     && rm -rf /usr/lib/nodejs24/lib/node_modules/npm /usr/bin/npm* /usr/bin/npx*
 
 # Remove Python 3.9 and its dependents (including dnf/yum) after all package installs.

@@ -15,7 +15,8 @@ RUN chmod 700 /usr/bin/python3.9
 WORKDIR /app/client
 
 COPY client/package.json client/package-lock.json ./
-RUN npm ci
+# SheetJS is a direct tarball dependency pinned by URL and integrity in the lockfile.
+RUN npm ci --allow-remote=root
 
 COPY client/ ./
 

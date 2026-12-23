@@ -1,10 +1,10 @@
-node_modules
+**/node_modules
 npm-debug.log
 .git
 .gitignore
-.env
-.env.local
-.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
 *.log
 deploy/log/*
 deploy/data/*
@@ -16,7 +16,6 @@ deploy/data/*
 *~
 coverage
 .nyc_output
-client/node_modules
 client/build
 client/www
 README.md
