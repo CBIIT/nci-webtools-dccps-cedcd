@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Reminder from "../Tooltip/Tooltip";
 import { useSelector, useDispatch } from "react-redux";
-import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
+import useSaveSection from "../Questionnaire/useSaveSection";
 import DatePicker from "react-datepicker";
 import allactions from "../../actions";
 //import validator from '../../validators'
@@ -28,7 +28,6 @@ const EnrollmentCountsForm = ({ ...props }) => {
   const section = useSelector((state) => state.sectionReducer);
   const errors = useSelector((state) => state.enrollmentCountErrorReducer);
   const cohortID = useSelector((state) => state.cohortIDReducer);
-  const cohortStatus = useSelector((state) => state.cohortStatusReducer);
   const userSession = useSelector((state) => state.user);
   const dispatch = useDispatch();
   const isReadOnly = props.isReadOnly;
@@ -42,7 +41,6 @@ const EnrollmentCountsForm = ({ ...props }) => {
   const [proceed, setProceed] = useState(false);
   const [saved, setSaved] = useState(false);
   const [activePanel, setActivePanel] = useState("panelA");
-  const navigateToCohort = useNavigateToCohort();
   //const cohortId = +window.location.pathname.split('/').pop();
   //const [errors, setErrors] = useState({mostRecentDate: 'please provide a value'})
   function updateCells(cellid, amount) {
@@ -158,60 +156,16 @@ const EnrollmentCountsForm = ({ ...props }) => {
     }
   };
 
-  const saveEnrollment = (id = cohortID, goNext = proceed || false) => {
-    let userID = userSession.id;
+  const saveSection = useSaveSection("B", enrollmentCount, {
+    setSuccessMsg,
+    setFailureMsg,
+    sectionPicker: props.sectionPicker,
+  });
 
-    let enrollmentCountBody = enrollmentCount;
-    enrollmentCountBody["userID"] = userID;
-
-    fetch(`/api/questionnaire/upsert_enrollment_counts/${id}`, {
-      method: "POST",
-      body: JSON.stringify(enrollmentCountBody),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === 200) {
-          dispatch(setHasUnsavedChanges(false));
-          if (Object.entries(errors).length === 0)
-            dispatch(allactions.sectionActions.setSectionStatus("B", "complete"));
-          else {
-            dispatch(allactions.sectionActions.setSectionStatus("B", "incomplete"));
-          }
-          if (result.data) {
-            if (result.data.duplicated_cohort_id && result.data.duplicated_cohort_id != cohortID) {
-              dispatch(fetchCohort(result.data.duplicated_cohort_id));
-              // if cohort_id changed, refresh section status
-              let secStatusList = result.data.sectionStatusList;
-              if (secStatusList && secStatusList.length > 0)
-                secStatusList.map((item, idx) => {
-                  dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
-                });
-              dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              navigateToCohort(result.data.duplicated_cohort_id);
-              // window.history.pushState(null, 'Cancer Epidemiology Descriptive Cohort Database (CEDCD)', window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id))
-            } else {
-              dispatch(fetchCohort(cohortID));
-            }
-            if (result.data.status && result.data.status != cohortStatus) {
-              dispatch({ type: "SET_COHORT_STATUS", value: result.data.status });
-            }
-          }
-          if (!goNext) setSuccessMsg(true);
-          else props.sectionPicker("C");
-        } else {
-          setSuccessMsg(true);
-        }
-      });
-  };
   const handleSave = () => {
     setSaved(true);
     if (Object.entries(errors).length === 0) {
-      enrollmentCount.sectionBStatus = "complete";
-      dispatch(allactions.enrollmentCountActions.setSectionBStatus("complete"));
-      saveEnrollment(cohortID);
+      saveSection("complete");
     } else {
       //setDisplay('1')
       setModalShow(true);
@@ -222,9 +176,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
   const handleSaveContinue = () => {
     setSaved(true);
     if (Object.entries(errors).length === 0) {
-      enrollmentCount.sectionBStatus = "complete";
-      dispatch(allactions.enrollmentCountActions.setSectionBStatus("complete"));
-      saveEnrollment(cohortID, true);
+      saveSection("complete", "C");
     } else {
       setModalShow(true);
       setProceed(true);
@@ -236,17 +188,12 @@ const EnrollmentCountsForm = ({ ...props }) => {
   };
 
   const confirmSaveStay = () => {
-    enrollmentCount.sectionBStatus = "incomplete";
-
-    dispatch(allactions.enrollmentCountActions.setSectionBStatus("incomplete"));
-    saveEnrollment(cohortID);
+    saveSection("incomplete");
     setModalShow(false);
   };
 
   const confirmSaveContinue = () => {
-    enrollmentCount.sectionBStatus = "incomplete";
-    dispatch(allactions.enrollmentCountActions.setSectionBStatus("incomplete"));
-    saveEnrollment(cohortID, true);
+    saveSection("incomplete", "C");
     setModalShow(false);
   };
 

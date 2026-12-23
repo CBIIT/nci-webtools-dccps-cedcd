@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
+import useSaveSection from "../Questionnaire/useSaveSection";
 import allactions from "../../actions";
 import Messenger from "../Snackbar/Snackbar";
 import CenterModal from "../controls/modal/modal";
@@ -21,7 +21,6 @@ const MajorContentForm = ({ ...props }) => {
   const majorContent = useSelector((state) => state.majorContentReducer);
   const section = useSelector((state) => state.sectionReducer);
   const errors = useSelector((state) => state.majorContentErrorReducer);
-  const cohortStatus = useSelector((state) => state.cohortStatusReducer);
   const cohortId = useSelector((state) => state.cohortIDReducer);
   const userSession = useSelector((state) => state.user);
   const dispatch = useDispatch();
@@ -36,7 +35,6 @@ const MajorContentForm = ({ ...props }) => {
   const [reviewModalShow, setReviewModalShow] = useState(false);
   const [hasErrors, setHasErrors] = useState(false);
   const [proceed, setProceed] = useState(false);
-  const navigateToCohort = useNavigateToCohort();
 
   //const cohortId = +window.location.pathname.split('/').pop();
 
@@ -511,61 +509,18 @@ const MajorContentForm = ({ ...props }) => {
     }
   };
 
-  const saveMajorContent = (id, errorsRemain = true, goNext = proceed || false) => {
-    let userID = userSession.id;
-
-    let majorContentBody = majorContent;
-    majorContentBody["userID"] = userID;
-
-    fetch(`/api/questionnaire/update_major_content/${id}`, {
-      method: "POST",
-      body: JSON.stringify(majorContentBody),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === 200) {
-          dispatch(setHasUnsavedChanges(false));
-          if (!errorsRemain) dispatch(allactions.sectionActions.setSectionStatus("C", "complete"));
-          else {
-            dispatch(allactions.sectionActions.setSectionStatus("C", "incomplete"));
-          }
-          if (result.data) {
-            if (result.data.duplicated_cohort_id && result.data.duplicated_cohort_id != cohortId) {
-              dispatch(fetchCohort(result.data.duplicated_cohort_id));
-              // if cohort_id changed, refresh section status
-              let secStatusList = result.data.sectionStatusList;
-              if (secStatusList && secStatusList.length > 0)
-                secStatusList.map((item, idx) => {
-                  dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
-                });
-              dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              navigateToCohort(result.data.duplicated_cohort_id);
-            } else {
-              dispatch(fetchCohort(cohortId));
-            }
-            if (result.data.status && result.data.status != cohortStatus) {
-              dispatch({ type: "SET_COHORT_STATUS", value: result.data.status });
-            }
-          }
-          if (!goNext) setSuccessMsg(true);
-          else props.sectionPicker("D");
-        } else {
-          setFailureMsg(true);
-        }
-      });
-  };
+  const saveSection = useSaveSection("C", majorContent, {
+    setSuccessMsg,
+    setFailureMsg,
+    sectionPicker: props.sectionPicker,
+  });
 
   const handleSave = () => {
     setSaved(true);
     let errorsRemain = refreshErrors();
 
     if (!errorsRemain) {
-      majorContent.sectionCStatus = "complete";
-      dispatch(allactions.majorContentActions.setSectionCStatus("complete"));
-      saveMajorContent(cohortId, errorsRemain);
+      saveSection("complete");
     } else {
       setModalShow(true);
       setProceed(false);
@@ -577,9 +532,7 @@ const MajorContentForm = ({ ...props }) => {
     let errorsRemain = refreshErrors();
 
     if (!errorsRemain) {
-      majorContent.sectionCStatus = "complete";
-      dispatch(allactions.majorContentActions.setSectionCStatus("complete"));
-      saveMajorContent(cohortId, errorsRemain, true);
+      saveSection("complete", "D");
     } else {
       setModalShow(true);
       setProceed(true);
@@ -591,16 +544,12 @@ const MajorContentForm = ({ ...props }) => {
   };
 
   const confirmSaveStay = () => {
-    majorContent.sectionCStatus = "incomplete";
-    dispatch(allactions.majorContentActions.setSectionCStatus("incomplete"));
-    saveMajorContent(cohortId);
+    saveSection("incomplete");
     setModalShow(false);
   };
 
   const confirmSaveContinue = () => {
-    majorContent.sectionCStatus = "incomplete";
-    dispatch(allactions.majorContentActions.setSectionCStatus("incomplete"));
-    saveMajorContent(cohortId, true, true);
+    saveSection("incomplete", "D");
     setModalShow(false);
   };
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import DatePicker from "react-datepicker";
@@ -10,7 +10,7 @@ import Table from "react-bootstrap/Table";
 import Container from "react-bootstrap/Container";
 import Button from "react-bootstrap/Button";
 import ButtonGroup from "react-bootstrap/ButtonGroup";
-import { postJSON } from "../../services/query";
+import { saveQuestionnaireSection } from "../../services/query";
 import allactions from "../../actions";
 import { fetchCohort } from "../../reducers/cohort";
 import { parseISO, format } from "date-fns";
@@ -42,7 +42,6 @@ const CancerInfoForm = ({ ...props }) => {
   const isReadOnly = props.isReadOnly;
 
   const cohortId = useSelector((state) => state.cohortIDReducer) || props.cohortId;
-  const cohortStatus = useSelector((state) => state.cohortStatusReducer);
   const userSession = useSelector((state) => state.user);
 
   const [activePanel, setActivePanel] = useState("panelA");
@@ -62,8 +61,15 @@ const CancerInfoForm = ({ ...props }) => {
     const formValues = getUpdatedFormValues({ ...form, [key]: value });
     setErrors(getValidationErrors(formValues));
     dispatch(mergeCancerInfoFormValues(formValues));
+    dispatch(setHasUnsavedChanges(true));
   };
   const navigateToCohort = useNavigateToCohort();
+  const pendingSave = useRef(null);
+  useEffect(() => {
+    return () => {
+      pendingSave.current = null;
+    };
+  }, [cohortId]);
 
   const lookupMap = {
     female: lookup && lookup.gender.find((e) => e.gender === "Female"),
@@ -368,8 +374,7 @@ const CancerInfoForm = ({ ...props }) => {
 
     async function onConfirm() {
       updateModal({ show: false });
-      await saveCohort();
-      props.sectionPicker("E");
+      if (await saveCohort()) props.sectionPicker("E");
     }
 
     if (!hasErrors) {
@@ -396,14 +401,18 @@ const CancerInfoForm = ({ ...props }) => {
   };
 
   async function saveCohort() {
+    if (pendingSave.current) return false;
+    setSuccessMsg(false);
+    setFailureMsg(false);
     let errors = getValidationErrors(form);
     let hasErrors = Object.entries(errors).length > 0;
     setErrors(errors);
     setSubmitted(true);
 
+    const request = Symbol();
+    pendingSave.current = request;
     try {
-      let info = { ...form };
-      let id = +cohortId;
+      const info = { ...form };
 
       if (info.ci_confirmed_cancer_date) {
         const dateTime = info.ci_confirmed_cancer_date.getTime();
@@ -414,50 +423,47 @@ const CancerInfoForm = ({ ...props }) => {
         info.ci_confirmed_cancer_year = null;
       }
 
-      const cancerCounts = Object.entries(counts).map(([key, value]) => {
-        let [cohort_id, cancer_id, race_id, ethnicity_id, gender_id, case_type_id] = key.split("_");
-        let cancer_counts = value;
-        return { cohort_id, cancer_id, race_id, ethnicity_id, gender_id, case_type_id, cancer_counts };
+      // The transaction resolves the writable cohort, including a newly copied draft.
+      const cancerCounts = Object.entries(counts).map(([key, cancer_counts]) => {
+        const [, cancer_id, race_id, ethnicity_id, gender_id, case_type_id] = key.split("_").map(Number);
+        return { cancer_id, race_id, ethnicity_id, gender_id, case_type_id, cancer_counts };
       });
-
-      const result = await postJSON(`/api/questionnaire/update_cancer_info/${id}`, [info]);
-      if (result && result.data) {
-        const { duplicated_cohort_id, status } = result.data;
-        if (status && status != cohortStatus) {
-          dispatch({ type: "SET_COHORT_STATUS", value: status });
-          if (duplicated_cohort_id && +duplicated_cohort_id !== id) id = duplicated_cohort_id;
-        }
-        let sectionStatusList = result.data.sectionStatusList;
-        if (sectionStatusList && sectionStatusList.length > 0)
-          sectionStatusList.forEach((item, idx) => {
-            dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
-          });
+      const status = hasErrors ? "incomplete" : "complete";
+      const { data } = await saveQuestionnaireSection(`/api/questionnaire/update_cancer_section/${cohortId}`, {
+        info,
+        counts: cancerCounts,
+        status,
+      });
+      if (pendingSave.current !== request) return false;
+      const id = data?.duplicated_cohort_id;
+      if (
+        !Number.isSafeInteger(id) ||
+        id < 1 ||
+        data.status !== "draft" ||
+        !Array.isArray(data.sectionStatusList) ||
+        !data.sectionStatusList.every((item) => item?.page_code && item.status) ||
+        data.sectionStatusList.find((item) => item.page_code === "D")?.status !== status
+      ) {
+        throw new Error("Could not confirm the cancer section save");
       }
-      await postJSON(`/api/questionnaire/update_cancer_count/${id}`, cancerCounts);
 
-      await postJSON(`/api/questionnaire/cohort/${id}`, {
-        cohort_edit_status: [
-          {
-            page_code: "D",
-            status: hasErrors ? "incomplete" : "complete",
-          },
-        ],
-      });
-
-      if (id != cohortId) {
-        dispatch(setHasUnsavedChanges(false));
+      dispatch(setHasUnsavedChanges(false));
+      dispatch({ type: "SET_COHORT_STATUS", value: data.status });
+      for (const item of data.sectionStatusList) {
+        dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
+      }
+      if (id !== +cohortId) {
         dispatch(allactions.cohortIDAction.setCohortId(id));
         navigateToCohort(id);
-        // window.history.pushState(null, 'Cancer Epidemiology Descriptive Cohort Database (CEDCD)', window.location.pathname.replace(/\d+$/, id));
       }
-
       dispatch(fetchCohort(id));
       setSuccessMsg(true);
-    } catch (e) {
-      console.log(e);
-      setFailureMsg(true);
+      return true;
+    } catch {
+      if (pendingSave.current === request) setFailureMsg(true);
+      return false;
     } finally {
-      dispatch(allactions.sectionActions.setSectionStatus("D", hasErrors ? "incomplete" : "complete"));
+      if (pendingSave.current === request) pendingSave.current = null;
     }
   }
 
@@ -472,7 +478,6 @@ const CancerInfoForm = ({ ...props }) => {
         onChange={(e) => {
           if (isReadOnly) return false;
           setFormValue(e.target.name, type === "checkbox" ? (e.target.checked ? 1 : 0) : +e.target.value);
-          dispatch(setHasUnsavedChanges(true));
           if (onChange) onChange(e);
         }}
         readOnly={isReadOnly}

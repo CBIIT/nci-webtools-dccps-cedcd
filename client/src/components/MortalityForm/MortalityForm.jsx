@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
+import useSaveSection from "../Questionnaire/useSaveSection";
 import classNames from "classnames";
 import allactions from "../../actions";
 import validator from "../../validators";
@@ -31,7 +31,6 @@ const MortalityForm = ({ ...props }) => {
   const section = useSelector((state) => state.sectionReducer);
   const dispatch = useDispatch();
   const cohortId = useSelector((state) => state.cohortIDReducer);
-  const cohortStatus = useSelector((state) => state.cohortStatusReducer);
   const userSession = useSelector((state) => state.user);
   const [successMsg, setSuccessMsg] = useState(false);
   const [failureMsg, setFailureMsg] = useState(false);
@@ -49,7 +48,6 @@ const MortalityForm = ({ ...props }) => {
       ...activePanels,
       [name]: !activePanels[name],
     });
-  const navigateToCohort = useNavigateToCohort();
 
   const radioError = "Please choose one";
 
@@ -241,54 +239,16 @@ const MortalityForm = ({ ...props }) => {
     return !Object.values(copy).some((x) => x !== undefined && x !== "");
   };
 
-  const saveMortality = (id = cohortId, proceed = false, complete) => {
-    let user_id = userSession.id;
-    const copy = { ...mortality, sectionEStatus: complete, userID: user_id };
-
-    fetch(`/api/questionnaire/update_mortality/${id}`, {
-      method: "POST",
-      body: JSON.stringify(copy),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === 200) {
-          dispatch(setHasUnsavedChanges(false));
-          if (result.data) {
-            if (result.data.duplicated_cohort_id && result.data.duplicated_cohort_id != cohortId) {
-              dispatch(fetchCohort(result.data.duplicated_cohort_id));
-              // if cohort_id changed, refresh section status
-              let secStatusList = result.data.sectionStatusList;
-              if (secStatusList && secStatusList.length > 0)
-                secStatusList.map((item, idx) => {
-                  dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
-                });
-              dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              navigateToCohort(result.data.duplicated_cohort_id);
-              // window.history.pushState(null, 'Cancer Epidemiology Descriptive Cohort Database (CEDCD)', window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id))
-            } else dispatch(fetchCohort(cohortId));
-            if (result.data.status && result.data.status != cohortStatus) {
-              dispatch({ type: "SET_COHORT_STATUS", value: result.data.status });
-              //dispatch(fetchCohort(result.data.duplicated_cohort_id)) /* if result.data.status present, duplicated_cohort_id is too */
-            }
-          }
-          if (!proceed) {
-            setSuccessMsg(true);
-          } else props.sectionPicker("F");
-        } else {
-          setSuccessMsg(true);
-        }
-      });
-  };
+  const saveSection = useSaveSection("E", mortality, {
+    setSuccessMsg,
+    setFailureMsg,
+    sectionPicker: props.sectionPicker,
+  });
 
   const handleSave = () => {
     setSaved(true);
     if (validateInput()) {
-      dispatch(allactions.mortalityActions.setSectionEStatus("complete"));
-      dispatch(allactions.sectionActions.setSectionStatus("E", "complete"));
-      saveMortality(cohortId, false, "complete");
+      saveSection("complete");
     } else {
       setModalShow(true);
       setProceed(false);
@@ -298,9 +258,7 @@ const MortalityForm = ({ ...props }) => {
   const handleSaveContinue = () => {
     setSaved(true);
     if (validateInput()) {
-      dispatch(allactions.mortalityActions.setSectionEStatus("complete"));
-      dispatch(allactions.sectionActions.setSectionStatus("E", "complete"));
-      saveMortality(cohortId, true, "complete");
+      saveSection("complete", "F");
     } else {
       setModalShow(true);
       setProceed(true);
@@ -312,17 +270,13 @@ const MortalityForm = ({ ...props }) => {
   };
 
   const confirmSaveStay = () => {
-    dispatch(allactions.mortalityActions.setSectionEStatus("incomplete"));
-    dispatch(allactions.sectionActions.setSectionStatus("E", "incomplete"));
-    saveMortality(cohortId, false, "incomplete");
+    saveSection("incomplete");
 
     setModalShow(false);
   };
 
   const confirmSaveContinue = () => {
-    dispatch(allactions.mortalityActions.setSectionEStatus("incomplete"));
-    dispatch(allactions.sectionActions.setSectionStatus("E", "incomplete"));
-    saveMortality(cohortId, true, "incomplete");
+    saveSection("incomplete", "F");
 
     setModalShow(false);
   };

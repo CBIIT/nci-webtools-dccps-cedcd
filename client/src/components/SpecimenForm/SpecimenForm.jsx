@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
+import useSaveSection from "../Questionnaire/useSaveSection";
 import Container from "react-bootstrap/Container";
 import Table from "react-bootstrap/Table";
 import Form from "react-bootstrap/Form";
@@ -25,14 +25,12 @@ import { reject } from "lodash";
 
 const SpecimenForm = ({ ...props }) => {
   const cohortId = useSelector((state) => state.cohortIDReducer);
-  const cohortStatus = useSelector((state) => state.cohortStatusReducer);
   const dispatch = useDispatch();
   const errors = useSelector((state) => state.specimenInfoErrorReducer);
   const isReadOnly = props.isReadOnly;
   const lookup = useSelector((state) => state.lookupReducer);
   const specimen = useSelector((state) => state.specimenReducer);
   const section = useSelector((state) => state.sectionReducer);
-  const navigateToCohort = useNavigateToCohort();
   const userSession = useSelector((state) => state.user);
 
   const [activePanel, setActivePanel] = useState("panelA");
@@ -163,14 +161,14 @@ const SpecimenForm = ({ ...props }) => {
 
   const handleApprove = async () => {
     let success;
-
+    setUpdateStatusDisabled(true);
     try {
-      success = await postJSON(`/api/questionnaire/approve/${cohortId}`);
+      success = (await postJSON(`/api/questionnaire/approve/${cohortId}`)) === true;
     } catch (e) {
       console.log(e);
       success = false;
     } finally {
-      setUpdateStatusDisabled(true);
+      setUpdateStatusDisabled(success);
       updateMessage({
         show: true,
         type: success ? "success" : "warning",
@@ -179,22 +177,21 @@ const SpecimenForm = ({ ...props }) => {
           : `The cohort could not be published due to an internal error.`,
       });
       dispatch(fetchCohort(cohortId));
-      sendEmail("/templates/email-publish-template.html", "CEDCD Cohort Review Approved - ", "published");
+      if (success) sendEmail("/templates/email-publish-template.html", "CEDCD Cohort Review Approved - ", "published");
       setReviewApproveModalShow(false);
     }
   };
 
   async function handleReject() {
     let success;
-
+    setUpdateStatusDisabled(true);
     try {
-      success = await postJSON(`/api/questionnaire/reject/${cohortId}`, { notes: rejectionModal.notes });
+      success = (await postJSON(`/api/questionnaire/reject/${cohortId}`, { notes: rejectionModal.notes })) === true;
     } catch (e) {
       console.log(e);
       success = false;
     } finally {
-      // success && sendEmail('/templates/email-reject-template.html', 'CEDCD Cohort Rejected - ', 'rejected')
-      setUpdateStatusDisabled(true);
+      setUpdateStatusDisabled(success);
       updateMessage({
         show: true,
         type: success ? "success" : "warning",
@@ -205,7 +202,7 @@ const SpecimenForm = ({ ...props }) => {
 
       updateRejectionModal({ show: false });
       dispatch(fetchCohort(cohortId));
-      sendEmail("/templates/email-reject-template.html", "CEDCD Cohort Review Rejected - ", "rejected");
+      if (success) sendEmail("/templates/email-reject-template.html", "CEDCD Cohort Review Rejected - ", "rejected");
     }
   }
 
@@ -636,52 +633,11 @@ const SpecimenForm = ({ ...props }) => {
     dispatch(allactions.specimenErrorActions.bioMemberOfMetabolomicsStudies(true));
   };
 
-  const saveSpecimen = (id = 79, errorsRemain = true, proceed = false) => {
-    let userID = userSession.id;
-    let specimenBody = specimen;
-    specimenBody["userID"] = userID;
-
-    fetch(`/api/questionnaire/update_specimen/${id}`, {
-      method: "POST",
-      body: JSON.stringify(specimenBody),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === 200) {
-          dispatch(setHasUnsavedChanges(false));
-          if (!errorsRemain) dispatch(allactions.sectionActions.setSectionStatus("G", "complete"));
-          else {
-            dispatch(allactions.sectionActions.setSectionStatus("G", "incomplete"));
-          }
-          if (result.data) {
-            if (result.data.duplicated_cohort_id && result.data.duplicated_cohort_id != cohortId) {
-              dispatch(fetchCohort(result.data.duplicated_cohort_id));
-              // if cohort_id changed, refresh section status
-              let secStatusList = result.data.sectionStatusList;
-              if (secStatusList && secStatusList.length > 0)
-                secStatusList.map((item, idx) => {
-                  dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
-                });
-              dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              navigateToCohort(result.data.duplicated_cohort_id);
-              // window.history.pushState(null, 'Cancer Epidemiology Descriptive Cohort Database (CEDCD)', window.location.pathname.replace(/\d+$/, result.data.duplicated_cohort_id))
-            } else dispatch(fetchCohort(cohortId));
-            if (result.data.status && result.data.status != cohortStatus) {
-              dispatch({ type: "SET_COHORT_STATUS", value: result.data.status });
-              //dispatch(fetchCohort(result.data.duplicated_cohort_id)) /* if result.data.status present, duplicated_cohort_id is too */
-            }
-          }
-          if (!proceed) {
-            setSuccessMsg(true);
-          } else props.sectionPicker("G");
-        } else {
-          setFailureMsg(true);
-        }
-      });
-  };
+  const saveSection = useSaveSection("G", specimen, {
+    setSuccessMsg,
+    setFailureMsg,
+    sectionPicker: props.sectionPicker,
+  });
 
   const handleSave = () => {
     setSaved(true);
@@ -695,9 +651,7 @@ const SpecimenForm = ({ ...props }) => {
     }
 
     if (!errorsRemain) {
-      specimen.sectionGStatus = "complete";
-      dispatch(allactions.specimenActions.setSectionGStatus("complete"));
-      saveSpecimen(cohortId, errorsRemain);
+      saveSection("complete");
     } else {
       //setDisplay('block')
       setModalShow(true);
@@ -709,9 +663,7 @@ const SpecimenForm = ({ ...props }) => {
   };
 
   const confirmSaveStay = () => {
-    specimen.sectionGStatus = "incomplete";
-    dispatch(allactions.specimenActions.setSectionGStatus("incomplete"));
-    saveSpecimen(cohortId);
+    saveSection("incomplete");
     setModalShow(false);
   };
 
@@ -1063,7 +1015,7 @@ const SpecimenForm = ({ ...props }) => {
             <Button
               className="col-lg-2 col-md-6"
               variant="primary"
-              disabled={!rejectionModal.notes}
+              disabled={updateStatusDisabled || !rejectionModal.notes}
               onClick={handleReject}>
               Save
             </Button>
@@ -1108,7 +1060,11 @@ const SpecimenForm = ({ ...props }) => {
             <Button variant="secondary" className="col-lg-2 col-md-6" onClick={(_) => setReviewApproveModalShow(false)}>
               Cancel
             </Button>
-            <Button variant="primary" className="col-lg-2 col-md-6" onClick={(_) => handleApprove()}>
+            <Button
+              variant="primary"
+              className="col-lg-2 col-md-6"
+              disabled={updateStatusDisabled}
+              onClick={handleApprove}>
               Publish
             </Button>
           </div>

@@ -1,37 +1,54 @@
-import { useCallback } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useCallback, useEffect } from "react";
+import { useStore } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { setUser, updateUser } from "../../reducers/user";
 
-// Saving a published cohort creates a draft copy with a new id. Moves the questionnaire to that id
-// with one history entry. The user's cohort list is refreshed first, because Questionnaire only
-// lets a CohortAdmin open cohorts on that list.
+async function refreshSession(store, session) {
+  try {
+    const response = await fetch("/api/user-session");
+    if (!response.ok) return;
+    const result = await response.json();
+    // A later session update (including logout) takes precedence.
+    if (store.getState().user !== session) return;
+    if (result?.user?.role) store.dispatch(setUser(result.user));
+    else if (result === null || result?.authenticated === false) store.dispatch(setUser({}));
+  } catch (error) {
+    console.warn("Could not refresh the session after saving the draft", error);
+  }
+}
+
+// Only called with the draft ID returned by a successful questionnaire save.
 export default function useNavigateToCohort() {
-  const dispatch = useDispatch();
+  const store = useStore();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const cohorts = useSelector((state) => state.user?.cohorts);
+  const { pathname, state } = useLocation();
+
+  // The server returns just one editable ID per acronym. Refresh only after
+  // the new route commits, even when Save & Continue changes the mounted form.
+  useEffect(() => {
+    if (!state?.draftFrom) return;
+    const { cohorts } = store.getState().user;
+    if (!cohorts?.some((c) => +c.id === state.draftFrom)) return;
+    // Keep just the draft if the refresh fails, including when the user goes Back.
+    store.dispatch(updateUser({ cohorts: cohorts.filter((c) => +c.id !== state.draftFrom) }));
+    refreshSession(store, store.getState().user);
+  }, [state, store]);
 
   return useCallback(
-    async (newCohortId) => {
-      let refreshed = false;
-      try {
-        const response = await fetch("/api/user-session");
-        const user = (await response.json())?.user;
-        if (user?.role) {
-          dispatch(setUser(user));
-          refreshed = true;
-        }
-      } catch (e) {
-        console.log(e);
+    (newCohortId) => {
+      const match = pathname.match(/^(.*\/)(\d+)\/?$/);
+      if (!match) return;
+      const [, base, currentId] = match;
+      const { cohorts = [] } = store.getState().user;
+      const current = cohorts.find((c) => +c.id === +currentId);
+
+      // Bridge the two routes only for an already assigned cohort. Otherwise
+      // Questionnaire would briefly render the picker and reset the next form.
+      if (current && !cohorts.some((c) => +c.id === +newCohortId)) {
+        store.dispatch(updateUser({ cohorts: [...cohorts, { ...current, id: +newCohortId }] }));
       }
-      if (!refreshed && cohorts && !cohorts.some((c) => +c.id === +newCohortId)) {
-        const currentId = pathname.match(/(\d+)$/)?.[1];
-        const current = cohorts.find((c) => +c.id === +currentId);
-        dispatch(updateUser({ cohorts: [...cohorts, { ...current, id: +newCohortId }] }));
-      }
-      navigate(pathname.replace(/\d+$/, newCohortId));
+      navigate(base + newCohortId, { state: { draftFrom: +currentId } });
     },
-    [dispatch, navigate, pathname, cohorts],
+    [store, navigate, pathname],
   );
 }
