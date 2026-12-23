@@ -8,6 +8,12 @@ import "./AddNewCohort.css";
 import Button from "react-bootstrap/Button";
 import Form from "react-bootstrap/Form";
 import Col from "react-bootstrap/Col";
+import { uniqBy } from "lodash";
+
+// Assignments use acronyms. A published cohort and its draft can have different names.
+function cohortOptions(rows) {
+  return uniqBy(rows, "acronym").map(({ acronym, name }) => ({ value: acronym, label: acronym, name }));
+}
 
 const EditUser = ({ ...props }) => {
   const [activeStatus, setActiveStatus] = useState("Y");
@@ -51,9 +57,6 @@ const EditUser = ({ ...props }) => {
   });
 
   useEffect(() => {
-    //  setAllCohortList(lookup.allcohortlist.map((item, idx) => ({ value: item.acronym, label: item.acronym, name: item.name })))
-    // const allCohorts = lookup.allcohortlist.map((item, idx) => ({ value: item.acronym, label: item.acronym, name: item.name }))
-
     const fetchUserData = async function () {
       const result = await fetch(`/api/managecohort/getUserProfile/${userId}`, {
         method: "POST",
@@ -68,11 +71,7 @@ const EditUser = ({ ...props }) => {
         setExistingList(result.data.emailList);
         let resultStatus = result.data.result[0].total;
 
-        const allCohorts = result.data.cohortList.map((item, idx) => ({
-          value: item.acronym,
-          label: item.acronym,
-          name: item.name,
-        }));
+        const allCohorts = cohortOptions(result.data.cohortList);
 
         setAllCohortList(allCohorts);
 
@@ -128,12 +127,7 @@ const EditUser = ({ ...props }) => {
       }).then((res) => res.json());
 
       setExistingList(result.data.emailList);
-      let alls = result.data.cohortList.map((item, idx) => ({
-        value: item.acronym,
-        label: item.acronym,
-        name: item.name,
-      }));
-      setAllCohortList(alls);
+      setAllCohortList(cohortOptions(result.data.cohortList));
     };
 
     if (!isNew) {

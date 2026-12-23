@@ -2,6 +2,7 @@ import React, { Component } from "react";
 import { Link } from "react-router-dom";
 import PageSummary from "../PageSummary/PageSummary";
 import Paging from "../Paging/Paging";
+import { paginate } from "./paginate";
 import TableHeaderManageUser from "./TableHeaderManageUser";
 import PageSizeSelect from "../controls/PageSizeSelect";
 import "./ManageCohort.css";
@@ -42,12 +43,12 @@ class ManageUser extends Component {
     if (!isNull(userStatus)) filter.userStatus = userStatus;
     if (!isNull(userNameSearch)) filter.userNameSearch = userNameSearch;
 
-    let list = filter.userStatus === "Y" ? state.dataList.filter((item) => item.active_status === "Y") : state.dataList;
+    let list = filter.userStatus === "Y" ? state.dataList.filter((item) => item.active_status === "Y") : [...state.dataList];
 
     if (!["", "", undefined, null].includes(filter.userNameSearch))
       list = list.filter(function (item) {
-        if (item.name.toLowerCase().includes(filter.userNameSearch.toLowerCase())) return true;
-        if (item.email.toLowerCase().includes(filter.userNameSearch.toLowerCase())) return true;
+        if ((item.name || "").toLowerCase().includes(filter.userNameSearch.toLowerCase())) return true;
+        if ((item.email || "").toLowerCase().includes(filter.userNameSearch.toLowerCase())) return true;
         return false;
       });
 
@@ -62,7 +63,8 @@ class ManageUser extends Component {
 
     if (["name", "action"].includes(orderBy.column)) {
       list = list.sort((a, b) => {
-        return orderBy.order === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+        const byName = (a.name || "").localeCompare(b.name || "");
+        return orderBy.order === "asc" ? byName : -byName;
       });
     } else if ("last_login".includes(orderBy.column)) {
       list = list.sort((a, b) => {
@@ -90,42 +92,7 @@ class ManageUser extends Component {
       });
     }
 
-    // pageIndex=== 0 means ViewAll
-    // pageIndex=== -1 means ViewLess (disable ViewAll)
-    let paging = state.pageInfo;
-    if (!isNull(pageIndex) && pageIndex > 0) paging.page = pageIndex;
-    if (!isNull(pageSize)) {
-      paging.pageSize = pageSize;
-      paging.page = 1;
-    }
-    const lastPage = paging.page == 0 ? state.lastPage : paging.page;
-    let startIndex = 0;
-    let endIndex = pageIndex === 0 ? list.length : +paging.pageSize;
-    if (pageIndex > 0) {
-      startIndex = (paging.page - 1) * paging.pageSize;
-      endIndex = paging.page * paging.pageSize;
-    } else if (pageIndex === -1) {
-      startIndex = (lastPage - 1) * paging.pageSize;
-      endIndex = lastPage * paging.pageSize;
-    }
-    if (list.length > 0) {
-      paging.total = list.length;
-    }
-    if (startIndex >= paging.total) {
-      startIndex = 0;
-      endIndex = list.length;
-    }
-
-    paging.page = pageIndex === 0 ? 0 : pageIndex === -1 ? state.lastPage : paging.page;
-
-    this.setState({
-      filter: filter,
-      viewAllFlag: pageIndex === 0,
-      list: list.slice(startIndex, endIndex),
-      orderBy: orderBy,
-      pageInfo: paging,
-      lastPage: pageIndex > -1 ? lastPage : pageIndex,
-    });
+    this.setState({ filter, orderBy, ...paginate(list, state, pageIndex, pageSize) });
   }
 
   handleUserPageSizeChange = (e) => {
@@ -145,14 +112,9 @@ class ManageUser extends Component {
     this.refreshDataList(i, null, null, null, null);
   }
 
-  loadingData = (next) => {
-    const state = Object.assign({}, this.state);
-    let reqBody = {
-      filter: state.filter,
-      orderBy: state.orderBy,
-      paging: state.pageInfo,
-    };
-    reqBody.paging.page = -1;
+  loadingData = () => {
+    const { filter, orderBy, pageInfo } = this.state;
+    const reqBody = { filter, orderBy, paging: { ...pageInfo, page: -1 } };
 
     fetch("/api/managecohort/adminuserlist", {
       method: "POST",
@@ -163,19 +125,11 @@ class ManageUser extends Component {
     })
       .then((res) => res.json())
       .then((result) => {
-        let allDataList = result.data.list;
-        let list =
-          state.filter.userStatus === "Y" ? allDataList.filter((item) => item.active_status === "Y") : allDataList;
-        reqBody.paging.total = list.length;
-        reqBody.paging.page = 1;
-        if (this._isMounted) {
-          this.setState((prevState) => ({
-            list: list.slice(0, reqBody.paging.pageSize),
-            dataList: allDataList,
-            filter: reqBody.filter,
-            pageInfo: reqBody.paging,
-          }));
-        }
+        if (!this._isMounted) return;
+        // Apply the current filters, including searches entered while the list was loading.
+        this.setState({ dataList: result.data.list }, () => {
+          this.refreshDataList(this.state.pageInfo.page, null, null, null, null);
+        });
       });
   };
 
@@ -185,7 +139,7 @@ class ManageUser extends Component {
 
   userStatusClick(e) {
     let userStatus = e.target.checked ? "Y" : "N";
-    this.refreshDataList(this.state.pageInfo.page, null, userStatus, null, null);
+    this.refreshDataList(1, null, userStatus, null, null);
   }
 
   renderTableHeader(title, width) {

@@ -9,7 +9,9 @@ class PageSummary extends Component {
 
     let pageStart;
     let pageEnd;
-    if (page === 0) {
+    if (total === 0) {
+      pageStart = pageEnd = 0;
+    } else if (page === 0) {
       pageStart = 1;
       pageEnd = total;
     } else {

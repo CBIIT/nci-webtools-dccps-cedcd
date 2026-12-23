@@ -4,6 +4,7 @@ import { withBasename } from "../../basename";
 import { connect } from "react-redux";
 import PageSummary from "../PageSummary/PageSummary";
 import Paging from "../Paging/Paging";
+import { paginate } from "./paginate";
 import CohortStatusList from "./CohortStatusList";
 import TableHeaderManageCohort from "./TableHeaderManageCohort";
 import PageSizeSelect from "../controls/PageSizeSelect";
@@ -116,42 +117,7 @@ class ManageCohort extends Component {
       });
     }
 
-    // pageIndex=== 0 means ViewAll
-    // pageIndex=== -1 means ViewLess (disable ViewAll)
-    let paging = state.pageInfo;
-    if (!isNull(pageIndex) && pageIndex > 0) paging.page = pageIndex;
-    if (!isNull(pageSize)) {
-      paging.pageSize = pageSize;
-      paging.page = 1;
-    }
-    const lastPage = paging.page == 0 ? state.lastPage : paging.page;
-    let startIndex = 0;
-    let endIndex = pageIndex === 0 ? list.length : +paging.pageSize;
-    if (pageIndex > 0) {
-      startIndex = (paging.page - 1) * paging.pageSize;
-      endIndex = paging.page * paging.pageSize;
-    } else if (pageIndex === -1) {
-      startIndex = (lastPage - 1) * paging.pageSize;
-      endIndex = lastPage * paging.pageSize;
-    }
-    if (list.length > 0) {
-      paging.total = list.length;
-    }
-    if (startIndex >= paging.total) {
-      startIndex = 0;
-      endIndex = list.length;
-    }
-
-    paging.page = pageIndex === 0 ? 0 : pageIndex === -1 ? state.lastPage : paging.page;
-
-    this.setState({
-      filter: filter,
-      viewAllFlag: pageIndex === 0,
-      list: list.slice(startIndex, endIndex),
-      orderBy: orderBy,
-      pageInfo: paging,
-      lastPage: pageIndex > -1 ? lastPage : pageIndex,
-    });
+    this.setState({ filter, orderBy, ...paginate(list, state, pageIndex, pageSize) });
   }
 
   handleCohortStatusClick = (v) => {
@@ -173,14 +139,7 @@ class ManageCohort extends Component {
       cohortStatus: [],
       cohortSearch: "",
     };
-    let paging = state.pageInfo;
-    paging.total = list.length;
-    paging.page = 1;
-    this.setState({
-      filter: filter,
-      list: list.slice(0, paging.pageSize),
-      pageInfo: paging,
-    });
+    this.setState({ filter, ...paginate(list, state, 1) });
   };
 
   componentDidMount() {
@@ -196,15 +155,9 @@ class ManageCohort extends Component {
     this.refreshDataList(i, null, null, null, null);
   }
 
-  loadingData = (next) => {
-    const state = Object.assign({}, this.state);
-    let reqBody = {
-      filter: state.filter,
-      orderBy: state.orderBy,
-      paging: state.pageInfo,
-    };
-
-    reqBody.paging.page = -1;
+  loadingData = () => {
+    const { filter, orderBy, pageInfo } = this.state;
+    const reqBody = { filter, orderBy, paging: { ...pageInfo, page: -1 } };
 
     fetch("/api/managecohort/admincohortlist", {
       method: "POST",
@@ -215,17 +168,11 @@ class ManageCohort extends Component {
     })
       .then((res) => res.json())
       .then((result) => {
-        let list = result.data.list;
-        reqBody.paging.total = result.data.total;
-        reqBody.paging.page = 1;
-        if (this._isMounted) {
-          this.setState((prevState) => ({
-            list: list.slice(0, reqBody.paging.pageSize),
-            dataList: list,
-            filter: reqBody.filter,
-            pageInfo: reqBody.paging,
-          }));
-        }
+        if (!this._isMounted) return;
+        // Apply the current filters, including searches entered while the list was loading.
+        this.setState({ dataList: result.data.list }, () => {
+          this.refreshDataList(this.state.pageInfo.page, null, null, null, null);
+        });
       });
   };
 

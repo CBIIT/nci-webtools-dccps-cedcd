@@ -137,6 +137,18 @@ describe("Edit Cohort", () => {
 });
 
 describe("Edit User", () => {
+  it.each(["newuser", "edituser/7"])("offers one assignment per acronym on %s", async (path) => {
+    const profile = userProfile("");
+    profile.data.cohortList.push({ acronym: "ACS", name: "Alpha draft" });
+    api = mockFetch([systemAdmin, ["POST", /^\/api\/managecohort\/getUserProfile\/(0|7)$/, () => profile]]);
+    window.history.replaceState(null, "", "/admin/" + path);
+    await renderApp("/admin/" + path);
+    const input = screen.getByLabelText("Cohort");
+    fireEvent.keyDown(input, { key: "ArrowDown", keyCode: 40 });
+    expect(await screen.findAllByRole("option", { name: "ACS" })).toHaveLength(1);
+    expect(screen.getByRole("option", { name: "BC" })).toBeVisible();
+  });
+
   function routes(cohortList) {
     return [
       systemAdmin,
