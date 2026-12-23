@@ -1,12 +1,11 @@
 // define the API routes for the root page
 // and the general functions { export /download file, add contact } in published cohort page
 import Router from "express-promise-router";
-import fs from "fs";
+import { downloadAttachment } from "../service/attachments.js";
 import ejs from "ejs";
 import config from "../config/index.js";
 import * as mysql from "../components/mysql.js";
 import * as cache from "../components/cache.js";
-import path from "path";
 import moment from "moment";
 import * as mail from "../components/mail.js";
 import XlsxPopulate from "xlsx-populate";
@@ -74,38 +73,7 @@ router.post("/contact/add", function (req, res, next) {
   });
 });
 
-router.get("/download/:filename", function (req, res, next) {
-  const { logger } = request.app.locals;
-  let filename = req.params.filename;
-  let filePath = path.format({
-    dir: config.file_path,
-    base: filename,
-  });
-  logger.debug(filePath);
-  const fileType = filename.split(".").pop();
-
-  fs.readFile(filePath, function (err, data) {
-    logger.debug(data);
-    switch (fileType) {
-      case "doc":
-        res.contentType("application/msword");
-        break;
-      case "docx":
-        res.contentType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-        break;
-      case "ppt":
-        res.contentType("application/vnd.ms-powerpoint");
-        break;
-      case "pptx":
-        res.contentType("application/vnd.openxmlformats-officedocument.presentationml.presentation");
-        break;
-      default:
-        res.contentType("application/" + fileType);
-    }
-
-    res.send(data);
-  });
-});
+router.get("/download/:filename", downloadAttachment);
 
 router.post("/export/home", function (req, res) {
   const ds = moment().format("YYYYMMDD");

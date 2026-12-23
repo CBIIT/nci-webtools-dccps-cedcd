@@ -129,7 +129,7 @@ router.post("/add", function (req, res) {
   params.push(body);
 
   mysql.callJsonProcedure(func, params, function (result) {
-    if (result && result[0] && result[0][0].success === 1) res.json({ status: 200, message: "update successful" });
+    if (result?.[0]?.[0]?.success === 1) res.json({ status: 200, message: "update successful" });
     else res.json({ status: 500, message: "update failed" });
   });
 });
@@ -141,7 +141,7 @@ router.post("/update", function (req, res) {
   params.push(body);
 
   mysql.callJsonProcedure(func, params, function (result) {
-    if (result && result[0] && result[0][0].success === 1) res.json({ status: 200, message: "update successful" });
+    if (result?.[0]?.[0]?.success === 1) res.json({ status: 200, message: "update successful" });
     else res.json({ status: 500, message: "update failed" });
   });
 });
@@ -753,7 +753,7 @@ router.get("/:id", function (req, res) {
           }
           info.attachments.questionnaires.push({
             type: attach.attachment_type,
-            url: attach.attachment_type == 1 ? "./api/download/" + attach.filename : attach.website,
+            url: attach.attachment_type == 1 ? "./api/download/" + encodeURIComponent(attach.filename) : attach.website,
             name: attach.filename,
           });
         } else {
@@ -774,7 +774,7 @@ router.get("/:id", function (req, res) {
           }
           info.attachments.policies.push({
             type: attach.attachment_type,
-            url: attach.attachment_type == 1 ? "./api/download/" + attach.filename : attach.website,
+            url: attach.attachment_type == 1 ? "./api/download/" + encodeURIComponent(attach.filename) : attach.website,
             name: attach.filename,
           });
         }

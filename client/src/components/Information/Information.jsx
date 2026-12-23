@@ -1,3 +1,4 @@
+import { attachmentUrl } from "../../basename";
 import React, { Component, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./Information.css";
@@ -77,7 +78,7 @@ class InformationPage extends Component {
           if (item.type === 1) {
             return (
               <li key={uid} className="link-pdf">
-                <a href={item.url} target="_blank">
+                <a href={attachmentUrl(item.name)} target="_blank">
                   {item.name}
                 </a>
               </li>
@@ -121,7 +122,7 @@ class InformationPage extends Component {
             has = true;
             return_body.push(
               <li key={uid} className="link-pdf">
-                <a href={item.url} target="_blank">
+                <a href={attachmentUrl(item.name)} target="_blank">
                   {item.name}
                 </a>
               </li>,
@@ -308,8 +309,8 @@ class InformationPage extends Component {
 
           if (info.procedure_files.length > 0) {
             files = info.procedure_files.map((item, idx) => (
-              <li i key={idx} className="link-pdf">
-                <a style={{ lineHeight: "2rem" }} href={`/api/download/${item}`} download={false} target="_blank">
+              <li key={idx} className="link-pdf">
+                <a style={{ lineHeight: "2rem" }} href={attachmentUrl(item)} download={false} target="_blank">
                   {item}
                 </a>
               </li>

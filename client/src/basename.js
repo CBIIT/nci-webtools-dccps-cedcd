@@ -8,3 +8,7 @@ export function getBasename(pathname = window.location.pathname) {
 export function withBasename(path) {
   return getBasename() + path;
 }
+
+export function attachmentUrl(filename) {
+  return withBasename(`/api/download/${encodeURIComponent(filename)}`);
+}
