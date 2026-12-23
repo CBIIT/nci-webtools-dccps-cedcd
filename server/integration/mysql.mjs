@@ -13,6 +13,7 @@ import express from "express";
 process.env.LOG_LEVEL = "silent";
 const { getConnectionPool, upsert } = await import("../components/mysql.js");
 const { default: questionnaire } = await import("../routes/questionnaire.js");
+const { default: basicInfo } = await import("../service/details/basicInfoController.js");
 const { saveCohort } = await import("../service/models/cohort.js");
 
 function docker(args, input) {
@@ -101,6 +102,7 @@ test("isolated MySQL 8 questionnaire transactions", async (t) => {
   app.locals.mysql = mysql;
   app.locals.logger = { error() {} };
   app.use(express.json());
+  app.post("/cohort/details/basicInfo", basicInfo);
   app.use((req, res, next) => {
     req.user = req.headers.owner ? { id: 900, role: "CohortAdmin" } : { id: 1, role: "SystemAdmin" };
     next();
@@ -352,5 +354,30 @@ test("isolated MySQL 8 questionnaire transactions", async (t) => {
       [next],
     );
     assert.equal(events.total, 1);
+  });
+  await t.test("Basic Info retains selected published cohorts when sex is missing", async () => {
+    const missing = await create("MISSING_SEX");
+    const complete = await create("KNOWN_SEX");
+    const unpublished = await create("DRAFT_ONLY");
+    await query("UPDATE cohort SET status='published' WHERE id IN (?,?)", [missing, complete]);
+    await query("UPDATE cohort_basic SET eligible_gender_id=1, restrictions='1_0_0_0_0_0_0_0' WHERE cohort_id=?", [
+      complete,
+    ]);
+    // The profile link and data cells must use the cohort ID even when the basic row has its own ID.
+    await query("UPDATE cohort_basic SET id=id+1000 WHERE cohort_id=?", [missing]);
+
+    const response = await post("cohort/details/basicInfo", { cohorts: [missing, complete, unpublished] });
+    assert.equal(response.code, 200);
+    const { cohorts, list } = response.data.data;
+    assert.deepEqual(
+      cohorts.map((row) => row.cohort_id),
+      [complete, missing],
+    );
+    const sex = list.find((row) => row.name === "Sex");
+    assert.equal(sex[`c_${missing}`], "N/P");
+    assert.equal(sex[`c_${complete}`], "Female");
+    const restrictions = list.find((row) => row.type === "array");
+    assert.deepEqual(restrictions[`c_${missing}`], ["N/P"]);
+    assert.deepEqual(restrictions[`c_${complete}`], ["None"]);
   });
 });

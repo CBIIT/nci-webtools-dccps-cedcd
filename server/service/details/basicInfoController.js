@@ -34,11 +34,7 @@ export default function basicInfoController(req, res) {
       tmp.type = "data";
       tmp.name = "Sex";
       list.forEach(function (l) {
-        let v = l["gender"];
-        if (v == "") {
-          v = "N/P";
-        }
-        tmp["c_" + l.id] = v;
+        tmp["c_" + l.id] = l.gender || "N/P";
       });
       dt.list.push(tmp);
       tmp = {};
@@ -269,7 +265,11 @@ export default function basicInfoController(req, res) {
       tmp.type = "array";
       tmp.name = "Restrictions on Participating in Collaborative Projects";
       list.forEach(function (l) {
-        let values = l["restrictions"].split("_");
+        if (!l.restrictions) {
+          tmp["c_" + l.id] = ["N/P"];
+          return;
+        }
+        const values = l.restrictions.split("_");
         let v = [];
         if (values[0] != "0") {
           v.push("None");

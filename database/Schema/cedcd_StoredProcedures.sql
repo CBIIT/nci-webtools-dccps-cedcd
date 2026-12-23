@@ -523,11 +523,18 @@ BEGIN
 		call ConvertIntToTable (cohort_info);
     END IF;
     
-	SELECT cs.*,lg.gender, ci.ci_confirmed_cancer_year,m.mort_year_mortality_followup, ch.type
-	FROM cohort_basic cs 
+    -- Comparison links use the cohort ID, which can differ from the cohort_basic row ID.
+    SELECT cs.cohort_id AS id, cs.cohort_name, cs.cohort_acronym, ch.type, lg.gender,
+           cs.eligible_disease, cs.eligible_disease_cancer_specify, cs.eligible_disease_other_specify,
+           cs.enrollment_year_start, cs.enrollment_year_end, cs.enrollment_age_min, cs.enrollment_age_max,
+           cs.enrollment_age_median, cs.enrollment_age_mean, cs.time_interval, cs.most_recent_year,
+           cs.data_collected_in_person, cs.data_collected_phone, cs.data_collected_paper,
+           cs.data_collected_web, cs.data_collected_other_specify, cs.other_tools, cs.other_tools_specify,
+           cs.restrictions, cs.restrictions_other_specify, ci.ci_confirmed_cancer_year, m.mort_year_mortality_followup
+    FROM cohort_basic cs
     JOIN cancer_info ci ON cs.cohort_id = ci.cohort_id 
     JOIN mortality m ON cs.cohort_id = m.cohort_id
-    JOIN lu_gender lg ON cs.eligible_gender_id = lg.id 
+    LEFT JOIN lu_gender lg ON cs.eligible_gender_id = lg.id
     JOIN cohort ch ON ch.id = cs.cohort_id
 	WHERE lower(ch.status)='published' 
 		and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) )
