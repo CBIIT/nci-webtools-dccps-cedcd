@@ -45,8 +45,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-// Saving a published cohort creates a draft copy with a new id. The form refreshes the user's cohort
-// list, then navigates to the new id: one history entry, with the /cedcd prefix kept once.
+// Saving creates a draft. Navigate once with the /cedcd prefix kept once, then refresh the session.
 // (In react-router 5 the form also called window.history.pushState, which added a second entry.)
 describe.each([
   ["at the site root", ""],
@@ -56,7 +55,10 @@ describe.each([
     const api = setupApi();
     window.history.replaceState(null, "", `${prefix}/cohort/questionnaire/5`);
     const startLength = window.history.length;
-    const store = createStore({ cohortIDReducer: 5 });
+    const store = createStore({
+      cohortIDReducer: 5,
+      user: { ...cohortAdmin, cohorts: [{ ...cohortAdmin.cohorts[0], id: 5 }] },
+    });
 
     renderAtUrl(<DataLinkageForm sectionPicker={() => {}} />, {
       url: `${prefix}/cohort/questionnaire/5`,
@@ -75,7 +77,7 @@ describe.each([
     expect(store.getState().cohortIDReducer).toBe(NEW_ID);
     expect(window.location.pathname.match(/\/cedcd/g)?.length || 0).toBe(prefix ? 1 : 0);
     expect(window.history.length - startLength).toBe(1);
-    expect(store.getState().user).toEqual(cohortAdmin);
+    await waitFor(() => expect(store.getState().user).toEqual(cohortAdmin));
     expect(api.unhandled).toEqual([]);
   });
 });

@@ -1,6 +1,8 @@
+import useAttachmentUpload from "../Questionnaire/useAttachmentUpload";
+import { attachmentUrl } from "../../basename";
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
+import useSaveSection from "../Questionnaire/useSaveSection";
 import classNames from "classnames";
 import allactions from "../../actions";
 import dataLinkageActions from "../../actions/dataLinkageActions";
@@ -26,12 +28,10 @@ const noop = () => {};
 const DataLinkageForm = ({ ...props }) => {
   const dataLinkage = useSelector((state) => state.dataLinkageReducer);
   const section = useSelector((state) => state.sectionReducer);
-  const [MfileLoading, setMfileLoading] = useState(false);
   const dispatch = useDispatch();
   const radioError = "please choose one";
   //const cohortId = +window.location.pathname.split('/').pop();
   const cohortId = useSelector((state) => state.cohortIDReducer);
-  const cohortStatus = useSelector((state) => state.cohortStatusReducer);
   const userSession = useSelector((state) => state.user);
   const [successMsg, setSuccessMsg] = useState(false);
   const [failureMsg, setFailureMsg] = useState(false);
@@ -49,7 +49,6 @@ const DataLinkageForm = ({ ...props }) => {
     });
   const [userEmails, setEmails] = useState("");
   // const [message, setMessage] = useState('')
-  const navigateToCohort = useNavigateToCohort();
 
   const isReadOnly = props.isReadOnly;
 
@@ -118,32 +117,12 @@ const DataLinkageForm = ({ ...props }) => {
     //}
   }, [cohortId]);
 
-  const handleUpload = (fileData) => {
-    if (fileData) {
-      const formData = new FormData();
-      for (let i = 0; i < fileData.length; i++) {
-        formData.append("cohortFile", fileData[i], fileData[i].name);
-      }
-
-      fetch(`/api/questionnaire/upload/${cohortId}/5`, {
-        method: "POST",
-        body: formData,
-      })
-        .then((res) => res.json())
-        .then((result) => {
-          if (result.status === 200) {
-            setMfileLoading(false);
-            let fileList = {
-              fileId: 0,
-              fileCategory: 5,
-              filename: fileData[0].name,
-              status: 1,
-            };
-            dispatch(allactions.dataLinkageActions.dataFileName({ ...fileList }));
-            setErrors({ ...errors, dataFileName: "" });
-          }
-        });
-    }
+  const { upload, uploading } = useAttachmentUpload(cohortId, updateMessage);
+  const handleUpload = (files) => {
+    upload(files, 5, ([file]) => {
+      dispatch(allactions.dataLinkageActions.dataFileName(file));
+      setErrors((current) => ({ ...current, dataFileName: "" }));
+    });
   };
 
   const deleteFileFromList = (fileListName, fileName, fileId, cohort_ID) => {
@@ -327,53 +306,17 @@ const DataLinkageForm = ({ ...props }) => {
     return !Object.values(copy).some((x) => x !== undefined && x !== "");
   };
 
-  const saveDataLinkage = (id = cohortId, proceed = false, complete) => {
-    let user_id = userSession.id;
-    const copy = { ...dataLinkage, sectionFStatus: complete, userID: user_id };
-
-    fetch(`/api/questionnaire/update_dlh/${id}`, {
-      method: "POST",
-      body: JSON.stringify(copy),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === 200) {
-          dispatch(setHasUnsavedChanges(false));
-          if (result.data) {
-            if (result.data.duplicated_cohort_id && result.data.duplicated_cohort_id != cohortId) {
-              dispatch(fetchCohort(result.data.duplicated_cohort_id));
-              // if cohort_id changed, refresh section status
-              let secStatusList = result.data.sectionStatusList;
-              if (secStatusList && secStatusList.length > 0)
-                secStatusList.map((item, idx) => {
-                  dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
-                });
-              dispatch(allactions.cohortIDAction.setCohortId(result.data.duplicated_cohort_id));
-              navigateToCohort(result.data.duplicated_cohort_id);
-            } else dispatch(fetchCohort(cohortId));
-            if (result.data.status && result.data.status != cohortStatus) {
-              dispatch({ type: "SET_COHORT_STATUS", value: result.data.status });
-              //dispatch(fetchCohort(result.data.duplicated_cohort_id)) /* if result.data.status present, duplicated_cohort_id is too */
-            }
-          }
-          if (!proceed) setSuccessMsg(true);
-          else props.sectionPicker("G");
-        } else {
-          setSuccessMsg(true);
-        }
-      });
-  };
+  const saveSection = useSaveSection("F", dataLinkage, {
+    setSuccessMsg,
+    setFailureMsg,
+    sectionPicker: props.sectionPicker,
+  });
 
   const handleSave = () => {
     setSaved(true);
 
     if (validateInput()) {
-      dispatch(allactions.dataLinkageActions.setSectionFStatus("complete"));
-      dispatch(allactions.sectionActions.setSectionStatus("F", "complete"));
-      saveDataLinkage(cohortId, false, "complete");
+      saveSection("complete");
     } else {
       setModalShow(true);
       setProceed(false);
@@ -384,9 +327,7 @@ const DataLinkageForm = ({ ...props }) => {
     setSaved(true);
 
     if (validateInput()) {
-      dispatch(allactions.dataLinkageActions.setSectionFStatus("complete"));
-      dispatch(allactions.sectionActions.setSectionStatus("F", "complete"));
-      saveDataLinkage(cohortId, true, "complete");
+      saveSection("complete", "G");
     } else {
       setModalShow(true);
       setProceed(true);
@@ -398,17 +339,13 @@ const DataLinkageForm = ({ ...props }) => {
   };
 
   const confirmSaveStay = () => {
-    dispatch(allactions.dataLinkageActions.setSectionFStatus("incomplete"));
-    dispatch(allactions.sectionActions.setSectionStatus("F", "incomplete"));
-    saveDataLinkage(cohortId, false, "incomplete");
+    saveSection("incomplete");
 
     setModalShow(false);
   };
 
   const confirmSaveContinue = () => {
-    dispatch(allactions.dataLinkageActions.setSectionFStatus("incomplete"));
-    dispatch(allactions.sectionActions.setSectionStatus("F", "incomplete"));
-    saveDataLinkage(cohortId, true, "incomplete");
+    saveSection("incomplete", "G");
 
     setModalShow(false);
   };
@@ -1073,32 +1010,23 @@ const DataLinkageForm = ({ ...props }) => {
                       name="cohortFile"
                       id="inputGroupFile02"
                       aria-describedby="inputGroupFileAddon02"
-                      disabled={dataLinkage.dataOnline}
+                      disabled={uploading || dataLinkage.dataOnline}
                       style={{ height: "27px", width: "100%" }}
                       onClick={(e) => (e.target.value = null)}
-                      onChange={(e) => {
-                        if (!isReadOnly) {
-                          if (e.target.files[0].name.trim().endsWith(".pdf")) {
-                            setMfileLoading(true);
-                            handleUpload(e.target.files, 5);
-                          } else {
-                            setErrors({ ...errors, dataFileName: "Please upload a pdf file" });
-                          }
-                        }
-                      }}
+                      onChange={(e) => handleUpload(e.target.files)}
                     />
                   </Col>
                 )}
                 <Col sm="9" className="px-0">
-                  {MfileLoading && <span>Loading...</span>}
-                  {!MfileLoading && dataLinkage.dataFileName.status < 1 && (
+                  {uploading && <span>Loading...</span>}
+                  {!uploading && dataLinkage.dataFileName.status < 1 && (
                     <span>{dataLinkage.dataOnline ? "" : "No file chosen"}</span>
                   )}
 
                   {dataLinkage.dataFileName.status > 0 && (
                     <span>
                       <a
-                        href={"../../../api/download/" + dataLinkage.dataFileName.filename}
+                        href={attachmentUrl(dataLinkage.dataFileName.filename)}
                         download={dataLinkage.dataFileName.filename.split(".").pop() === "pdf" ? false : true}
                         target="_blank">
                         {dataLinkage.dataFileName.filename}
@@ -1292,9 +1220,9 @@ const DataLinkageForm = ({ ...props }) => {
         isAdmin={isReadOnly}
         handlePrevious={(_) => props.sectionPicker("E")}
         handleNext={(_) => props.sectionPicker("G")}
-        handleSave={handleSave}
-        handleSaveContinue={handleSaveContinue}
-        handleSubmitForReview={handleSubmitForReview}
+        handleSave={uploading ? undefined : handleSave}
+        handleSaveContinue={uploading ? undefined : handleSaveContinue}
+        handleSubmitForReview={uploading ? undefined : handleSubmitForReview}
       />
     </Container>
   );

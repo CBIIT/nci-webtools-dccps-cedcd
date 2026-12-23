@@ -1,8 +1,10 @@
+import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
+import useAttachmentUpload from "../Questionnaire/useAttachmentUpload";
+import { attachmentUrl } from "../../basename";
 import React, { useState, useEffect, useContext } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
-import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
+import useSaveSection from "../Questionnaire/useSaveSection";
 import allactions from "../../actions";
 import validator from "../../validators";
 import Person from "./Person/Person";
@@ -36,17 +38,11 @@ const CohortForm = ({ ...props }) => {
   const cohortID = useSelector((state) => state.cohortIDReducer);
   const section = useSelector((state) => state.sectionReducer);
   const errors = useSelector((state) => state.cohortErrorReducer);
-  const cohortStatus = useSelector((state) => state.cohortStatusReducer);
   const userSession = useSelector((state) => state.user);
   const dispatch = useDispatch();
   const isReadOnly = props.isReadOnly || false;
   const errorMsg = "Required Field";
 
-  const [QfileLoading, setQfileLoading] = useState(false);
-  const [MfileLoading, setMfileLoading] = useState(false);
-  const [DfileLoading, setDfileLoading] = useState(false);
-  const [SfileLoading, setSfileLoading] = useState(false);
-  const [PfileLoading, setPfileLoading] = useState(false);
 
   const [successMsg, setSuccessMsg] = useState(false);
   const [failureMsg, setFailureMsg] = useState(false);
@@ -72,7 +68,6 @@ const CohortForm = ({ ...props }) => {
   const [urlList, setUrlListModal] = useState(false);
   const [currentUrlList, setCurrentUrlList] = useState([]);
 
-  const navigateToCohort = useNavigateToCohort();
 
   useEffect(() => {
     //if (!cohort.hasLoaded || tempId != cohortID) {
@@ -96,66 +91,17 @@ const CohortForm = ({ ...props }) => {
       });
   }, []);
 
-  const saveCohort = (id = cohortID, goNext = proceed || false) => {
-    let userID = userSession.id;
+  const saveSection = useSaveSection("A", cohort, {
+    setSuccessMsg,
+    setFailureMsg,
+    sectionPicker: props.sectionPicker,
+  });
 
-    let cohortBody = cohort;
-    cohortBody["userID"] = userID;
-
-    fetch(`/api/questionnaire/update_cohort_basic/${id}`, {
-      method: "POST",
-      body: JSON.stringify(cohortBody),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        //if (result.status === 200) {}
-        if (result.status === 200) {
-          dispatch(setHasUnsavedChanges(false));
-          if (Object.entries(errors).length === 0)
-            dispatch(allactions.sectionActions.setSectionStatus("A", "complete"));
-          else {
-            dispatch(allactions.sectionActions.setSectionStatus("A", "incomplete"));
-          }
-          if (result.newCohortInfo.newCohortID && result.newCohortInfo.newCohortID != cohortID) {
-            dispatch(fetchCohort(result.newCohortInfo.newCohortID));
-            //result.data.updatedStatus.forEach(item => dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status)))
-            // if cohort_id changed, refresh section status
-            let secStatusList = result.newCohortInfo.sectionStatusList;
-
-            if (secStatusList && secStatusList.length > 0)
-              secStatusList.forEach((item, idx) => {
-                dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
-              });
-            // context.cohorts.push({id: result.newCohortInfo.newCohortID})
-            dispatch(allactions.cohortIDAction.setCohortId(result.newCohortInfo.newCohortID));
-            navigateToCohort(result.newCohortInfo.newCohortID);
-          } else {
-            dispatch(fetchCohort(cohortID));
-          }
-          if (result.newCohortInfo.investigators)
-            dispatch(allactions.cohortActions.setInvestigators(result.newCohortInfo.investigators));
-
-          if (result.newCohortInfo.status && result.newCohortInfo.status != cohortStatus) {
-            dispatch({ type: "SET_COHORT_STATUS", value: result.newCohortInfo.status });
-          }
-          if (!goNext) {
-            setSuccessMsg(true);
-          } else props.sectionPicker("B");
-        } else {
-          setFailureMsg(true);
-        }
-      });
-  };
   const handleSave = () => {
     setSaved(true);
     //console.dir(errors)
     if (Object.entries(errors).length === 0) {
-      cohort.sectionAStatus = "complete";
-      dispatch(allactions.cohortActions.setSectionAStatus("complete"));
-      saveCohort(cohortID);
+      saveSection("complete");
     } else {
       setModalShow(true);
       setProceed(false);
@@ -165,9 +111,7 @@ const CohortForm = ({ ...props }) => {
   const handleSaveContinue = () => {
     setSaved(true);
     if (Object.entries(errors).length === 0) {
-      cohort.sectionAStatus = "complete";
-      dispatch(allactions.cohortActions.setSectionAStatus("complete"));
-      saveCohort(cohortID, true);
+      saveSection("complete", "B");
     } else {
       setModalShow(true);
       setProceed(true);
@@ -392,62 +336,17 @@ const CohortForm = ({ ...props }) => {
     }
   }
 
+  const { upload, loading, uploading } = useAttachmentUpload(cohortID, updateMessage);
+  const QfileLoading = loading === 0;
+  const MfileLoading = loading === 1;
+  const PfileLoading = loading === 4;
   const handleUpload = (fileData, category) => {
-    if (fileData) {
-      let fileList = [];
-      if (fileData.length > 1) fileList = Array.from(fileData);
-      else fileList.push(fileData);
-      const formData = new FormData();
-      for (let i = 0; i < fileData.length; i++) {
-        formData.append("cohortFile", fileData[i], fileData[i].name);
-      }
-
-      fetch(`/api/questionnaire/upload/${cohortID}/${category}`, {
-        method: "POST",
-        body: formData,
-      })
-        .then((res) => res.json())
-        .then((result) => {
-          if (result.status === 200) {
-            let dispatchName = "";
-            switch (category) {
-              case 0:
-                dispatchName = "questionnaireFileName";
-                setQfileLoading(false);
-                break;
-              case 1:
-                dispatchName = "mainFileName";
-                setMfileLoading(false);
-                break;
-              case 2:
-                dispatchName = "dataFileName";
-                setDfileLoading(false);
-                break;
-              case 3:
-                dispatchName = "specimenFileName";
-                setSfileLoading(false);
-                break;
-              case 4:
-                dispatchName = "publicationFileName";
-                setPfileLoading(false);
-                break;
-            }
-            //console.dir(fileList)
-            fileList = fileList.map((f) => ({
-              fileId: 0,
-              fileCategory: category,
-              filename: fileList.length > 1 ? f.name : f[0].name,
-              status: 1,
-            }));
-            let loadedFileList = [];
-            cohort[dispatchName].forEach((f) => loadedFileList.push(f));
-            fileList.forEach((f) => loadedFileList.push(f));
-            //console.dir(loadedFileList)
-            if (dispatchName) dispatch(allactions.cohortActions[dispatchName](loadedFileList));
-          }
-        });
-    }
+    const key = ["questionnaireFileName", "mainFileName", "dataFileName", "specimenFileName", "publicationFileName"][category];
+    upload(fileData, category, (files) => {
+      dispatch(allactions.cohortActions[key]([...cohort[key], ...files]));
+    });
   };
+
   // model definition
   const file_list = (title = "", fileListName, files = [], deleteFileFromList = (f) => f) => {
     return (
@@ -500,7 +399,7 @@ const CohortForm = ({ ...props }) => {
               .map((f) => (
                 <div className="my-1">
                   <Col md="10">
-                    <a href={"../../../api/download/" + f.filename} download target="_blank">
+                    <a href={attachmentUrl(f.filename)} download target="_blank">
                       {f.filename}
                     </a>
                   </Col>
@@ -686,55 +585,21 @@ const CohortForm = ({ ...props }) => {
     setUrlListModal(true);
   };
 
-  const deleteFileFromList = (fileListName, fileName, fileId, cohort_ID) => {
-    /*fetch(`/api/questionnaire/deleteFile`, {
-            method: "POST",
-            body: JSON.stringify({ filename: fileName, id: fileId, cohortId: cohort_ID }),
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        }).then(res => res.json())
-            .then(result => {
-                if (result && result.status == 200) {
-                    batch(() => {
-                        let resultList = cohort[fileListName].filter(r => r.fileId != fileId)
-                        if (result.data && result.data != cohortID) {
-                            dispatch(allactions.cohortIDAction.setCohortId(result.data))
-                            window.history.pushState(null, 'Cancer Epidemiology Descriptive Cohort Database (CEDCD)', window.location.pathname.replace(/\d+$/, result.data))
-                        }
-                        if (resultList.length > 0) {
-                            setCurrentFileList(resultList)
-                            dispatch(allactions.cohortActions[fileListName](resultList))
-                        }
-                        else {
-                            setFileModal(false)
-                            //setFileListShow(false)
-                            dispatch(allactions.cohortActions[fileListName]([]))
-                        }
-                    })
-                }
-            })
-            */
-    let uploadedFiles = [...cohort[fileListName]];
-    uploadedFiles.forEach((f) => {
-      if (f.filename === fileName) {
-        f.status = 0;
-      }
-    });
-    dispatch(allactions.cohortActions[fileListName](uploadedFiles.filter((f) => f.status > 0)));
+  const deleteFileFromList = (fileListName, fileName) => {
+    if (uploading) return;
+    const remaining = cohort[fileListName].filter((file) => file.filename !== fileName && file.status > 0);
+    if (fileListName === currentFileListName) setCurrentFileList(remaining);
+    dispatch(allactions.cohortActions[fileListName](remaining));
+    dispatch(setHasUnsavedChanges(true));
   };
 
   const confirmSaveStay = () => {
-    cohort.sectionAStatus = "incomplete";
-    dispatch(allactions.cohortActions.setSectionAStatus("incomplete"));
-    saveCohort(cohortID);
+    saveSection("incomplete");
     setModalShow(false);
   };
 
   const confirmSaveContinue = () => {
-    cohort.sectionAStatus = "incomplete";
-    dispatch(allactions.cohortActions.setSectionAStatus("incomplete"));
-    saveCohort(cohortID, true);
+    saveSection("incomplete", "B");
     setModalShow(false);
   };
 
@@ -2889,6 +2754,7 @@ const CohortForm = ({ ...props }) => {
                                         <Form.Control
                                           type="file"
                                           bsPrefix="form-control-file"
+                                          disabled={uploading}
                                           name="cohortFile"
                                           id="inputGroupFile01"
                                           aria-describedby="inputGroupFileAddon01"
@@ -2898,7 +2764,6 @@ const CohortForm = ({ ...props }) => {
                                           onClick={(e) => (e.target.value = null)}
                                           onChange={(e) => {
                                             if (!isReadOnly) {
-                                              setQfileLoading(true);
                                               handleUpload(e.target.files, 0);
                                             }
                                           }}
@@ -2913,7 +2778,7 @@ const CohortForm = ({ ...props }) => {
                                       {cohort.questionnaireFileName.length > 0 && (
                                         <span>
                                           <a
-                                            href={"../../../api/download/" + cohort.questionnaireFileName[0].filename}
+                                            href={attachmentUrl(cohort.questionnaireFileName[0].filename)}
                                             download={
                                               cohort.questionnaireFileName[0].filename.split(".").pop() === "pdf"
                                                 ? false
@@ -3068,6 +2933,7 @@ const CohortForm = ({ ...props }) => {
                                         <Form.Control
                                           type="file"
                                           bsPrefix="form-control-file"
+                                          disabled={uploading}
                                           name="cohortFile"
                                           id="inputGroupFile02"
                                           aria-describedby="inputGroupFileAddon02"
@@ -3077,7 +2943,6 @@ const CohortForm = ({ ...props }) => {
                                           onClick={(e) => (e.target.value = null)}
                                           onChange={(e) => {
                                             if (!isReadOnly) {
-                                              setMfileLoading(true);
                                               handleUpload(e.target.files, 1);
                                             }
                                           }}
@@ -3092,7 +2957,7 @@ const CohortForm = ({ ...props }) => {
                                       {cohort.mainFileName.length > 0 && (
                                         <span>
                                           <a
-                                            href={"../../../api/download/" + cohort.mainFileName[0].filename}
+                                            href={attachmentUrl(cohort.mainFileName[0].filename)}
                                             download={
                                               cohort.mainFileName[0].filename.split(".").pop() === "pdf" ? false : true
                                             }
@@ -3566,6 +3431,7 @@ const CohortForm = ({ ...props }) => {
                                         <Form.Control
                                           type="file"
                                           bsPrefix="form-control-file"
+                                          disabled={uploading}
                                           name="cohortFile"
                                           id="inputGroupFile05"
                                           aria-describedby="inputGroupFileAddon05"
@@ -3575,7 +3441,6 @@ const CohortForm = ({ ...props }) => {
                                           onClick={(e) => (e.target.value = null)}
                                           onChange={(e) => {
                                             if (!isReadOnly) {
-                                              setPfileLoading(true);
                                               handleUpload(e.target.files, 4);
                                             }
                                           }}
@@ -3590,7 +3455,7 @@ const CohortForm = ({ ...props }) => {
                                       {cohort.publicationFileName.length > 0 && (
                                         <span>
                                           <a
-                                            href={"../../../api/download/" + cohort.publicationFileName[0].filename}
+                                            href={attachmentUrl(cohort.publicationFileName[0].filename)}
                                             download={
                                               cohort.publicationFileName[0].filename.split(".").pop() === "pdf"
                                                 ? false
@@ -3751,6 +3616,7 @@ const CohortForm = ({ ...props }) => {
                                 <Form.Control
                                   type="file"
                                   bsPrefix="form-control-file"
+                                  disabled={uploading}
                                   name="cohortFile"
                                   id="inputGroupFile01"
                                   aria-describedby="inputGroupFileAddon01"
@@ -3760,7 +3626,6 @@ const CohortForm = ({ ...props }) => {
                                   onClick={(e) => (e.target.value = null)}
                                   onChange={(e) => {
                                     if (!isReadOnly) {
-                                      setQfileLoading(true);
                                       handleUpload(e.target.files, 0);
                                     }
                                   }}
@@ -3775,7 +3640,7 @@ const CohortForm = ({ ...props }) => {
                               {cohort.questionnaireFileName.length > 0 && (
                                 <span>
                                   <a
-                                    href={"../../../api/download/" + cohort.questionnaireFileName[0].filename}
+                                    href={attachmentUrl(cohort.questionnaireFileName[0].filename)}
                                     download={
                                       cohort.questionnaireFileName[0].filename.split(".").pop() === "pdf" ? false : true
                                     }
@@ -3912,6 +3777,7 @@ const CohortForm = ({ ...props }) => {
                                 <Form.Control
                                   type="file"
                                   bsPrefix="form-control-file"
+                                  disabled={uploading}
                                   name="cohortFile"
                                   id="inputGroupFile02"
                                   aria-describedby="inputGroupFileAddon02"
@@ -3921,7 +3787,6 @@ const CohortForm = ({ ...props }) => {
                                   onClick={(e) => (e.target.value = null)}
                                   onChange={(e) => {
                                     if (!isReadOnly) {
-                                      setMfileLoading(true);
                                       handleUpload(e.target.files, 1);
                                     }
                                   }}
@@ -3936,7 +3801,7 @@ const CohortForm = ({ ...props }) => {
                               {cohort.mainFileName.length > 0 && (
                                 <span>
                                   <a
-                                    href={"../../../api/download/" + cohort.mainFileName[0].filename}
+                                    href={attachmentUrl(cohort.mainFileName[0].filename)}
                                     download={cohort.mainFileName[0].filename.split(".").pop() === "pdf" ? false : true}
                                     target="_blank">
                                     {cohort.mainFileName[0].filename}
@@ -4363,6 +4228,7 @@ const CohortForm = ({ ...props }) => {
                                 <Form.Control
                                   type="file"
                                   bsPrefix="form-control-file"
+                                  disabled={uploading}
                                   name="cohortFile"
                                   id="inputGroupFile05"
                                   aria-describedby="inputGroupFileAddon05"
@@ -4372,7 +4238,6 @@ const CohortForm = ({ ...props }) => {
                                   onClick={(e) => (e.target.value = null)}
                                   onChange={(e) => {
                                     if (!isReadOnly) {
-                                      setPfileLoading(true);
                                       handleUpload(e.target.files, 4);
                                     }
                                   }}
@@ -4387,7 +4252,7 @@ const CohortForm = ({ ...props }) => {
                               {cohort.publicationFileName.length > 0 && (
                                 <span>
                                   <a
-                                    href={"../../../api/download/" + cohort.publicationFileName[0].filename}
+                                    href={attachmentUrl(cohort.publicationFileName[0].filename)}
                                     download={
                                       cohort.publicationFileName[0].filename.split(".").pop() === "pdf" ? false : true
                                     }
@@ -4451,9 +4316,9 @@ const CohortForm = ({ ...props }) => {
         isAdmin={isReadOnly}
         handlePrevious={false}
         handleNext={(_) => props.sectionPicker("B")}
-        handleSave={handleSave}
-        handleSaveContinue={handleSaveContinue}
-        handleSubmitForReview={handleSubmitForReview}
+        handleSave={uploading ? undefined : handleSave}
+        handleSaveContinue={uploading ? undefined : handleSaveContinue}
+        handleSubmitForReview={uploading ? undefined : handleSubmitForReview}
         handleApprove={false}
         handleReject={false}
       />
