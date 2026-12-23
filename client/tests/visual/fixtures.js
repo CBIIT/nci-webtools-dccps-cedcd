@@ -2,6 +2,7 @@
 // tooltip, tour, select, datepicker and snackbar interactions are proven not to throw (React 19
 // removed findDOMNode, and React reports render errors through the console).
 import { test as base, expect } from "@playwright/test";
+import { wasBlockedByMock } from "./apiRoutes";
 
 // Errors that are expected in the mocked environment.
 const ignoredPageErrors = [
@@ -13,9 +14,12 @@ const ignoredConsoleErrors = [
   /^Failed to load resource: net::ERR_FAILED$/,
 ];
 
+// Firefox reports both CORS and integrity errors for the aborted Font Awesome script.
+const fontAwesome = "https://use.fontawesome.com/releases/v5.1.0/js/all.js";
+
 export const test = base.extend({
   pageGuard: [
-    async ({ page }, use) => {
+    async ({ page, browserName }, use) => {
       const pageErrors = [];
       const consoleErrors = [];
       page.on("pageerror", (error) => {
@@ -24,7 +28,14 @@ export const test = base.extend({
       page.on("console", (message) => {
         if (message.type() !== "error") return;
         const text = message.text();
-        if (!ignoredConsoleErrors.some((pattern) => pattern.test(text))) consoleErrors.push(text);
+        if (ignoredConsoleErrors.some((pattern) => pattern.test(text))) return;
+        if (
+          browserName === "firefox" &&
+          text.includes(fontAwesome) &&
+          wasBlockedByMock(page, fontAwesome) &&
+          (text.includes("CORS request did not succeed") || text.includes("hashes in the integrity attribute"))
+        ) return;
+        consoleErrors.push(text);
       });
       await use({ pageErrors, consoleErrors });
       expect(pageErrors, "uncaught page errors").toEqual([]);

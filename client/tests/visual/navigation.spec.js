@@ -137,7 +137,7 @@ for (const prefix of ["", "/cedcd"]) {
       await setup(page, [
         // The draft copy only appears in the session's cohort list after the save.
         ["GET", /^\/api\/user-session$/, () => ({
-          user: { ...owner, cohorts: saved ? [{ ...userCohorts[0], id: NEW_ID }, ...owner.cohorts] : owner.cohorts },
+          user: { ...owner, cohorts: saved ? [{ ...userCohorts[0], id: NEW_ID }] : owner.cohorts },
         })],
         ["POST", /^\/api\/questionnaire\/update_cohort_basic\/1$/, () => {
           saved = true;

@@ -1,14 +1,25 @@
 import { resolveApi, apiPath } from "../../src/test/fixtures/api";
 
+const blockedRequests = new WeakMap();
+
+export function wasBlockedByMock(page, url) {
+  return blockedRequests.get(page)?.has(url);
+}
+
 // Serves /api/** from the shared fixtures and blocks third-party requests (CDN scripts, analytics,
 // web fonts) so screenshots don't depend on the network or the database.
 // overrides use the mockFetch format, [method, path pattern, handler(match, body)], and are checked first.
 export async function mockBackend(page, overrides = []) {
   const unhandled = [];
+  const blocked = new Set();
+  blockedRequests.set(page, blocked);
 
   await page.route(
     (url) => !["localhost", "127.0.0.1"].includes(url.hostname),
-    (route) => route.abort(),
+    (route) => {
+      blocked.add(route.request().url());
+      return route.abort();
+    },
   );
 
   await page.route("**/api/**", async (route) => {
