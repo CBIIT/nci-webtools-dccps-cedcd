@@ -798,6 +798,12 @@ thead th .anchor-button:hover {
 /*** end nav tab link **/
 /* End Links */
 /* Bootstrap Button Overrides */
+// Keep the 14px admin buttons at a 20px line height. Minification rounds
+// Bootstrap 3's 1.42857143 down and shifts the footer on narrow screens.
+#editUserForm .btn {
+  line-height: 20px;
+}
+
 .btn-default {
   border-color: #1c8282;
   text-align: left;

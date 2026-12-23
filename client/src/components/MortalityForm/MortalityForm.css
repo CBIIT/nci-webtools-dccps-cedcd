@@ -3,6 +3,7 @@
   padding-right: 0 !important;
 }
 
+/* Shared across the app via pageStyles.js. Load before Bootstrap's spacing utilities. */
 .form-group {
   margin-bottom: 2rem !important;
 }

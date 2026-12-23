@@ -81,6 +81,10 @@ class Details extends Component {
       advancedCondition: "AND",
       loadingDataStatus: false,
     };
+    // Restore the comparison before StrictMode runs its first unmount cleanup.
+    // Otherwise that cleanup persists the initial empty selection over the saved one.
+    const previous = JSON.parse(sessionStorage.getItem("informationHistory_select"));
+    if (previous) this.state = { ...this.state, ...previous };
     this.toFocus = React.createRef();
   }
 
@@ -1398,7 +1402,7 @@ class Details extends Component {
 						<a id="filterClear" className="btn-filter" href="javascript:void(0);" style={{ "marginLeft": "auto" }} onClick={this.clearAdvancedFilter}><i className="fas fa-times"></i> Clear All</a>
 						{/*<input type="submit"  name="filterEngage" value="Search Cohorts" className="btn btn-primary " style={{ "marginRight": "1rem" }} onClick={this.toAdvancedFilter} />
 						<Button 
-							className="me-4" 
+							className="me-4"
 							variant="primary" 
 							disabled={this.state.advancedFilter.gender.length === 0 && this.state.advancedFilter.age.length === 0 && this.state.advancedFilter.race.length === 0 && this.state.advancedFilter.ethnicity.length === 0 && this.state.advancedFilter.data.length === 0 && this.state.advancedFilter.specimen.length === 0 && this.state.advancedFilter.cancer.length === 0}
 							onClick={this.toFilter}>
@@ -1465,44 +1469,12 @@ class Details extends Component {
   }
 
   componentDidMount() {
-    if (!this._isMounted) {
-      this._isMounted = true;
-      const previousState = sessionStorage.getItem("informationHistory_select");
-      if (previousState) {
-        let state = JSON.parse(previousState);
-
-        if (state.comparasion === true) {
-          this.setState(state);
-          // sessionStorage.removeItem('informationHistory_select');
-        } else {
-          if (this._isMounted) {
-            this.setState({
-              filter: state.filter,
-              advancedFilter: state.advancedFilter,
-              orderBy: state.orderBy,
-              selected: state.selected,
-              currTab: state.currTab,
-              comparasion: state.comparasion,
-              pageInfo: state.pageInfo,
-            });
-          }
-
-          let pageId = state.pageInfo.page ? state.pageInfo.page : 1;
-
-          if (this.state.searchState == true) {
-            this.filterData(pageId, state.orderBy, state.filter);
-          } else {
-            this.advancedFilterData(pageId, state.orderBy, state.advancedFilter);
-          }
-        }
-      } else {
-        if (this.state.searchState == true) {
-          this.filterData(this.state.pageInfo.page);
-        } else {
-          this.advancedFilterData(this.state.pageInfo.page);
-        }
-      }
-    }
+    this._isMounted = true;
+    const { comparasion, searchState, pageInfo, orderBy, filter, advancedFilter } = this.state;
+    if (comparasion) return;
+    const page = pageInfo.page || 1;
+    if (searchState) this.filterData(page, orderBy, filter);
+    else this.advancedFilterData(page, orderBy, advancedFilter);
   }
 
   componentWillUnmount() {
