@@ -1,8 +1,8 @@
-# React 19 upgrade: state after the upgrade
+# React 19 client guide
 
-The client was upgraded from React 16 to React 19 in 17 steps (0–16), one commit per step, all prefixed
-`client:`. This page describes the result: versions, how to test, how the styles and routing are set up,
-the decisions that were made, and what still needs a person to check.
+This guide covers the React 19 dependencies, test setup, styles, routing and code splitting.
+See the [release checklist](../../docs/react-19-upgrade/dev-review.md#remaining-release-work)
+for deployment requirements and open verification work.
 
 ## Versions
 
@@ -13,7 +13,7 @@ Runtime dependencies (`package.json`):
 | `react`, `react-dom` | ^19.3.1 | `createRoot` with root error handlers (`src/reportError.js`). StrictMode is on in the browser. |
 | `react-router-dom` | ^7.18.8 | Data router (`createBrowserRouter`), see [Routing](#routing-and-the-cedcd-basename). |
 | `react-redux` | ^9.3.1 | Hooks in most components. `connect` remains in EditCohort, ManageCohort and AddNewCohort. |
-| `@reduxjs/toolkit`, `redux` | ^2.16.0, ^5.0.1 | `configureStore` with thunk. The immutable and serializable checks are off (see [Known open items](#known-open-items)). |
+| `@reduxjs/toolkit`, `redux` | ^2.16.0, ^5.0.1 | `configureStore` with thunk. The immutable and serializable checks are off (see [Redux checks](#manual-qa-and-maintenance)). |
 | `bootstrap`, `react-bootstrap` | ^5.3.9, ^2.10.10 | Styled to look like Bootstrap 4, see [Styles](#styles-bootstrap-5-with-the-bootstrap-4-look). |
 | `react-datepicker`, `date-fns` | ^9.1.0, ^4.4.0 | date-fns replaced `moment` and `react-moment`. |
 | `react-select` | ^5.10.2 | Wrapped by `src/components/controls/Select.jsx`. |
@@ -34,16 +34,18 @@ Removed during the upgrade: `moment`, `react-moment`, `query-string` (now `URLSe
 `prop-types` is still installed as a dependency of react-bootstrap and react-select, but the app no
 longer imports it.
 
-`npm audit --omit=dev` reports **0 vulnerabilities**. Step 16 updated `immutable`, a dependency of `sass`,
+The [dependency review](../../docs/react-19-upgrade/dev-review.md#dependency-status) records the client,
+server and importer audit results separately. The upgrade updated `immutable`, a dependency of `sass`,
 from 5.1.6 to 5.2.1, within the range sass allows.
 
 ## Tests
 
 | Command | What it runs |
 | --- | --- |
-| `npm test` | Vitest unit and integration tests (jsdom), about 130 tests. |
+| `npm test` | Vitest unit and integration tests (jsdom), 167 passing in the dev review. |
 | `npx vitest run --silent=false` | The same, with console output shown. |
 | `npm run test:visual` | Playwright visual and navigation tests in Chromium. |
+| `npm run test:visual -- --config=playwright.compat.config.js --workers=4` | Firefox and WebKit interactions at both widths, with screenshot comparisons disabled. Install with `npx playwright install firefox webkit`. |
 
 ### Vitest
 
@@ -68,8 +70,12 @@ from 5.1.6 to 5.2.1, within the range sass allows.
   by 1% of its pixels (`maxDiffPixelRatio: 0.01`).
 - `tests/visual/apiRoutes.js` (`mockBackend`) answers every `/api` request from the shared fixtures, so no
   backend, VPN or login is needed.
-- `tests/visual/fixtures.js` fails a test on any console error or uncaught page error.
-- Specs: `pages`, `navigation`, `questionnaire`, `select`, `tooltip` and `tour`.
+- `tests/visual/fixtures.js` fails on unexpected console and page errors. Firefox reports CORS and
+  integrity errors for the Font Awesome script when the test blocks it. The fixture checks that the
+  mock actually aborted that URL before ignoring those two messages.
+- The original specs cover pages, navigation, the questionnaire, selects, tooltips and tours.
+  The [dev review](../../docs/react-19-upgrade/dev-review.md) adds draft saves, save feedback, profile
+  entry, questionnaire access, review notification and enrollment workbook download checks.
 - Baselines are in `tests/visual/__screenshots__/` and are platform specific (`*-darwin.png`). Font
   Awesome and Google Fonts are blocked, so icons and web fonts don't appear in them.
 - After an intended change, update a baseline with
@@ -104,8 +110,6 @@ older Bootstrap 3 stylesheet that many pages depend on.
   global color functions and so on.
 - Our own `src/index.scss` and the Bootstrap 4 ports in `src/styles/` still use `@import`, global
   built-in functions (`map-keys`, `percentage`, …) and the old `if()` syntax, so those three are silenced.
-  Step 16 removed `color-functions` and `slash-div` from the list because no warning needs them; the
-  built CSS is unchanged.
 - **Sass 2 isn't used.** Sass 2.0 removes the global color functions (`red()`, `green()`, `blue()`,
   `opacity()`, …) that Bootstrap 5.3's `_functions.scss` calls, and Vite 8's peer range is
   `sass ^1.70.0`. Stay on Sass 1.x until Bootstrap and Vite support Sass 2, then migrate `src/styles` to
@@ -143,8 +147,6 @@ older Bootstrap 3 stylesheet that many pages depend on.
 
 ## Code splitting
 
-Step 16 added route-level code splitting:
-
 - `src/components/MainContent/MainContent.jsx` loads the pages with `React.lazy` inside one
   `<Suspense fallback={null}>`. Unauthorized and ResourceNotFound stay in the main bundle. React Router
   runs navigations in a transition, so the old page stays on screen while the next page's chunk loads.
@@ -171,125 +173,12 @@ Build sizes (`npm run build`, minified, before → after):
 
 The "chunks larger than 500 kB" warning is gone.
 
-## Manual QA still outstanding
+## Manual QA and maintenance
 
-No step could be checked against live data or a signed-in session: the backend and the database need the
-NIH VPN, and sign-in needs an NIH login. The automated tests use fixtures. Before release, check the
-following in a real browser against the live backend, along with the smoke list in the upgrade plan
-(section 6).
+Use the [manual test checklist](../../docs/react-19-upgrade/remaining-testing.md) for live data,
+signed-in workflows, accessibility and deployment checks. The [issue tracker](../../docs/react-19-upgrade/existing-problems.md)
+records known limitations and intended UI changes (P-31).
 
-**Public pages (live data)**
-
-- The browser console on every public page in development mode: no errors or warnings. Especially the
-  select → compare → back flow.
-- Home and all nav links; Search Cohorts (filters, paging, sorting, selecting, comparison view with all 7
-  tabs); cohort profile from list links, comparison headers, the count tables, a direct URL and a missing
-  or invalid `id`; Enrollment, Cancer and Biospecimen (filter, export, clear); Contact form validation and
-  submit; an unknown URL and `/unauthorized`.
-- Dates: the cohort profile Last Updated and the `/select` publish dates against the database, including a
-  record whose time falls in the US evening (the server converts DATETIMEs with its own timezone).
-
-**Excel exports**
-
-- Every export: comparison view (all 7 tabs, `compare_<Tab>_<yyyyMMdd>.xlsx`), cohort select, enrollment,
-  cancer and biospecimen.
-- Open each file in Excel and LibreOffice: no repair prompt, the right filename, "Export Date:" as a short
-  date, numbers stored as numbers.
-- Downloads in Safari and Firefox (file-saver 2 changed its fallbacks).
-
-**Help tours and tooltips**
-
-- Every help tour (Search Cohorts, Enrollment, Cancer, Biospecimen) on live data, desktop and narrow:
-  scrolling, spotlight and placement. Keyboard (Tab stays in the tooltip, Escape closes, Enter and Space)
-  and the screen-reader announcement. Whether the dimmed Contact Us tab and floating submit button during
-  a tour are acceptable.
-- Comparison view ⓘ tooltips in all 7 tabs: hover and keyboard focus, wrapping of long titles, tracking
-  while the table scrolls, the screen-reader announcement, and that clicking ⓘ in a row header still
-  toggles the section.
-- Tooltips in right and left placements (the visual tests cover only top); error tooltips hide on blur.
-
-**Signed-in pages (SystemAdmin and CohortAdmin)**
-
-- Header and nav user state, role-gated pages, and the signed-out state.
-- Questionnaire sections A–G: load, every input group, radio (including re-clicking), checkbox and table
-  grid (C, D, E, G), the narrow-width section selector, Save and Save & Continue in every section, the
-  section status icons, Submit for Review. Watch the console for Redux `Selector … returned` warnings.
-- Saving a published cohort creates a draft and moves to the new id with one Back entry and no
-  access-denied flash.
-- Investigators and persons: add, remove, the Enter key in investigator fields, `beforeunload` after an
-  edit.
-- The leave-page prompt on nav tabs, browser Back and Forward, and the header "Back to Manage Cohorts"
-  link.
-- Date pickers B.2 (most recent enrollment date) and D.2 (confirmed cancer date): pick, clear and type;
-  save, reload and check the stored value in a timezone far from UTC; the required-date reminder tooltip;
-  the popper inside scrolling panels and at narrow widths; keyboard and screen-reader labels.
-- File uploads in sections A and G: FileModal, delete links and the upload spinner, against the real API.
-- Snackbar toasts (save success and failure, Submit for Review, admin saves): bottom center above any
-  modal, auto-hide after about 4 s, close with the X, the keyboard and a click elsewhere, screen-reader
-  announcement.
-- Session-timeout modal: countdown, extend and log out against a real server session.
-
-**Admin pages**
-
-- Manage Cohort: list paging and sorting, the "Clear" button, sortable headers, Review (sets "in review"
-  with the right user) and View (`location.assign` with the `/cedcd` prefix).
-- Add New Cohort and Edit Cohort: pick, remove and clear owners; the server accepts `cohortOwners: []`;
-  owner emails; the saved `createBy`; success and failure popups (including the `.modal-header .close`
-  button position).
-- Manage User and Edit User (`/admin/edituser/:id`): search and filters; add, remove and clear cohorts;
-  the server accepts `cohort_list: []`.
-- Cohort activity log and its pagination; view-cohort review mode, approve and reject with the comment
-  modal.
-- Questionnaire SelectCohort picker → questionnaire.
-
-**Accessibility and look**
-
-- Hover and focus of the buttons that replaced links (pager, sort headers, Clear All, export, back, the
-  contact flag, comparison tabs) and of `.anchor-button`s; keyboard Tab, Enter and Space on them;
-  screen-reader names of the sort headers.
-- Focus rings and contrast on buttons and form controls (Bootstrap 5 computes the focus shadow
-  differently).
-- react-select: keyboard, the screen-reader guidance and "Remove X" labels, the "Cohort Owner(s)" label,
-  and the darker placeholder on all selects.
-
-**Browsers, widths and deployment**
-
-- Chrome, Firefox and Safari (the visual tests run Chromium only), including narrow mobile widths.
-- The `/cedcd` deployment behind the real Apache proxy, including the login redirects (`target=_self`
-  links).
-- `docker build -f docker/frontend.dockerfile .` with the **VPN off**, to confirm `npm ci` can fetch the
-  `xlsx` tarball from `cdn.sheetjs.com`; then an Excel export from the built image with the VPN on.
-- Adobe Analytics (`_satellite`) loads.
-- Code splitting: page loads and navigation on a throttled network, and a tab left open across a
-  redeploy (navigating should show `RouteError`, and its home link should recover).
-
-## Known open items
-
-- **Four missing visual baselines.** The "date picker open" tests for sections B and D, desktop and
-  narrow, have no committed baseline, so they fail on a clean checkout. Generate and review them with
-  `npx playwright test -g "date picker open" --update-snapshots`.
-- **Old narrow select baseline.** `tests/visual/__screenshots__/select.spec.js/select-cohort-narrow-darwin.png`
-  is still the react-select 3 render; it passes within the 1% tolerance. Refresh it with
-  `npx playwright test tests/visual/select.spec.js --project=narrow --update-snapshots=all`.
-- **Screenshot noise at zero tolerance.** With `maxDiffPixels: 0`, the search and enrollment tour shots
-  (desktop and narrow), the narrow cohort-picker menu and the desktop side-header tooltip (35 pixels of
-  text antialiasing) differ slightly from their baselines. They pass at the default 1%.
-- **EditCohort `notes` can be null.** A NULL from the database gives a React warning about a `null`
-  textarea value. It isn't changed to `""` because saving would then turn NULL into an empty string.
-- **Redux development checks are off.** `cohortReducer` mutates `sectionAStatus`, so RTK's
-  `immutableCheck` and `serializableCheck` stay disabled in `src/index.jsx` and `src/test/renderApp.jsx`.
-  Make the reducer immutable before turning them on.
-- **react-redux.** The deprecated `batch` wrappers were removed in step 16 (React 18 and later batch all
-  updates). EditCohort, ManageCohort and AddNewCohort still use `connect`, which react-redux 9 supports;
-  converting them to hooks is optional.
-- Other small issues found during the upgrade and left as they were:
-  - `cohortActions.cohort_id` is dead code with a bug.
-  - In CancerInfoForm, the `"Invalid Date"` check is always true.
-  - `collapsable-panels` sets a timeout that can run after unmount.
-  - SessionModal can reopen within the same second.
-  - A test-only react-bootstrap Overlay `act` warning remains.
-  - Duplicate element ids: ContactBox `cu_*` and the mobile header `sectionF`.
-  - The cohort list on Home is dead code.
-  - The server still uses `moment` (out of scope for the client upgrade).
-  - Some visual specs still register their own `pageerror` handler, which `fixtures.js` now covers.
-- Class components were kept; converting them isn't needed for React 19.
+The Redux development checks remain disabled in `src/index.jsx` and `src/test/renderApp.jsx`.
+Questionnaire saves now copy status and user ID into the request payload. Check nested state
+mutations and date serialization before enabling `immutableCheck` and `serializableCheck`.

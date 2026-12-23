@@ -27,3 +27,9 @@ after the React 16 → 19 upgrade.
 - Pages are loaded lazily (`src/components/MainContent/MainContent.jsx`). A stylesheet imported by a page
   must also be listed in `src/components/MainContent/pageStyles.js`; a unit test checks this.
 - The `xlsx` package is installed from `cdn.sheetjs.com`, so `npm ci` needs access to that host.
+
+## React 19 release
+
+See the [release checklist](../docs/react-19-upgrade/dev-review.md#remaining-release-work),
+[known issues](../docs/react-19-upgrade/existing-problems.md) and
+[manual QA guide](../docs/react-19-upgrade/remaining-testing.md).
