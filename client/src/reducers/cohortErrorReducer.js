@@ -130,6 +130,17 @@ actions[t.collaboratorEmail] = (state, action) => {
   }
   return cloned;
 };
+actions[t.removeInvestigator] = (state, action) => {
+  // Investigator errors are keyed by position. Later rows move up after removal.
+  const removed = Number(action.value);
+  const errors = {};
+  for (const [key, value] of Object.entries(state)) {
+    const match = key.match(/^(investigator_(?:name|inst|email)_)(\d+)$/);
+    if (!match || Number(match[2]) < removed) errors[key] = value;
+    else if (Number(match[2]) > removed) errors[match[1] + (Number(match[2]) - 1)] = value;
+  }
+  return errors;
+};
 actions[t.investigatorName] = (state, action) => {
   let cloned = { ...state };
   if (action.remove) {

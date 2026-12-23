@@ -62,7 +62,13 @@ async function setup(t) {
     const isA = section === "A";
     const file = { filename: name, status: 1 };
     const body = isA
-      ? { questionnaireFileName: [file], mainFileName: [], publicationFileName: [], sectionAStatus: "incomplete" }
+      ? {
+          investigators: [],
+          questionnaireFileName: [file],
+          mainFileName: [],
+          publicationFileName: [],
+          sectionAStatus: "incomplete",
+        }
       : { dataFileName: file, sectionFStatus: "incomplete" };
     return fetch(`${base}/questionnaire/${isA ? "update_cohort_basic" : "update_dlh"}/95`, {
       method: "POST",

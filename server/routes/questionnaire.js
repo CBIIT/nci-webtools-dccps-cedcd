@@ -111,6 +111,32 @@ async function saveSection(req, res, section, procedure, payload, attachments = 
 }
 
 router.post("/update_cohort_basic/:id", function (req, res) {
+  // An omitted list must not be treated as an intentional removal of every investigator.
+  const investigators = req.body?.investigators;
+  if (!Array.isArray(investigators)) {
+    return res.status(400).json({ status: 400, message: "Invalid investigator list" });
+  }
+  const fieldsForInvestigator = ["name", "institution", "email"];
+  const existingIds = new Set();
+  for (const row of investigators) {
+    const { personId: id = 0 } = row ?? {};
+    if (!Number.isSafeInteger(id) || id < 0 || existingIds.has(id)) {
+      return res.status(400).json({ status: 400, message: "Invalid or duplicate investigator ID" });
+    }
+    // New rows can start with just one field. Existing rows must explicitly send
+    // even empty fields so that a partial payload cannot silently clear them.
+    if (id) existingIds.add(id);
+    const hasText = (key) => typeof row?.[key] === "string";
+    if (id ? !fieldsForInvestigator.every(hasText) : !fieldsForInvestigator.some(hasText)) {
+      return res.status(400).json({ status: 400, message: "Invalid investigator" });
+    }
+    for (const key of fieldsForInvestigator) {
+      if (row[key] != null && typeof row[key] !== "string") {
+        return res.status(400).json({ status: 400, message: "Invalid investigator field" });
+      }
+      row[key] = row[key]?.replace(/\n/g, "\\n") ?? "";
+    }
+  }
   let keys = [
     "cohort_description",
     "cohort_web_site",
@@ -131,18 +157,6 @@ router.post("/update_cohort_basic/:id", function (req, res) {
     "strategy_other_specify",
   ];
   keys.forEach((k) => (req.body[k] = req.body[k] ? req.body[k].replace(/\n/g, "\\n") : ""));
-
-  for (let i in req.body.investigators) {
-    req.body.investigators[i].name = req.body.investigators[i].name
-      ? req.body.investigators[i].name.replace(/\n/g, "\\n")
-      : "";
-    req.body.investigators[i].institution = req.body.investigators[i].institution
-      ? req.body.investigators[i].institution.replace(/\n/g, "\\n")
-      : "";
-    req.body.investigators[i].email = req.body.investigators[i].email
-      ? req.body.investigators[i].email.replace(/\n/g, "\\n")
-      : "";
-  }
 
   let body = { ...req.body };
   if (body.clarification_contact === 1) {
@@ -298,7 +312,6 @@ router.post("/cohort_basic_info/:id", function (req, res) {
     basic_info.cohort_description = basic_info.cohort_description
       ? basic_info.cohort_description.replace(/\\n/g, "\n")
       : "";
-    basic_info.investigators = [];
     if (results[1][0] && Object.keys(results[1][0]).length > 0) {
       Object.assign(basic_info, results[1][0]); //completer
       if (!results[1][0].completerName) cohort_errors.completerName = "Required field";
@@ -333,27 +346,12 @@ router.post("/cohort_basic_info/:id", function (req, res) {
         cohort_errors.contacterPosition = "Required field";
       }
     }
-    if (results[3].length === 0) {
-      basic_info.investigators.push({
-        personId: 0,
-        name: "",
-        institution: "",
-        email: "",
-      });
-      cohort_errors.investigator_name_0 = "Required field";
-      cohort_errors.investigator_inst_0 = "Required field";
-      cohort_errors.investigator_email_0 = "Required field";
-    } else {
-      results[3].map((item, idx) => {
-        if (item.name) basic_info.investigators.push(item);
-        else {
-          let adjustedIdx = (idx + 1).toString();
-          if (!item.name) cohort_errors["investigator_name_" + adjustedIdx] = "Required field";
-          if (!item.institution) cohort_errors["investigator_inst_" + adjustedIdx] = "Required field";
-          if (!item.email) cohort_errors["investigator_email_" + adjustedIdx] = "Required field";
-        }
-      });
-    }
+    basic_info.investigators = results[3].length ? results[3] : [{ personId: 0, name: "", institution: "", email: "" }];
+    basic_info.investigators.forEach(({ name, institution, email }, index) => {
+      if (!name) cohort_errors[`investigator_name_${index}`] = "Required field";
+      if (!institution) cohort_errors[`investigator_inst_${index}`] = "Required field";
+      if (!email) cohort_errors[`investigator_email_${index}`] = "Required field";
+    });
     if (results[4][0] && Object.keys(results[4][0]).length > 0) {
       Object.assign(basic_info, results[4][0]);
       if (![0, 1].includes(basic_info.sameAsSomeone)) {

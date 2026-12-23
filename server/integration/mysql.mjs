@@ -262,6 +262,93 @@ test("isolated MySQL 8 questionnaire transactions", async (t) => {
       assert.equal(result.data.status, 200);
     });
   }
+  await t.test("Section A preserves incomplete investigators and supports explicit removal", async () => {
+    const id = await create("INV");
+    const read = async (cohortId = id) => {
+      const result = await post(`cohort_basic_info/${cohortId}`, {}, true);
+      assert.equal(result.code, 200);
+      return result.data;
+    };
+    const write = (investigators, cohort_description = "Initial") =>
+      post(
+        `update_cohort_basic/${id}`,
+        {
+          investigators,
+          cohort_description,
+          questionnaireFileName: [],
+          mainFileName: [],
+          publicationFileName: [],
+          questionnaire_url: [],
+          publication_url: [],
+          main_cohort_url: [],
+          sectionAStatus: "incomplete",
+        },
+        true,
+      );
+    const rows = [
+      { name: "", institution: "QA", email: "qa@example.invalid" },
+      { name: "Named PI", institution: "Test", email: "named@example.invalid" },
+      { name: "", institution: "", email: "" },
+      { name: "Name only", institution: "", email: "" },
+    ];
+    const created = await write(rows);
+    assert.equal(created.code, 200);
+    const saved = created.data.newCohortInfo.investigators;
+    assert.equal(saved.length, rows.length);
+    const expected = rows.map((row, i) => ({ ...row, personId: saved[i].personId }));
+    assert.ok(expected.every((row) => row.personId > 0));
+    const loaded = await read();
+    assert.deepEqual(loaded.data.investigators, expected);
+    const errors = Object.keys(loaded.error).filter((key) => key.startsWith("investigator_"));
+    assert.deepEqual(errors.sort(), [
+      "investigator_email_2",
+      "investigator_email_3",
+      "investigator_inst_2",
+      "investigator_inst_3",
+      "investigator_name_0",
+      "investigator_name_2",
+    ]);
+    assert.equal((await write(loaded.data.investigators, "Changed description")).code, 200);
+    assert.deepEqual((await read()).data.investigators, expected);
+
+    for (const invalid of [
+      undefined,
+      {},
+      [null],
+      [{}],
+      [{ name: "", email: 123 }],
+      [{ personId: expected[0].personId, name: "Missing fields" }],
+      [{ ...expected[0], personId: -1 }],
+      [expected[0], expected[0]],
+    ]) {
+      assert.equal((await write(invalid)).code, 400);
+    }
+    const stale = [{ ...expected[0], personId: 999999 }];
+    assert.equal((await write(stale, "Must roll back")).code, 500);
+    assert.equal((await read()).data.cohort_description, "Changed description");
+    assert.deepEqual((await read()).data.investigators, expected);
+    const retained = [expected[0], expected[2], expected[3]];
+    assert.equal((await write(retained)).code, 200);
+    assert.deepEqual((await read()).data.investigators, retained);
+    assert.equal((await write([])).code, 200);
+    assert.deepEqual((await read()).data.investigators, [{ personId: 0, name: "", institution: "", email: "" }]);
+
+    // The first save against a published cohort must map existing IDs to the new draft.
+    assert.equal((await write(rows)).code, 200);
+    await query("UPDATE cohort SET status='published',document_ver='8.1' WHERE id=?", [id]);
+    const published = (await read()).data.investigators;
+    const copy = await write(published, "Draft only");
+    assert.equal(copy.code, 200);
+    const newId = copy.data.newCohortInfo.newCohortID;
+    assert.notEqual(newId, id);
+    const draftRows = (await read(newId)).data.investigators;
+    assert.deepEqual(
+      draftRows.map(({ name, institution, email }) => ({ name, institution, email })),
+      rows,
+    );
+    assert.ok(draftRows.every((row) => !published.some((source) => source.personId === row.personId)));
+    assert.deepEqual((await read()).data.investigators, published);
+  });
   await t.test("a user without an assignment cannot write a draft or submit it", async () => {
     const other = await create("OTHER", [1]);
     const before = await snapshot();

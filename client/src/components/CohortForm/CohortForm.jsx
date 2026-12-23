@@ -262,12 +262,8 @@ const CohortForm = ({ ...props }) => {
   };
 
   const removeInvestigator = (idx) => {
-    //batch(
     dispatch(allactions.cohortActions.removeInvestigator(idx));
-    //remove investigator also remove the errors
-    dispatch(allactions.cohortErrorActions.investigatorName(idx, true));
-    dispatch(allactions.cohortErrorActions.investigatorInstitution(idx, true));
-    dispatch(allactions.cohortErrorActions.investigatorEmail(idx, true));
+    dispatch(setHasUnsavedChanges(true));
   };
 
   const removeEligbleGenderError = (v) => {
@@ -1027,6 +1023,7 @@ const CohortForm = ({ ...props }) => {
                   onClick={(e) => {
                     e.preventDefault();
                     dispatch(allactions.cohortActions.addInvestigator());
+                    dispatch(setHasUnsavedChanges(true));
                     let idx = cohort.investigators.length;
                     dispatch(allactions.cohortErrorActions.investigatorName(idx, false, errorMsg));
                     dispatch(allactions.cohortErrorActions.investigatorInstitution(idx, false, errorMsg));

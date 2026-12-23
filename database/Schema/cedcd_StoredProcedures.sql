@@ -1799,8 +1799,10 @@ BEGIN
 					institution = JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.institution')),
 					email = JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.email'))
 				WHERE cohort_id = new_id AND category_id = 3 AND id = @new_PI_Id;
-				-- delete FROM mapping_old_PI_Id_To_New WHERE new_PI_Id = @new_PI_Id;
 			end;
+            ELSEIF COALESCE(JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.personId')), '0') <> '0' THEN
+                -- A stale ID must not turn into an insert followed by deletion of the current list.
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Unknown investigator for this draft';
 			ELSE 
             BEGIN
 				INSERT into person (cohort_id, category_id, `name`, institution, email) values (new_id, 3,  JSON_UNQUOTE(JSON_EXTRACT(@investigator, '$.name')),
@@ -1860,7 +1862,7 @@ BEGIN
     SELECT 1 AS rowsAffacted;
     SELECT id AS personId, cohort_id, category_id, name, position, institution,
            phone, country_code, email, create_time, update_time
-    FROM person WHERE cohort_id = new_id AND category_id = 3;
+    FROM person WHERE cohort_id = new_id AND category_id = 3 ORDER BY id;
     SELECT new_id AS duplicated_cohort_id;
     SELECT 'draft' AS status;
     SELECT page_code, status FROM cohort_edit_status WHERE cohort_id = new_id;
@@ -2025,9 +2027,10 @@ BEGIN
     coalesce(email, '') AS contacterEmail 
     FROM person WHERE category_id = 2 and cohort_id = `targetID`;
     
-    SELECT id AS personId, coalesce(`name`, '') AS `name`, coalesce(institution, '') AS institution, 
+    -- Section A replaces the whole list on save, so even unnamed investigators need their IDs on reload.
+    SELECT id AS personId, coalesce(`name`, '') AS `name`, coalesce(institution, '') AS institution,
     coalesce(email, '') AS email
-    FROM person WHERE (`name` is not null and `name` <> '') and category_id = 3 and cohort_id = `targetID`;
+    FROM person WHERE category_id = 3 AND cohort_id = `targetID` ORDER BY id;
     
     SELECT coalesce(`name`, '') AS collaboratorName, coalesce(`position`, '') AS collaboratorPosition,
     coalesce(phone, '') AS collaboratorPhone, coalesce(country_code, '') AS collaboratorCountry, coalesce(email, '') AS collaboratorEmail 
