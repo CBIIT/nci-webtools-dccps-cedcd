@@ -4,7 +4,6 @@ import test from "node:test";
 import express from "express";
 import { logoutOAuthToolkitSession } from "../service/auth/passportStrategies.js";
 
-// The database module constructs its HTTP logger on import. Keep fixture traffic local.
 process.env.LOG_LEVEL = "silent";
 process.env.NO_PROXY = "127.0.0.1";
 const { getConnectionPool } = await import("../components/mysql.js");

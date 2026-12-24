@@ -12,6 +12,7 @@
  *   node import.js deploy_scripts/3.4.1_Update.sql   # Run specific script, then stored procedures and views
  */
 
+import tracer from 'dd-trace';
 import mysql from 'mysql2/promise';
 import fs from 'fs/promises';
 import path from 'path';
@@ -84,8 +85,7 @@ async function executeSqlFile(connection, filePath) {
         let sqlContent = await fs.readFile(fullPath, 'utf8');
         
         if (!sqlContent.trim()) {
-            log(`Warning: SQL file is empty: ${filePath}`, 'WARN');
-            return;
+            throw Object.assign(new Error('SQL file is empty'), { code: 'EMPTY_SQL_FILE' });
         }
         
         sqlContent = preprocessDelimiters(sqlContent);
@@ -98,10 +98,7 @@ async function executeSqlFile(connection, filePath) {
         if (error.code === 'ENOENT') {
             log(`Error: SQL file not found: ${filePath}`, 'ERROR');
         } else {
-            log(`Error executing ${filePath}: ${error.message}`, 'ERROR');
-            if (error.sql) {
-                log(`Failed SQL: ${error.sql.substring(0, 200)}...`, 'ERROR');
-            }
+            log(`Error executing ${filePath}`, 'ERROR');
         }
         throw error;
     }
@@ -120,11 +117,11 @@ async function main() {
         
         if (missingVars.length > 0) {
             log(`Missing required environment variables: ${missingVars.join(', ')}`, 'ERROR');
-            process.exit(1);
+            process.exitCode = 1;
+            return;
         }
         
         log('Starting database update process');
-        log(`Connecting to database: ${config.host}:${config.port}/${config.database}`);
         
         // Create database connection
         connection = await mysql.createConnection(config);
@@ -149,14 +146,14 @@ async function main() {
         await executeSqlFile(connection, 'Schema/cedcd_Views.sql');
         
         log('Database update completed successfully!', 'SUCCESS');
-        process.exit(0);
-        
     } catch (error) {
-        log(`Database update failed: ${error.message}`, 'ERROR');
-        if (error.stack) {
-            log(error.stack, 'ERROR');
+        if (/^[A-Z0-9_]+$/.test(error.code)) {
+            log(`Database error code: ${error.code}`, 'ERROR');
         }
-        process.exit(1);
+        // MySQL error messages and stacks may include statement values.
+        log('Database update failed', 'ERROR');
+        // Let stdout drain and the connection close before the ECS task exits.
+        process.exitCode = 1;
         
     } finally {
         if (connection) {
@@ -170,5 +167,8 @@ async function main() {
     }
 }
 
-// Run the main function
-main();
+// The ECS task preloads the tracer. Local runs use its no-op implementation.
+await tracer.trace('database.update', async (span) => {
+    await main();
+    if (process.exitCode) span?.setTag('error', true);
+});

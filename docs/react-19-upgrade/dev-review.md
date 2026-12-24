@@ -1,9 +1,13 @@
 # React 19 review and release checklist
 
-**Deploy the procedures, API and client together.** Attachment handling (P-1) and transactional
-saves (P-32) passed local regression tests. Shared dev still needs the updated procedures and
-signed-in verification with both roles. Follow the [rollout steps](#deployment-and-remaining-verification)
-and [remaining release checks](#remaining-release-work).
+**Hold promotion until the P-34 and P-33 fixes are deployed and verified.** Both fixes passed
+local regression tests. Dev still runs `d3615216`, where an unrelated Section A save can erase
+an unnamed investigator's details. Avoid editing affected drafts until the [coordinated rollout](#deployment-and-remaining-verification).
+Reload existing questionnaire tabs before editing after the rollout.
+
+**Dev verification on December 23, 2026.** The deployed procedures matched `d3615216`.
+SystemAdmin saves passed in A–G, including a [private PDF in F.4](#section-f-attachment-check).
+CohortAdmin access and review decisions still need testing. See [remaining release work](#remaining-release-work).
 
 The review compares the upgrade with React 16 at `8ad11d21`. See the [issue tracker](existing-problems.md)
 for known issues and the [dependency review](#dependency-status) for audit results.
@@ -20,6 +24,39 @@ for known issues and the [dependency review](#dependency-status) for audit resul
 
 [Section D](../../client/src/components/CancerInfoForm/CancerInfoForm.jsx) now waits for one committed result before clearing edits or navigating. [Admin review](../../client/src/components/SpecimenForm/SpecimenForm.jsx) only starts an owner notification when the approval or rejection endpoint returns true. A failed decision can be retried.
 
+## Sex labels and values
+
+Preserve the prior release's **Sex** label across the UI, accessible names, help and exports.
+The participant categories are **Male**, **Female** and **Unknown**. Internal names such as
+`gender`, `gender_id` and `eligible_gender_id` remain compatible with the existing API and database.
+P-33 keeps the Basic Info label and existing lookup values. A missing lookup displays `N/P`,
+which is distinct from a recorded Unknown value and is never a selectable answer.
+
+The React 16 baseline at `8ad11d21` already used **All** in cohort eligibility and search to
+indicate unrestricted eligibility. It is separate from participant categories. The upgrade keeps
+that behavior. See [P-36](existing-problems.md#p-36-sex-terminology) for remaining wording gaps.
+
+## Investigator and comparison fixes
+
+- **[P-34](existing-problems.md#p-34-blank-investigator-replacement).** The original Section A read
+  returned two of four investigators in the regression fixture. The [read procedure](../../database/Schema/cedcd_StoredProcedures.sql#L2033)
+  and [API](../../server/routes/questionnaire.js) now return every investigator in ID order, including
+  unnamed and blank rows. The API flags missing fields by row and rejects omitted lists, duplicate IDs
+  and incomplete payloads for existing IDs. Unknown IDs roll back the save. The [form tests](../../client/src/components/CohortForm/CohortForm.test.jsx)
+  check that removing a middle row keeps the remaining data and errors aligned, and that the next
+  save reuses a newly assigned ID even if the name is blank. The MySQL test also
+  covers an unrelated second save, explicit removal and ID mapping when a published cohort becomes
+  a draft. Previously erased values cannot be recovered by deploying this fix.
+- **[P-33](existing-problems.md#p-33-basic-info-omits-cohorts).** The [Basic Info query](../../database/Schema/cedcd_StoredProcedures.sql#L527)
+  now uses the cohort ID and an optional `lu_gender` lookup. The [API](../../server/service/details/basicInfoController.js)
+  reports missing sex and restrictions as `N/P`. The original integration fixture returned one of two
+  selected published cohorts. Both now appear with the correct cells, and a selected draft stays excluded.
+  A read-only run of the revised SELECT against published dev data returned **69 distinct IDs in 69 rows**,
+  including seven missing sex values. Seven rows also lacked restrictions. Passing those rows
+  in memory to the local controller verified all 69 sex cells and both sets of seven `N/P` values.
+  The deployed API returned just one of eight IDs when given the seven affected IDs and one complete
+  record. The VPN recheck confirmed that dev still has the older procedures.
+
 ## Attachments and transactional saves
 
 **December 23, 2026 · P-1.** [Attachment handling](../../server/service/attachments.js) checks an active document reference or the uploader's session before serving a file. Public links are limited to active published documents in categories 0, 1, 4 and 5. Assigned owners and system administrators can access authorized private files. Filenames must stay within the configured flat directory. Missing files and symlinks return 404. PDF files open inline and other formats download. The [client upload handler](../../client/src/components/Questionnaire/useAttachmentUpload.js) waits for storage to finish before listing the file. Name conflicts return 409 and the user can rename and retry.
@@ -34,29 +71,32 @@ for known issues and the [dependency review](#dependency-status) for audit resul
 
 ### Deployment and remaining verification
 
-1. Deploy the database procedures, API and client together. Pause writes and preserve the previous procedure definitions, views and application images before running the existing [database importer](../../database/import.js) against the intended MySQL 8 tier. The importer replaces routines using DDL, so a failed deployment can require restoring the previous definitions. No table migration is required for the repository schema.
-2. Start the matching API and client before resuming traffic. The two retired Section D write endpoints return 409. Refresh cached tabs before editing. The old API relies on procedures that the importer removes. The unused `get_updated_cohortID` route was also retired. Draft creation now belongs to the save operation. Roll back the application and database definitions together if necessary.
+1. Follow the [release order](../deployment.md#release-order). Deploy the web service first, then run the matching database job with `db_script` blank. Pause writes and preserve the previous procedure definitions, views and application images before running the existing [database importer](../../database/import.js) against the intended MySQL 8 tier. The importer replaces routines using DDL, so a failed deployment can require restoring the previous definitions. No table migration is required for the repository schema.
+2. Verify the matching API, client and procedures before resuming traffic. The two retired Section D write endpoints return 409. Refresh cached tabs before editing. The old API relies on procedures that the importer removes. The unused `get_updated_cohortID` route was also retired. Draft creation now belongs to the save operation. Roll back the application and database definitions together if necessary.
 3. On the QA tier verify both roles, a new draft from a published cohort with no sibling, Save & Continue, reload, assignment refresh and the attachment volume. Test review notifications only with controlled recipients. A lost response after commit may require reloading to confirm the saved state.
 4. File bytes are stored before section metadata is committed. Failed upload batches are cleaned up. Abandoning a successfully uploaded file before saving can leave an unreferenced file that reserves its name. Review storage cleanup separately. Email delivery also remains outside the SQL transaction.
 
 ## Evidence and regression coverage
 
-A read-only check of the dev database confirmed that [the editable cohort lookup](../../database/Schema/cedcd_StoredProcedures.sql#L1094) returns one row per acronym and prioritizes a draft. Eight acronyms had both versions. The original [navigation fixture](../../client/tests/visual/navigation.spec.js) retained both IDs and masked the remount. It now replaces the published ID. Browser tests used fixture responses. The separate MySQL suite used real writes to disposable data. The public checks were read-only. The authenticated checks used approved dev test records. No emails were sent.
+A read-only check of the dev database confirmed that [the editable cohort lookup](../../database/Schema/cedcd_StoredProcedures.sql#L1101) returns one row per acronym and prioritizes a draft. Eight acronyms had both versions. The original [navigation fixture](../../client/tests/visual/navigation.spec.js) retained both IDs and masked the remount. It now replaces the published ID. Browser tests used fixture responses. The separate MySQL suite used real writes to disposable data. The public checks were read-only. The authenticated checks used approved dev test records. No emails were sent.
 
-The client ran from an isolated install of the client lockfile with React 19.3.1. Chromium ran at 1280×800 and 770×1000 with snapshot updates disabled. The latest rerun covered Vite development, production preview and the production Apache image.
+The P-34 and P-33 rerun used React 19.3.1. Chromium ran at 1280×800 and 770×1000 with snapshot updates disabled.
+Three test files hit the five-second Vitest timeout during a concurrent build and test run. The full
+suite passed with `npm test -- --maxWorkers=2` and the original timeouts.
 
 | Check | Result |
 | --- | --- |
 | Production client build | Passed |
-| Vitest | 167 passed across 27 files |
-| Playwright development | 154 of 154 passed after P-1 and P-32. No baseline updates. |
-| Server tests | 23 passed locally and inside the rebuilt backend container, including eight attachment checks. |
-| Isolated MySQL 8 | 17 scenarios passed, plus the suite wrapper reported by Node. |
-| Playwright production preview | 154 of 154 passed after P-1 and P-32. No baseline updates. |
-| Docker builds | Frontend, backend and importer rebuilt successfully for P-1 and P-32. The earlier dependency rerun also verified uncached builds. |
-| Playwright against Docker Apache | 154 of 154 Chromium tests passed. No baseline updates. |
-| Firefox and WebKit against Docker Apache | 308 of 308 interaction tests passed. Firefox 162.0 and WebKit 27.2 each ran 77 cases at both widths. No screenshot comparisons in these browsers. |
-| Apache to API | Two local configurations passed routing, asset and signed-out access checks with the rebuilt API routes. See [Docker follow-up](#docker-follow-up). |
+| Vitest | 169 passed across 27 files |
+| Playwright development | 154 of 154 passed. |
+| Server tests | 23 passed locally and in the rebuilt backend, including eight attachment checks. |
+| Isolated MySQL 8 | 19 scenarios passed, plus the suite wrapper reported by Node. Repeated successfully with the packaged API and importer. |
+| Chromium production preview | 154 of 154 passed. |
+| Firefox and WebKit production preview | 308 of 308 interactions passed, 154 per browser across both widths. No screenshot comparisons. |
+| Docker builds | All three P-34 and P-33 images built off VPN with `--pull --no-cache`. Each npm install reported zero vulnerabilities. |
+| Chromium against Docker Apache | 154 of 154 passed on the full rerun with three workers. No snapshot changes. See timing note below. |
+| Firefox and WebKit against Docker Apache | 308 of 308 interactions passed across both widths. |
+| Apache to API | Both prefixes passed the asset, routing, signed-out and selected-cohort checks. See [Docker follow-up](#docker-follow-up). |
 
 The [draft](../../client/tests/visual/draft-save.spec.js), [save and date](../../client/tests/visual/save-feedback.spec.js), [profile](../../client/tests/visual/profile-entry.spec.js) and [access and notification](../../client/tests/visual/questionnaire-access.spec.js) specs now include 38 checks.
 
@@ -64,16 +104,119 @@ Vitest covers [save payloads, rejected requests and duplicate clicks](../../clie
 
 ## Docker follow-up
 
-- **December 23 rerun.** Apache passed `httpd -t` with both an empty `APP_PATH` and `APP_PATH=/cedcd`. Each configuration served the corresponding enrollment and questionnaire deep links and their JavaScript and CSS. After API startup, ping returned HTTP 200 and unauthenticated questionnaire lookup returned HTTP 401, both as JSON. These requests went through Apache to the backend router without Playwright mocks. The isolated Express process used no database, login session or scheduled jobs. The deployed proxy and sign-in flow still need verification.
+- **P-34 and P-33 rebuild.** After Docker Desktop restarted, both new Apache containers started
+  successfully. The importer logged completion and installed 54 procedures and three views on a
+  disposable MySQL 8 database. The packaged integration suite used that database in place of its
+  normal container setup. Its assertions were unchanged. No shared database was updated.
+- **Section D timing.** The first Apache Chromium run passed 153 of 154 checks. The narrow
+  [rollback and retry test](../../client/tests/visual/save-feedback.spec.js#L43) timed out waiting
+  for the validation dialog to close. Four of five focused repeats passed. One reached the
+  30-second test limit during reload. The full rerun passed with the original timeouts and assertions.
+  Monitor this intermittent failure in CI. The database rollback checks passed independently.
+- **Proxy checks.** Apache passed `httpd -t` with both an empty `APP_PATH` and `APP_PATH=/cedcd`.
+  Both configurations served enrollment and questionnaire deep links with JavaScript and CSS.
+  Ping returned 200 and signed-out questionnaire lookup returned 401. The real API router returned
+  both selected synthetic cohorts with the expected sex and restriction cells through both prefixes.
+  The test router ran without login or scheduled jobs. An empty selection exposed a separate
+  [connection-dependent response](existing-problems.md#p-35-empty-comparison-request).
 - **Browser coverage.** The [Firefox and WebKit suite](../../client/playwright.compat.config.js) checks the same interactions as Chromium, including enrollment workbook readback, keyboard selection, draft navigation, review and save feedback with fixture data. Firefox initially reported CORS and integrity errors for the Font Awesome script blocked by the test. The [console guard](../../client/tests/visual/fixtures.js) ignores these two Firefox messages only when [the mock](../../client/tests/visual/apiRoutes.js) blocked that URL. This leaves real requests outside the exception. WebKit does not cover the Safari application or a physical iOS device.
 - The VPN caused certificate verification failures during the Amazon Linux download. Off VPN, npm separately refused the SheetJS URL with `EALLOWREMOTE`. The [frontend Dockerfile](../../docker/frontend.dockerfile) now uses `npm ci --allow-remote=root`. Only tarball URLs declared directly in the project are allowed. The SheetJS URL and integrity hash are unchanged. The final runtime served a direct questionnaire link under `/cedcd` with HTTP 200. Node, npm and the client dependency directory were absent from the Apache runtime.
 - The first full Apache run failed 27 screenshot checks. The compiled stylesheet used a 1rem form margin in place of the 2rem margin used in development. Removing the competing rule from [the compatibility styles](../../client/src/styles/_bootstrap4-compat.scss) keeps shared form spacing and Bootstrap utility overrides consistent. The remaining one-pixel Edit User difference came from rounding the Bootstrap button line height during minification. [The Edit User style](../../client/src/styles/typography.scss) now specifies the same 20px line height seen in development. No screenshot was regenerated or tolerance increased.
 - The [enrollment export check](../../client/tests/visual/enrollment-export.spec.js) reloads `/cedcd/enrollment`, downloads the workbook, parses both sheets and checks the example counts, total, “N/P” marker and filter. This covers a browser download using fixture data. After reconnecting to the VPN, the separate live check below exercised the same image with real API responses.
 - Non-blocking build warnings remain for legacy Glyphicons font paths, the optional Parcel watcher install script and Docker’s shell-form startup command. Apache also warned about the missing local server name and passed its configuration check.
 
+## Deployed dev verification
+
+The [application deployment](https://github.com/CBIIT/nci-webtools-dccps-cedcd/actions/runs/51429172474)
+and [database update](https://github.com/CBIIT/nci-webtools-dccps-cedcd/actions/runs/51429227807)
+ran on `dev` with the same commit. The database run used the default procedures and views with no custom script.
+
+- **MySQL 8.4.9.** All 54 active procedure signatures and bodies matched the release after whitespace
+  normalization. The retired Section D procedures were absent. All three views returned the same rows
+  as the release queries. All 38 base tables used InnoDB.
+- **Application.** The entry and questionnaire JavaScript files matched the local build byte for byte.
+  API health returned 200 and signed-out questionnaire lookup returned 401. Search, Select All, clearing
+  selections, profile navigation and returning to the counts table worked. The three public count
+  workbooks opened with two sheets each. This check did not reconcile every exported cell.
+- **Comparison exception.** Two complete cohorts appeared on all seven tabs. With one missing sex
+  lookup, Basic Info returned only the other cohort despite receiving both IDs. The remaining six tabs
+  returned both. The pre-existing join affects seven of 69 published dev records
+  ([P-33](existing-problems.md#p-33-basic-info-omits-cohorts)).
+
+### Deployment workflow findings
+
+The original [database job](../../.github/workflows/update-db.yml) retrieved all four SSM parameters.
+Its launch step ended at 20:21:38 UTC, before the application workflow finished pushing the importer
+at 20:21:44 and registering task definitions at 20:21:46. MySQL recorded the release routines and
+views at 20:21:57. The database state verifies the result. The task ARN, exit code and worker logs
+were unavailable, so the exact ECS revision and image digest used by this run are unconfirmed.
+
+**Workflow behavior.** Both jobs are launch-only. Run them sequentially and follow the
+[manual verification steps](../deployment.md#release-order). Verify web service stability
+in ECS before starting the importer. Check the task ARN, the `data_import` exit code
+and the CloudWatch stream before resuming writes. A successful Actions run alone
+does not establish that the database update completed.
+
+The Datadog follow-up passed 24 server tests and 20 isolated MySQL scenarios plus the
+suite wrapper. The rebuilt Node 24 images loaded the tracer. An isolated local receiver
+captured the worker span and the Winston test verified matching log and trace IDs.
+Verify Agent health, task memory and log delivery on dev.
+
+### Signed-in SystemAdmin results
+
+The tests used a signed-in browser on the deployed dev site at the root path. The two approved test
+records shared an acronym and already had a draft. The sign-in itself was completed by the tester.
+
+| Check | Observed result |
+| --- | --- |
+| Manage Cohorts | Paged and sorted 98 records. Published returned 69, a missing search returned zero and the test acronym returned both records. Clear restored the total. Activity history opened. |
+| Manage Users | Active-only showed 20 of 34 users. Sorting, empty search results and clearing the search worked. Add User offered one assignment for the shared acronym. Selection and removal worked without saving a user. |
+| Published review | View opened A–G. Sampled fields were read-only or disabled. Approve and Reject stayed disabled on the published record. Next was disabled on G. |
+| A | Canceling the leave prompt kept a temporary description. Save showed success and the description survived reload. A second save restored the blank value. See [P-34](existing-problems.md#p-34-blank-investigator-replacement). |
+| B | Save & Continue from the published version opened C on the existing draft. A count of 9 and March 15, 2024 survived Previous and full reload. MySQL showed the draft as complete for B and the published values unchanged. Clearing the edits returned B to incomplete. |
+| C, E, F and G | Incomplete saves advanced C to D, E to F and F to G. G showed a save confirmation and kept Save & Continue and Submit For Review disabled. See the [F.4 upload](#section-f-attachment-check). |
+| D | A Bladder count of 7 and March 15, 2024 survived Save & Continue to E and a full reload. MySQL confirmed both values in the draft together. Save restored zero and a blank date. All 17 isolated transaction scenarios also passed. No failure was injected into shared dev. |
+
+**Before the attachment test.** Across the 16 compared tables the published record matched its baseline.
+The draft stayed incomplete in all seven sections. Both records had zero document rows. The tested
+description, dates and totals were restored. Clearing the new D cell left a zero-valued row where no
+row existed before. Test cleanup removed only that new row and verified all 116 original draft count
+rows against their baseline. Draft modification timestamps changed and the blank investigator received
+a new row ID. No account, owner assignment or review decision was saved and no notification was sent.
+
+**Still reproducible.** A clean form also prompted on navigation (P-3). The narrow header reused
+`sectionF` for G (P-18). The signed-in console recorded `_satellite is not defined` (P-20).
+
+### Section F attachment check
+
+On the approved dev draft 95, SystemAdmin selected **No** for F.4 and uploaded
+`QA O8YzBRn8 + test.pdf` (633 bytes, one synthetic line). Save confirmed success. The answer and
+link survived a full reload. The signed-in link encoded spaces and the plus sign, and the PDF viewer
+rendered the expected one-page text. A signed-out request to the same URL returned **404**.
+The viewer could not export the cached file for byte comparison.
+
+The attachment remains on draft 95 for inspection. Read-only checks found one active category 5
+document. Only the draft document, F.4 answer and timestamps changed during this test. Published
+record 105 stayed unchanged. No submission, review decision or email occurred. Section A uploads,
+CohortAdmin access, collision handling, removal and byte comparison still need live QA.
+After the image rebuild, a second signed-out request returned 404 and the database still linked
+the test file only to draft 95.
+
+### Section A investigator data loss
+
+Dev exposed a changed ID for an empty investigator. A separate API test on disposable MySQL 8
+confirmed the impact on partially completed drafts. The first incomplete save stored a synthetic
+institution and email without a name. Reload returned a blank placeholder. Saving the returned
+investigator list with a description change replaced the original row and erased both fields.
+The same test with a name preserved the ID and both fields. The name filter also existed at
+`8ad11d21`. No populated investigator data was used for this reproduction on shared dev.
+The VPN recheck counted one investigator on draft 95 and zero matching the deployed name filter.
+The [local fix and regression coverage](#investigator-and-comparison-fixes) are pending deployment.
+
 ## Live verification with the VPN connected
 
-These live results and the authenticated retest below predate the P-1 and P-32 changes.
+The following localhost results and original authenticated retest predate P-1 and P-32.
+For the later deployed build, see [deployed dev verification](#deployed-dev-verification).
 
 The final image ran on `http://localhost:3000` with the local API on port 8221 and the dev database. The QA process used the server routes with scheduled reminder and status jobs disabled. Chromium downloaded the three public workbooks from the site root. Both sheets opened with SheetJS in each file. The check compared populated cells in data rows to each export response.
 
@@ -167,8 +310,9 @@ The checks do not cover operating system packages or independently assess the Sh
 **Server dependency tree.** No source imports of the query builder or `urllib` were found.
 The server install removed 156 packages, including React and React DOM 16.14.0. Axios, Express
 and body-parser kept their existing versions. Updating the two pinned transitive dependencies
-cleared the findings on those paths. A clean `npm ci` passed. The install still warns that
-`rotating-file-stream` 1.4.6 is deprecated.
+cleared the findings on those paths. A clean `npm ci` passed. The workflow follow-up removed
+`rotating-file-stream`, `winston-daily-rotate-file` and `morgan`. Both Node projects now
+require Node 22+ for `dd-trace` 6.32.0. Both production dependency audits returned zero findings.
 
 **Regression evidence**
 
@@ -204,9 +348,14 @@ from the build environment and use the [frontend image's install flags](../../do
 
 ## Remaining release work
 
+- [x] **Fix P-34 and P-33 locally.** See [implementation and regressions](#investigator-and-comparison-fixes).
+- [ ] **Deploy and retest both fixes.** Update the app and procedures together. Reload Section A, save an unnamed investigator on a disposable draft, edit the description and confirm both investigator fields and ID survive. Compare a cohort missing sex with a complete one across all seven tabs. Verify both profile links.
+- [ ] **Check Sex labels and choices.** Address the [remaining terminology gaps](existing-problems.md#p-36-sex-terminology) and verify [field-specific choices](remaining-testing.md#sex-labels-and-choices).
 - [ ] **Reproduce the build.** [Run the suites](#reproduction) from a clean checkout of the release commit.
-- [ ] **Deploy and verify P-1 and P-32.** Follow the [coordinated rollout](#deployment-and-remaining-verification) and verify the attachment volume and transaction results with both roles.
-- [ ] **Verify the deployed React 19 build.** Check registered login and logout callbacks, deep links, JSON API responses, exports and refresh under `/cedcd`. Check cached tabs after redeployment and analytics loading. The dev deployment previously served React 16.
+- [x] **Verify the deployed dev database and SystemAdmin saves.** See the [deployment evidence](#deployed-dev-verification).
+- [ ] **Verify the new workflows on dev.** Check the [web rollout and worker exit](#deployment-workflow-findings), CloudWatch stream and Datadog services before promotion.
+- [ ] **Verify P-1 and P-32 on QA.** Follow the [coordinated rollout](#deployment-and-remaining-verification). Check attachment storage and access with both roles, including collisions, reload, download and removal. Exercise failure and retry on disposable records.
+- [ ] **Verify the deployed React 19 build under `/cedcd`.** Check registered login and logout callbacks, deep links, JSON API responses, exports and refresh. Check cached tabs after redeployment and analytics loading.
 - [ ] **Complete authenticated QA.** Use CohortAdmin to verify assignment restrictions and creation of a new draft from a published cohort without an existing draft. Check uploads, session expiry, submission, approval, rejection and delivery to a controlled mail destination.
 - [ ] **Verify browser behavior and accessibility.** Check native leave prompts and dirty fields (P-3), stored B.2 and D.2 dates across time zones (P-8), live Firefox and Safari sessions, phone layouts, keyboard controls and screen-reader labels. Review narrow overflow (P-28) and the old select baseline (P-23).
 - [ ] **Check reporting issues.** Confirm the reporting convention for 212 missing cancer values rendered as zero (P-5), fix the export hostname (P-9) and check workbooks in Excel and LibreOffice.

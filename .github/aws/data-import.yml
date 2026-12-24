@@ -7,51 +7,84 @@ taskRoleArn: "${ROLE_ARN}"
 requiresCompatibilities:
   - FARGATE
 containerDefinitions:
+  - name: datadog-agent
+    image: public.ecr.aws/datadog/agent:7-fips
+    essential: false
+    memoryReservation: 256
+    environment:
+      - name: ECS_FARGATE
+        value: "true"
+      - name: DD_SITE
+        value: ddog-gov.com
+      - name: DD_ENV
+        value: "${TIER}"
+      - name: DD_APM_ENABLED
+        value: "true"
+      - name: DD_TAGS
+        value: "project:${APP} team:analysis-tools"
+    secrets:
+      - name: DD_API_KEY
+        valueFrom: /analysistools/${TIER}/datadog/api_key
+    healthCheck:
+      command:
+        - CMD-SHELL
+        - agent health
+      interval: 30
+      timeout: 5
+      retries: 3
+      startPeriod: 15
+    logConfiguration:
+      logDriver: awslogs
+      options:
+        awslogs-group: "/analysistools/${TIER}/${APP}/data-import"
+        awslogs-region: "${AWS_REGION}"
+        awslogs-stream-prefix: datadog-agent
+
   - name: data_import
     image: "${DATA_IMPORT_IMAGE_LATEST}"
+    dependsOn:
+      - containerName: datadog-agent
+        condition: START
+    dockerLabels:
+      com.datadoghq.tags.service: "${APP}-worker"
+      com.datadoghq.tags.env: "${TIER}"
+      com.datadoghq.tags.version: "${GITHUB_SHA}"
     command: ["node", "import.js"]
     environment:
+      - name: DD_SERVICE
+        value: "${APP}-worker"
+      - name: DD_ENV
+        value: "${TIER}"
+      - name: DD_VERSION
+        value: "${GITHUB_SHA}"
+      - name: DD_LOGS_INJECTION
+        value: "true"
+      - name: DD_TRACE_REMOVE_INTEGRATION_SERVICE_NAMES_ENABLED
+        value: "true"
+      # The worker executes complete migration files. Trace the operation without the SQL.
+      - name: DD_TRACE_DISABLED_PLUGINS
+        value: "mysql2"
+      - name: DD_TAGS
+        value: "project:${APP},team:analysis-tools"
+      - name: DD_AGENT_HOST
+        value: "127.0.0.1"
+      - name: NODE_OPTIONS
+        value: "--import dd-trace/initialize.mjs"
       - name: TZ
         value: "America/New_York"
       - name: AWS_DEFAULT_REGION
         value: "${AWS_REGION}"
     secrets:
-      - name: LOG_LEVEL
-        valueFrom: "/analysistools/${TIER}/datadog/log_level"
-      - name: LOG_DIR
-        valueFrom: "/analysistools/${TIER}/${APP}/log_dir"
-      - name: FILE_PATH
-        valueFrom: "/analysistools/${TIER}/${APP}/file_path"
-      - name: EMAIL_SMTP_FROM
-        valueFrom: "/analysistools/${TIER}/${APP}/email_smtp_from"
-      - name: EMAIL_SMTP_TO
-        valueFrom: "/analysistools/${TIER}/${APP}/email_smtp_to"
-      - name: EMAIL_SMTP_HOST
-        valueFrom: "/analysistools/${TIER}/${APP}/email_smtp_host"
-      - name: EMAIL_SMTP_PORT
-        valueFrom: "/analysistools/${TIER}/${APP}/email_smtp_port"
       - name: MYSQL_HOST
         valueFrom: "/analysistools/${TIER}/${APP}/mysql_host"
       - name: MYSQL_PORT
         valueFrom: "/analysistools/${TIER}/${APP}/mysql_port"
       - name: MYSQL_DB
         valueFrom: "/analysistools/${TIER}/${APP}/mysql_db"
-      - name: MYSQL_CONNECTIONLIMIT
-        valueFrom: "/analysistools/${TIER}/${APP}/mysql_connectionlimit"
       - name: MYSQL_USER
         valueFrom: "/analysistools/${TIER}/${APP}/mysql_user"
       - name: MYSQL_PASSWORD
         valueFrom: "/analysistools/${TIER}/${APP}/mysql_password"
-      - name: OAUTH2_CLIENT_ID
-        valueFrom: "/analysistools/${TIER}/${APP}/oauth2_client_id"
-      - name: OAUTH2_CLIENT_SECRET
-        valueFrom: "/analysistools/${TIER}/${APP}/oauth2_client_secret"
-      - name: OAUTH2_BASE_URL
-        valueFrom: "/analysistools/${TIER}/${APP}/oauth2_base_url"
-      - name: OAUTH2_REDIRECT_URI
-        valueFrom: "/analysistools/${TIER}/${APP}/oauth2_redirect_uri"
-      - name: SESSION_MAX_AGE
-        valueFrom: "/analysistools/${TIER}/${APP}/session_max_age"
     logConfiguration:
       logDriver: awslogs
       options:

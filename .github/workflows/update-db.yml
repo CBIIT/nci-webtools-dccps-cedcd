@@ -35,10 +35,10 @@ jobs:
 
     steps:
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v5.1.1
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           role-to-assume: ${{ env.CICD_ROLE_ARN }}
-          role-session-name: ${{ env.TIER }}-cedcd-update-db-${{ github.ref_name }}
+          role-session-name: ${{ env.TIER }}-cedcd-update-db-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Retrieve SSM parameters
@@ -61,7 +61,7 @@ jobs:
               --with-decryption \
               --query "Parameter.Value" \
               --output text 2>/dev/null || echo "")
-            
+
             if [ -n "$value" ]; then
               echo "${env_var}=${value}" >> $GITHUB_ENV
               echo "Retrieved ${ssm_name} -> ${env_var}"
@@ -72,19 +72,20 @@ jobs:
 
       - name: Run database update task
         id: run-task
+        env:
+          DB_SCRIPT: ${{ inputs.db_script }}
         run: |
           # Build the command override if a specific script is provided
           OVERRIDES='{"containerOverrides":[]}'
-          if [ -n "${{ inputs.db_script }}" ]; then
-            echo "Running with specific script: deploy_scripts/${{ inputs.db_script }}"
-            OVERRIDES='{"containerOverrides":[{"name":"data_import","command":["node","import.js","deploy_scripts/${{ inputs.db_script }}"]}]}'
+          if [ -n "$DB_SCRIPT" ]; then
+            OVERRIDES=$(jq -cn --arg script "deploy_scripts/$DB_SCRIPT" \
+              '{containerOverrides:[{name:"data_import",command:["node","import.js",$script]}]}')
           else
             echo "Running default database update (stored procedures and views only)"
-            OVERRIDES='{"containerOverrides":[{"name":"data_import","command":["node","import.js"]}]}'
           fi
 
           echo "Launching ECS Fargate task..."
-          TASK_ARN=$(aws ecs run-task \
+          aws ecs run-task \
             --cluster ${ECS_CLUSTER} \
             --count 1 \
             --launch-type FARGATE \
@@ -92,4 +93,4 @@ jobs:
             --task-definition ${ECS_DATA_IMPORT_TASK} \
             --overrides "${OVERRIDES}" \
             --query 'tasks[0].taskArn' \
-            --output text)
+            --output text

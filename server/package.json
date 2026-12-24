@@ -5,7 +5,7 @@
   "main": "index.js",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node index.js",
@@ -23,6 +23,7 @@
     "compression": "^1.6.2",
     "cookie-parser": "^1.4.3",
     "cron": "^3.1.6",
+    "dd-trace": "^6.32.0",
     "dotenv": "^16.0.3",
     "ejs": "^5.0.2",
     "express": "^4.15.2",
@@ -35,16 +36,13 @@
     "method-override": "^2.3.9",
     "minimist": "^1.2.0",
     "moment": "^2.19.3",
-    "morgan": "^1.8.2",
     "mysql": "^2.15.0",
     "node-cache": "^4.1.1",
     "nodemailer": "^11.1.0",
     "openid-client": "^5.3.1",
     "passport": "^0.6.0",
-    "rotating-file-stream": "^1.2.2",
     "sha1": "^1.1.1",
     "winston": "^3.8.2",
-    "winston-daily-rotate-file": "^4.7.1",
     "xlsx-populate": "^1.14.0"
   },
   "overrides": {
@@ -73,4 +71,3 @@
     "**/*": "prettier --write --ignore-unknown"
   }
 }
-

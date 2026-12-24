@@ -63,17 +63,35 @@ simulated `/cedcd`, at desktop and 770 px. It found **no regressions** against R
 
 ## SystemAdmin follow-up on dev
 
-The [SystemAdmin checks](dev-review.md#authenticated-dev-verification) used the local React 19 client
-and dev database before the transactional API change on December 23, 2026.
+The [deployed SystemAdmin tests](dev-review.md#signed-in-systemadmin-results) used `d3615216`
+on December 23, 2026. The [earlier localhost run](dev-review.md#authenticated-dev-verification)
+used the split Section D save. Keep the role-specific tests below for QA.
 
 | Checks | Completed | Still open |
 | --- | --- | --- |
-| T-1 questionnaire | SystemAdmin saved A, B, C, E, F and G. Confirmed reloads, the transition to an existing draft, the B.2 date and Cancel / Confirm on a dirty form. | Repeat as CohortAdmin, including a published record with no existing draft, uploads, cross-zone dates, browser history and session expiry. |
-| T-1 Section D | The [earlier live retest](dev-review.md#section-d-end-to-end-retest) reproduced a partial write. The new single request passed isolated MySQL rollback, concurrency and browser retry tests. | Follow the [P-32 rollout](dev-review.md#deployment-and-remaining-verification), then repeat with both roles and a new draft. |
-| T-2.1–2.3 | Checked owner and cohort selection, filters, paging, sorting, Clear and View. Retested the rebuilt client for late searches, zero results and duplicate acronyms. | Account and owner writes, email, Submitted → In Review and deployed navigation. |
-| T-2.4–2.6 | Viewed a published cohort read-only through A–G, checked two activity dates and the SystemAdmin menu. | Submission, approval, rejection, mail delivery, longer activity history, sign-out and CohortAdmin gating. Check narrow header overflow (P-28). |
+| T-1 questionnaire | SystemAdmin saved A, B, C, E, F and G. Verified A and B on reload, the published-to-existing-draft transition, Cancel on an edited form and Confirm on a clean one. | Repeat as CohortAdmin, including a published record with no existing draft, uploads, cross-zone dates, browser history and session expiry. |
+| T-1 Section D | A count and date persisted together on dev. Verified Save & Continue, reload, database values and restoration. Rollback, concurrency and retry passed in isolation. | Repeat on QA with both roles, a new draft and a controlled failed save. |
+| T-1.8 attachments | [SystemAdmin uploaded a synthetic PDF](dev-review.md#section-f-attachment-check) on draft 95. Reload and signed-in viewing passed. Signed-out access returned 404. | Check Section A, CohortAdmin access, byte comparison, conflicts, removal and a first save from a published cohort. |
+| T-2.1–2.3 | Checked cohort selection, filters, paging, sorting, Clear, View, zero results and duplicate acronyms. | Account and owner writes, email and Submitted → In Review. |
+| T-2.4–2.6 | Viewed published sections A–G, checked disabled decisions, three activity entries and the SystemAdmin menu. | Submission, approval, rejection, mail delivery, longer activity history, sign-out and CohortAdmin gating. Check narrow header overflow (P-28). |
 
 ---
+
+**After deploying P-33**, compare one published cohort missing sex with one that has it. Verify the
+same two IDs and correct profile links across all seven tabs. Basic Info should show `N/P` for absent
+sex and restrictions. The [read-only query check](dev-review.md#investigator-and-comparison-fixes)
+covered all 69 published dev cohorts.
+
+### Sex labels and choices
+
+- Verify **Sex** in visible labels, screen-reader names, help tours, tooltips, comparison rows and
+  workbook headers. Track remaining wording in [P-36](existing-problems.md#p-36-sex-terminology).
+- Confirm Enrollment offers Male, Female and Unknown (shown as “Unknown/Not Reported”).
+  Cancer counts use the existing male and female subset. Keep previously hidden fields hidden.
+- Check the separate **Eligible sex** choices in Section A and cohort search. The baseline uses
+  All for unrestricted eligibility. Preserve its ID and keep it distinct from Unknown.
+- In Basic Info verify that a stored Unknown value stays Unknown and a missing lookup displays
+  `N/P`. Neither a missing value nor an unrestricted cohort should be recoded as Unknown.
 
 ## T-1. Questionnaire: CohortAdmin (highest risk)
 
@@ -109,8 +127,8 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
   - a person or investigator field in A;
   - a section A field that isn't a person or investigator;
   - a C, D, E or G grid.
-- **Compare:** React 16. Expect no warning for section A's own fields (P-3, the flag isn't set). Record
-  which fields warn.
+- **Compare** with React 16. Adding or removing an investigator and removing a file should now
+  trigger the warning. Record which other Section A fields still lack the warning (P-3).
 
 ### T-1.5 Date pickers B.2 and D.2 (react-datepicker 9) [Login CA] [A11y]
 - **Check:**
@@ -134,7 +152,12 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
 
 ### T-1.7 Investigators and persons [Login CA]
 - **Check:**
-  - Add and remove investigators and persons.
+  - Save an institution and email before supplying a name. Check both fields after reload and after
+    saving an unrelated description change ([P-34](existing-problems.md#p-34-blank-investigator-replacement)).
+  - Reload the questionnaire after deployment. Mix named, blank and partial rows, remove a middle
+    row and confirm only that row disappears. Verify IDs, validation messages and unsaved changes.
+    Repeat on a new draft from a published cohort and verify the published people stay unchanged.
+  - Add and remove persons.
   - Press **Enter** in an investigator field: no unexpected submit or reload (the `<form>` became a `<div>`).
   - Validation messages.
 - **Compare:** React 16. Intended: no nested form.
@@ -307,6 +330,10 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
 ## T-5. Deployment
 
 ### T-5.1 Docker build [Deploy]
+- **P-34 and P-33 rebuild.** The frontend, backend and importer rebuilt with `--pull --no-cache`.
+  The importer installed the procedures and views on disposable MySQL 8. Both Apache prefixes
+  passed the selected-ID comparison. See the [container checks](dev-review.md#docker-follow-up)
+  and repeat the [empty-selection check](existing-problems.md#p-35-empty-comparison-request) after a fix.
 - **December 23 dependency rerun passed.** All three images rebuilt without cached layers and started after Docker Desktop restarted. The importer passed success and failure checks against disposable MariaDB 11.8.10. The subsequent P-1 and P-32 builds passed 23 backend tests, 154 Chromium checks, 308 Firefox and WebKit checks, and the separate MySQL 8 suite. See [verification details](dev-review.md#dependency-status).
 - **Dev follow-up.** The frontend image built off VPN with `npm ci --allow-remote=root`.
   The local Apache image passed the enrollment workbook download check using fixtures at both widths.
@@ -336,8 +363,8 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
 **Count:** 32 items (T-1: 12, T-2: 7, T-3: 4, T-4: 6, T-5: 3).
 
 **Automated suites to rerun after a fix**
-- In `client/`, run `npm test` (167 Vitest tests) and `npm run build`.
+- In `client/`, run `npm test` (169 Vitest tests) and `npm run build`. Use `npm test -- --maxWorkers=2` under load.
 - Run `npm run test:visual -- --update-snapshots=none` for Chromium.
 - Run `npm run test:visual -- --config=playwright.compat.config.js --workers=4` for Firefox and WebKit interactions.
 - In `server/`, run `npm test` (23 Node tests).
-- With Docker running and dependencies installed in `database/` and `server/`, run `npm run test:mysql` in `server/` for the isolated transaction scenarios.
+- With Docker running and dependencies installed in `database/` and `server/`, run `npm run test:mysql` in `server/` for 19 isolated scenarios plus the suite wrapper.

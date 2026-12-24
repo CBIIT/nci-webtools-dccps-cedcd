@@ -56,9 +56,18 @@ async function database(t) {
     }
   }
   docker(cli, readFileSync(new URL("../../database/Schema/cedcd_Tables.sql", import.meta.url)));
-  // Use the deployment importer, including its delimiter handling.
-  execFileSync(process.execPath, [fileURLToPath(new URL("../../database/import.js", import.meta.url))], {
+  // Exercise the importer with the same ESM preload used by ECS, without a live Agent.
+  const importer = fileURLToPath(new URL("../../database/import.js", import.meta.url));
+  const options = {
+    cwd: new URL("../../database/", import.meta.url),
+    encoding: "utf8",
     env: {
+      NODE_OPTIONS: "--import dd-trace/initialize.mjs",
+      DD_SERVICE: "cedcd-worker",
+      DD_TRACE_DISABLED_PLUGINS: "mysql2",
+      DD_TRACE_STARTUP_LOGS: "false",
+      DD_INSTRUMENTATION_TELEMETRY_ENABLED: "false",
+      DD_TRACE_AGENT_URL: "unix:///nonexistent/cedcd-test.sock",
       MYSQL_HOST: "127.0.0.1",
       MYSQL_PORT: String(port),
       MYSQL_USER: "tester",
@@ -66,7 +75,21 @@ async function database(t) {
       MYSQL_DB: "cedcd",
     },
     stdio: "pipe",
+  };
+  await t.test("import failure exits nonzero, logs an error code and closes the connection", () => {
+    assert.throws(() => execFileSync(process.execPath, [importer, "deploy_scripts/missing-fixture.sql"], options),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.match(error.stdout, /Database error code: ENOENT/);
+        assert.match(error.stdout, /Database connection closed/);
+        assert.doesNotMatch(error.stdout, /completed successfully|127\.0\.0\.1/);
+        return true;
+      });
   });
+  const progress = execFileSync(process.execPath, [importer], options);
+  assert.match(progress, /Successfully executed: Schema\/cedcd_StoredProcedures\.sql/);
+  assert.match(progress, /Successfully executed: Schema\/cedcd_Views\.sql/);
+  assert.match(progress, /Database update completed successfully!/);
   const pool = getConnectionPool({
     host: "127.0.0.1",
     port,

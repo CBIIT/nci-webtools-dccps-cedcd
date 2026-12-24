@@ -2,6 +2,8 @@
 
 Cancer Epidemiology Descriptive Cohort Database
 
+See [Deploying CEDCD](docs/deployment.md) for GitHub Actions, AWS configuration and database verification.
+
 # CEDCD Dev Startup
 
 Run the following commands in Terminal. Copy and paste with Ctrl + C and Ctrl + Shift + V.

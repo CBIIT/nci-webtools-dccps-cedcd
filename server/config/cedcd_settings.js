@@ -12,7 +12,6 @@ const cedcd_settings = {
     db: process.env.MYSQL_DB || "cedcd",
   },
 
-  logDir: process.env.LOG_DIR || "deploy/log",
   file_path: process.env.FILE_PATH || "deploy/data",
 
   oauth2_client_id: process.env.OAUTH2_CLIENT_ID,

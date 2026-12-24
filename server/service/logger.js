@@ -17,23 +17,24 @@ export function formatObject(object) {
 }
 
 export function createLogger(name, level = "info") {
-  const { APP_TIER, DATADOG_HOST, DATADOG_API_KEY } = process.env;
-  const datadogTransportOptions = {
-    host: DATADOG_HOST,
-    port: 443,
-    path: `/api/v2/logs?dd-api-key=${DATADOG_API_KEY}&ddsource=nodejs&service=${APP_TIER}-cedcd-backend`,
-    ssl: true,
-    format: format.json(),
-  };
-
-  return new createWinstonLogger({
-    level: level,
+  // FireLens forwards stdout. Keep injected trace metadata and omit raw driver
+  // properties (SQL, connection details) from errors.
+  return createWinstonLogger({
+    level,
     format: format.combine(
-      format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
+      format((info) => {
+        if (info instanceof Error) {
+          const { level, message, code, stack, dd } = info;
+          return { level, message, code, stack, dd, [Symbol.for("level")]: level };
+        }
+        if (info.message instanceof Error) info.message = formatObject(info.message);
+        return info;
+      })(),
+      format.timestamp(),
       format.label({ label: name }),
-      format.printf((e) => `[${e.label}] [${e.timestamp}] [${e.level}] - ${formatObject(e.message)}`),
+      format.json(),
     ),
-    transports: [new transports.Console(), new transports.Http(datadogTransportOptions)],
+    transports: [new transports.Console()],
     exitOnError: false,
   });
 }

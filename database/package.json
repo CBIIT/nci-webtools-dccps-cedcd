@@ -8,7 +8,11 @@
     "import": "node import.js"
   },
   "dependencies": {
+    "dd-trace": "^6.32.0",
     "mysql2": "^3.27.0"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
 }

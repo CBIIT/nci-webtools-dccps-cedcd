@@ -11,8 +11,8 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 
 | ID | Title | Severity | Category | Status or suggested scope |
 |---|---|---|---|---|
-| P-1 | Attachment downloads and file handling | **High** | Pre-existing server issue | Fixed locally, pending deployment verification |
-| P-2 | Signed-in verification | **High** | QA | Both roles need checks on the upgraded tier |
+| P-1 | Attachment downloads and file handling | **High** | Pre-existing server issue | Dev F.4 upload, reload, signed-in viewing and signed-out denial passed |
+| P-2 | Signed-in verification | **High** | QA | SystemAdmin draft saves passed on dev. CohortAdmin and review checks remain. |
 | P-3 | Leave-page prompt always shows; `beforeunload` depends on an unsaved flag that many fields never set | Medium | Side effect + pre-existing | No (product decision) |
 | P-4 | Redux development checks disabled | Medium | Pre-existing | Verify nested mutations and date serialization |
 | P-5 | Excel export writes empty or falsy cells as `0` | Medium | Pre-existing | No (needs a product check) |
@@ -40,7 +40,11 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 | P-29 | Advanced Search AND/OR selects are clipped | Cosmetic | Pre-existing | Yes |
 | P-30 | Export filename `compare_Linkages and Technology_…` contains spaces | Cosmetic | Pre-existing | Yes |
 | P-31 | Intended visible changes (snackbar, tours, buttons, selects, dates, routing, lazy loading) | Cosmetic / info | Side effect (intended) | n/a |
-| [P-32](#p-32-transactional-writes) | Partial questionnaire and review writes | **High** | Pre-existing server and database behavior | Fixed locally, coordinated deployment required |
+| [P-32](#p-32-transactional-writes) | Partial questionnaire and review writes | **High** | Pre-existing server and database behavior | Dev saves verified, QA rollback and role checks pending |
+| [P-33](#p-33-basic-info-omits-cohorts) | Basic Info omits selected cohorts without a sex lookup | Medium | Pre-existing SQL join | Fixed locally, pending deployment |
+| [P-34](#p-34-blank-investigator-replacement) | Section A can erase an unnamed investigator's institution and email | **High** | Draft persistence | Fixed locally, pending deployment |
+| [P-35](#p-35-empty-comparison-request) | Basic Info gives inconsistent results for an empty selection | Low | Pre-existing SQL behavior | Reproduced in disposable MySQL |
+| [P-36](#p-36-sex-terminology) | Older “Gender” wording remains in help, a tooltip and exports | Medium | Pre-existing terminology | Open |
 
 “Yes” indicates a small, isolated fix. Verify the current behavior and run the relevant tests before making changes.
 
@@ -48,16 +52,18 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 
 ### P-1: File downloads return 400, plus a path traversal risk
 
-**Fixed locally · December 23, 2026.** The original download handler referenced an undefined
+**Deployed to dev · December 23, 2026.** The original download handler referenced an undefined
 request, ignored read failures and accepted unsafe paths. The [replacement](../../server/service/attachments.js)
 checks document access, rejects paths and symlinks, and prevents upload collisions. Sections A and F
-now wait for upload success and validate file references on save. Verify the mounted attachment
-volume and assess abandoned uploads during [QA](dev-review.md#deployment-and-remaining-verification).
+now wait for upload success and validate file references on save. The [live F.4 test](dev-review.md#section-f-attachment-check)
+passed on a private draft. Verify both roles, Section A, file integrity, conflicts, removal and abandoned
+uploads during [QA](dev-review.md#deployment-and-remaining-verification).
 
 ### P-2: Signed-in verification
 
-The [SystemAdmin run](dev-review.md#authenticated-dev-verification) covered the earlier save flow.
-Repeat the [role-specific tests](remaining-testing.md) with both CohortAdmin and SystemAdmin after rollout.
+The [deployed SystemAdmin run](dev-review.md#signed-in-systemadmin-results) covered all seven
+draft saves and published review navigation. Repeat the [role-specific tests](remaining-testing.md)
+with CohortAdmin and test decision notifications with controlled recipients.
 
 ### P-3: Leave-page prompt always shows; `beforeunload` depends on an unsaved flag that many fields never set
 
@@ -76,9 +82,10 @@ Repeat the [role-specific tests](remaining-testing.md) with both CohortAdmin and
     | DataLinkageForm | 32 |
     | SpecimenForm | 11 |
     | MortalityForm | 15 |
-    | **CohortForm (section A's own fields)** | **0** |
+    | CohortForm | 3 |
 
-    CohortForm only calls `setHasUnsavedChanges(false)`, at line 116.
+    CohortForm now marks adding or removing investigators and removing a file as edits.
+    Other Section A fields still need checking.
 - **How it shows up:**
   - The in-app leave prompt appears on every nav-tab click, even with no edits.
   - The prompt also covers browser Back and Forward. Moves between questionnaire ids (save
@@ -425,7 +432,7 @@ uses `npm ci --omit=dev`. Keep the updated manifest, lockfile and tests together
 
 ### P-32 Transactional writes
 
-**Fixed locally · December 23, 2026.** During the [original signed-in retest](dev-review.md#section-d-end-to-end-retest),
+**Deployed to dev · December 23, 2026.** During the [original signed-in retest](dev-review.md#section-d-end-to-end-retest),
 an interrupted Section D save persisted a cleared date while keeping the old count. The client
 now sends one request. All seven sections include draft creation, data, completion state and
 activity in their transactions. Related changes cover shared upserts, cohort creation,
@@ -434,7 +441,67 @@ attachment metadata, status transitions and review decisions.
 - [x] Verify failed writes with the [disposable MySQL suite](../../server/integration/mysql.mjs).
 - [x] Verify retry, simultaneous saves of a published cohort, and rollback after archive.
 - [x] Verify failed client saves retain edits and prevent navigation and premature notification.
-- [ ] Deploy matching database, API and client versions. Repeat signed-in checks on the upgraded
-  tier as both roles, including a published record without an existing draft.
+- [x] Verify the matching dev procedures and SystemAdmin saves, including D counts and date on reload.
+- [ ] Repeat on QA with both roles, including a published record without an existing draft.
 
 See [implementation, limitations and rollout](dev-review.md#attachments-and-transactional-saves).
+
+### P-33 Basic Info omits cohorts
+
+Select a published cohort with a null `eligible_gender_id` and another with a valid lookup.
+Basic Info receives both IDs but only returns the second cohort. The other six comparison tabs
+show both. Seven of 69 published dev records lacked the lookup on December 23, 2026.
+
+**Fixed locally.** The [left join](../../database/Schema/cedcd_StoredProcedures.sql#L537) kept all 69
+published records in a read-only query on dev. The [controller](../../server/service/details/basicInfoController.js)
+uses `N/P` for missing sex or restrictions. The query keys each column by cohort ID even when the
+profile row has a different ID. After deployment, verify selections and profile links across all tabs.
+
+### P-34 Blank investigator replacement
+
+On dev the number of people stayed at four but the blank investigator had a new ID after an
+unrelated description edit. A disposable MySQL 8 test with the actual questionnaire routes confirmed
+data loss on a partially completed record.
+
+1. Save an incomplete A draft with an institution and email and an empty investigator name.
+   Verify both fields exist in the category 3 row in `person`.
+2. Reload through `cohort_basic_info`. On `d3615216` the read procedure excludes the row.
+   The API returns an empty placeholder with ID zero.
+3. Save the reloaded list with a description change. The save procedure inserts a blank investigator
+   and deletes the omitted row. The original institution and email are gone.
+4. Repeat with a name. The ID, institution and email all survive.
+
+**Fixed locally.** The [read procedure](../../database/Schema/cedcd_StoredProcedures.sql#L2033)
+returns every investigator with the original ID. The [API](../../server/routes/questionnaire.js)
+only supplies a placeholder when the list is empty. Omitting the list fails validation. Explicitly
+removing a row still works. The [regression suite](../../server/integration/mysql.mjs) verifies
+repeat saves, malformed input, rollback on stale IDs and a new draft from a published cohort.
+Reload Section A after deployment and repeat the test on a disposable draft. Existing lost values
+would need a separate recovery source.
+
+### P-35 Empty comparison request
+
+On a fresh connection, `CALL SELECT_cohort_basic_info('')` raises MySQL error 1146 because
+`tempIntTable` has not been created. The API returns HTTP 200 with an empty list and no
+`cohorts` property. After a comparison with explicit IDs, the same empty request returned all
+four published test records. The [comparison button](../../client/src/components/Details/FloatingSubmit.jsx)
+is disabled when no cohorts are selected. The normal selected-ID flow passed at both URL prefixes.
+
+Define the empty-selection response explicitly and test it on both fresh and reused connections.
+Keep database failures distinguishable from successful empty responses.
+
+### P-36 Sex terminology
+
+The [release requirement](dev-review.md#sex-labels-and-values) applies to every user-facing
+label. These strings were already present at `8ad11d21`.
+
+- The [Enrollment](../../client/src/components/Tour/Boxes/EnrollmentTour.jsx),
+  [Cancer](../../client/src/components/Tour/Boxes/CancerTour.jsx) and
+  [Biospecimen](../../client/src/components/Tour/Boxes/BiospecimenTour.jsx) tours say “Starting with Gender”.
+  Biospecimen has no Sex filter, so its instructions should describe its actual controls.
+- The [Advanced Search tooltip](../../client/src/components/Details/Details.jsx#L1105)
+  refers to the “gender filter”.
+- The [cancer workbook column](../../client/src/components/Cancer/Cancer.jsx#L410) and
+  [search and count export criteria](../../server/routes/common.js) use “Gender”.
+  Preserve the data keys when correcting display text. Check the downloaded workbooks and
+  [export fixture](../../client/tests/visual/enrollment-export.spec.js).

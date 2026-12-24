@@ -14,9 +14,6 @@ import methodOverride from "method-override";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { createLogger } from "./service/logger.js";
-import morgan from "morgan";
-import fs from "fs";
-import rfs from "rotating-file-stream";
 import session from "./service/session.js";
 import UserManager from "./service/auth/userManager.js";
 
@@ -125,26 +122,6 @@ export async function createApp() {
 
   // register api routes
   app.use("/", routes);
-
-  // if ('dev' === env) {
-  // 	app.use(morgan('dev'));
-  // }
-  // else if ('prod' === env || 'qa' === env || 'stage' === env) {
-  // 	let logDirectory = config.logDir;
-
-  // 	// ensure log directory exists
-  // 	fs.existsSync(logDirectory) || fs.mkdirSync(logDirectory);
-
-  // 	// create a rotating write stream
-  // 	var accessLogStream = rfs('access.log', {
-  // 		interval: '1d', // rotate daily
-  // 		path: logDirectory
-  // 	})
-
-  //morgan.format('log-format', ':remote-addr - - [:date[clf]] ":method :url HTTP/:http-version" :status ":referrer" ":user-agent"');
-  // setup the logger
-  //app.use(morgan('log-format', { stream: accessLogStream }));
-  // }
 
   return app;
 }
