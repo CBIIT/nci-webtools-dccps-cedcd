@@ -1,23 +1,12 @@
-import * as mysql from "../../components/mysql.js";
+import { loadComparison } from "./comparison.js";
 
 export default function basicInfoController(req, res) {
-  let body = req.body;
-  let cohorts = body.cohorts || [];
-
-  let func = "select_cohort_basic_info";
-  let params = [];
-
-  if (cohorts.length > 0) {
-    params.push(cohorts.toString());
-  } else {
-    params.push("");
-  }
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
-      let dt = {};
-      dt.list = [];
-      dt.cohorts = [];
-      let list = results[0];
+  return loadComparison(
+    req,
+    res,
+    "select_cohort_basic_info",
+    (list) => {
+      const dt = { list: [], cohorts: [] };
       dt.list.push({
         type: "block",
         name: "Cohort Type",
@@ -309,9 +298,7 @@ export default function basicInfoController(req, res) {
           cohort_acronym: l.cohort_acronym,
         });
       });
-      res.json({ status: 200, data: dt });
-    } else {
-      res.json({ status: 200, data: { list: [] } });
-    }
-  });
+      return dt;
+    },
+  );
 }

@@ -45,11 +45,18 @@ that behavior.
   continues to read the internal `Gender` property. [Route tests](../../client/src/components/App/routes.test.jsx)
   use the schema's separate Unknown and All IDs to check the available options on Enrollment,
   Cancer and Search.
+- **[P-35](existing-problems.md#p-35-empty-comparison-request).** An empty selection previously
+  failed on a fresh connection and could return every published cohort on a reused connection.
+  The [API](../../server/service/details/comparison.js) returns empty `list` and `cohorts` arrays
+  for no selection or no matches. It rejects malformed IDs with 400 and reports database errors
+  with 500. The [client](../../client/src/components/Details/Boxes/comparison.js) displays distinct
+  empty and error messages and hides export in both cases. All seven procedures filter published
+  cohorts by the requested IDs without a temporary table.
 
 ## Investigator and comparison fixes
 
 - **[P-34](existing-problems.md#p-34-blank-investigator-replacement).** The original Section A read
-  returned two of four investigators in the regression fixture. The [read procedure](../../database/Schema/cedcd_StoredProcedures.sql#L2033)
+  returned two of four investigators in the regression fixture. The [read procedure](../../database/Schema/cedcd_StoredProcedures.sql#L2004)
   and [API](../../server/routes/questionnaire.js) now return every investigator in ID order, including
   unnamed and blank rows. The API flags missing fields by row and rejects omitted lists, duplicate IDs
   and incomplete payloads for existing IDs. Unknown IDs roll back the save. The [form tests](../../client/src/components/CohortForm/CohortForm.test.jsx)
@@ -57,7 +64,7 @@ that behavior.
   save reuses a newly assigned ID even if the name is blank. The MySQL test also
   covers an unrelated second save, explicit removal and ID mapping when a published cohort becomes
   a draft. Previously erased values cannot be recovered by deploying this fix.
-- **[P-33](existing-problems.md#p-33-basic-info-omits-cohorts).** The [Basic Info query](../../database/Schema/cedcd_StoredProcedures.sql#L527)
+- **[P-33](existing-problems.md#p-33-basic-info-omits-cohorts).** The [Basic Info query](../../database/Schema/cedcd_StoredProcedures.sql#L519)
   now uses the cohort ID and an optional `lu_gender` lookup. The [API](../../server/service/details/basicInfoController.js)
   reports missing sex and restrictions as `N/P`. The original integration fixture returned one of two
   selected published cohorts. Both now appear with the correct cells, and a selected draft stays excluded.
@@ -88,7 +95,7 @@ that behavior.
 
 ## Evidence and regression coverage
 
-A read-only check of the dev database confirmed that [the editable cohort lookup](../../database/Schema/cedcd_StoredProcedures.sql#L1101) returns one row per acronym and prioritizes a draft. Eight acronyms had both versions. The original [navigation fixture](../../client/tests/visual/navigation.spec.js) retained both IDs and masked the remount. It now replaces the published ID. Browser tests used fixture responses. The separate MySQL suite used real writes to disposable data. The public checks were read-only. The authenticated checks used approved dev test records. No emails were sent.
+A read-only check of the dev database confirmed that [the editable cohort lookup](../../database/Schema/cedcd_StoredProcedures.sql#L1072) returns one row per acronym and prioritizes a draft. Eight acronyms had both versions. The original [navigation fixture](../../client/tests/visual/navigation.spec.js) retained both IDs and masked the remount. It now replaces the published ID. Browser tests used fixture responses. The separate MySQL suite used real writes to disposable data. The public checks were read-only. The authenticated checks used approved dev test records. No emails were sent.
 
 The P-34 and P-33 rerun used React 19.3.1. Chromium ran at 1280×800 and 770×1000 with snapshot updates disabled.
 Three test files hit the five-second Vitest timeout during a concurrent build and test run. The full

@@ -16,7 +16,7 @@ and the OIDC role in `us-east-1`.
    It does not wait for the service to stabilize.
 3. When SQL changes are required, run [Run Database Update](../.github/workflows/update-db.yml)
    on the **same commit and tier**. Leave `db_script` blank for the React 19 release including
-   P-33 and P-34. This refreshes procedures and views. Only enter a filename from
+   P-33, P-34 and P-35. This refreshes procedures and views. Only enter a filename from
    [deploy_scripts](../database/deploy_scripts) when a reviewed migration is needed.
    Supply the basename alone, without a directory or quotes. It runs before procedures and views.
 4. Open the task ARN printed by the database launch step in ECS. Check for a stopped task,

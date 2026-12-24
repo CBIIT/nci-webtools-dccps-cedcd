@@ -1,4 +1,5 @@
 import React, { Component } from "react";
+import { loadComparison } from "./comparison";
 import { FILE_DATE, formatDate } from "../../../services/date";
 import DetailsTable from "../DetailsTable";
 import FloatingSideHeader from "../FloatingSideHeader";
@@ -39,38 +40,9 @@ class BasicInfo extends Component {
   }
 
   componentDidMount() {
-    let reqBody = {};
-    reqBody.cohorts = this.props.cohorts;
-    fetch("./api/cohort/details/basicInfo", {
-      method: "POST",
-      body: JSON.stringify(reqBody),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        let list = result.data.list;
-        //initial display
-        let curr_block = 0;
-        list.forEach(function (l) {
-          if (l.type === "block") {
-            curr_block++;
-            l.cls = true;
-          } else {
-            if (curr_block <= 2) {
-              l.cls = true && l.parent_pos === undefined;
-            } else {
-              l.cls = false;
-            }
-          }
-        });
-        let cohort_info = result.data.cohorts;
-        this.setState({
-          list: list,
-          cohorts: cohort_info,
-        });
-      });
+    loadComparison("basicInfo", this.props.cohorts, 2)
+      .then((data) => this.setState(data))
+      .catch(() => this.setState({ failed: true }));
   }
 
   loadingData = (next) => {
@@ -114,6 +86,9 @@ class BasicInfo extends Component {
   };
 
   render() {
+    if (this.state.failed) return <p role="alert">Could not load the comparison. Please try again.</p>;
+    if (this.state.empty) return <p role="status">No cohorts available for comparison.</p>;
+
     let width = document.getElementById("cedcd-main-content").clientWidth;
     let params = {};
     params.values = this.state.list;

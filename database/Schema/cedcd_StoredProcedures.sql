@@ -491,12 +491,8 @@ DROP PROCEDURE IF EXISTS `SELECT_cohort_baseline_data` //
 
 CREATE PROCEDURE `SELECT_cohort_baseline_data`(in cohort_info text)
 BEGIN
-	set @cohort_null = 1;
-	IF cohort_info != "" AND cohort_info REGEXP '^[[:space:]]*[0-9]+(?:[[:space:]]?,[[:space:]]?[0-9]+)*?[[:space:]]*$'  THEN 
-		set @cohort_null = 0;
-		call ConvertIntToTable (cohort_info);
-    END IF;
-    
+    SET cohort_info = REGEXP_REPLACE(TRIM(cohort_info), '[[:space:]]*,[[:space:]]*', ',');
+
 	SELECT cs.cohort_id AS id,cs.cohort_name,cs.cohort_acronym,mc.category_id, ld.category, ld.sub_category, 
 				mc.baseline, mc.other_specify_baseline 
 	FROM cohort_basic cs 
@@ -505,7 +501,7 @@ BEGIN
     JOIN cohort ch ON ch.id = cs.cohort_id
     JOIN v_lu_data_category vld ON ld.category = vld.data_category 
 	WHERE  lower(ch.status)='published' 
-        and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) )
+        AND FIND_IN_SET(cs.cohort_id, cohort_info) > 0
 	ORDER BY cs.cohort_acronym ASC ;  
 
 END //
@@ -517,12 +513,8 @@ DROP PROCEDURE IF EXISTS `SELECT_cohort_basic_info` //
 
 CREATE PROCEDURE `SELECT_cohort_basic_info`(in cohort_info text)
 BEGIN
-	set @cohort_null = 1;
-	IF cohort_info != "" AND cohort_info REGEXP '^[[:space:]]*[0-9]+(?:[[:space:]]?,[[:space:]]?[0-9]+)*?[[:space:]]*$'  THEN 
-		set @cohort_null = 0;
-		call ConvertIntToTable (cohort_info);
-    END IF;
-    
+    SET cohort_info = REGEXP_REPLACE(TRIM(cohort_info), '[[:space:]]*,[[:space:]]*', ',');
+
     -- Comparison links use the cohort ID, which can differ from the cohort_basic row ID.
     SELECT cs.cohort_id AS id, cs.cohort_name, cs.cohort_acronym, ch.type, lg.gender,
            cs.eligible_disease, cs.eligible_disease_cancer_specify, cs.eligible_disease_other_specify,
@@ -537,7 +529,7 @@ BEGIN
     LEFT JOIN lu_gender lg ON cs.eligible_gender_id = lg.id
     JOIN cohort ch ON ch.id = cs.cohort_id
 	WHERE lower(ch.status)='published' 
-		and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) )
+		AND FIND_IN_SET(cs.cohort_id, cohort_info) > 0
 	ORDER BY cs.cohort_acronym asc;
 END //
 
@@ -548,18 +540,14 @@ DROP PROCEDURE IF EXISTS `SELECT_cohort_cancer_info` //
 
 CREATE PROCEDURE `SELECT_cohort_cancer_info`(in cohort_info text)
 BEGIN
-	set @cohort_null = 1;
-	IF cohort_info != "" AND cohort_info REGEXP '^[[:space:]]*[0-9]+(?:[[:space:]]?,[[:space:]]?[0-9]+)*?[[:space:]]*$'  THEN 
-		set @cohort_null = 0;
-		call ConvertIntToTable (cohort_info);
-    END IF;
-    
+    SET cohort_info = REGEXP_REPLACE(TRIM(cohort_info), '[[:space:]]*,[[:space:]]*', ',');
+
     SELECT cs.cohort_id AS c_id,cs.cohort_name,cs.cohort_acronym,ci.* 
 	FROM cohort_basic cs 
     JOIN cancer_info ci ON cs.cohort_id = ci.cohort_id 
     JOIN  cohort ch ON ch.id = cs.cohort_id
 	WHERE lower(ch.status)='published' 
-		and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) )
+		AND FIND_IN_SET(cs.cohort_id, cohort_info) > 0
 	ORDER BY cs.cohort_acronym ASC;
 
 END //
@@ -596,12 +584,8 @@ DROP PROCEDURE IF EXISTS `SELECT_cohort_followup_data` //
 
 CREATE PROCEDURE `SELECT_cohort_followup_data`(in cohort_info text)
 BEGIN
-	set @cohort_null = 1;
-	IF cohort_info != "" AND cohort_info REGEXP '^[[:space:]]*[0-9]+(?:[[:space:]]?,[[:space:]]?[0-9]+)*?[[:space:]]*$'  THEN 
-		set @cohort_null = 0;
-		call ConvertIntToTable (cohort_info);
-    END IF;
-    
+    SET cohort_info = REGEXP_REPLACE(TRIM(cohort_info), '[[:space:]]*,[[:space:]]*', ',');
+
     SELECT cs.cohort_id AS id,cs.cohort_name,cs.cohort_acronym,mc.category_id, 
 			ld.category, ld.sub_category, mc.followup, mc.other_specify_followup 
 	FROM cohort_basic cs 
@@ -610,7 +594,7 @@ BEGIN
     JOIN cohort ch ON ch.id = cs.cohort_id
     JOIN v_lu_data_category vld ON ld.category = vld.data_category
 	WHERE lower(ch.status)='published' 
-		and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) ) 
+		AND FIND_IN_SET(cs.cohort_id, cohort_info) > 0
 	ORDER BY cs.cohort_acronym asc ;
 
 END //
@@ -622,19 +606,14 @@ DROP PROCEDURE IF EXISTS `SELECT_cohort_linkages_technology` //
 
 CREATE PROCEDURE `SELECT_cohort_linkages_technology`(in cohort_info text)
 BEGIN
-	set @cohort_null = 1;
-	IF cohort_info != "" AND cohort_info REGEXP '^[[:space:]]*[0-9]+(?:[[:space:]]?,[[:space:]]?[0-9]+)*?[[:space:]]*$'  THEN 
-		set @cohort_null = 0;
-		call ConvertIntToTable (cohort_info);
-    END IF;
-    
-  
+    SET cohort_info = REGEXP_REPLACE(TRIM(cohort_info), '[[:space:]]*,[[:space:]]*', ',');
+
 	SELECT cs.cohort_id AS c_id,cs.cohort_name,cs.cohort_acronym,cd.* 
 	FROM cohort_basic cs
 	JOIN dlh cd ON cs.cohort_id = cd.cohort_id 
 	JOIN cohort ch ON ch.id = cs.cohort_id
 	WHERE lower(ch.status)='published' 
-        and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) )  
+        AND FIND_IN_SET(cs.cohort_id, cohort_info) > 0
 	ORDER BY cohort_acronym ASC;
 
 END //
@@ -747,18 +726,14 @@ DROP PROCEDURE IF EXISTS `SELECT_cohort_mortality` //
 
 CREATE PROCEDURE `SELECT_cohort_mortality`(in cohort_info text)
 BEGIN
-	set @cohort_null = 1;
-	IF cohort_info != "" AND cohort_info REGEXP '^[[:space:]]*[0-9]+(?:[[:space:]]?,[[:space:]]?[0-9]+)*?[[:space:]]*$'  THEN 
-		set @cohort_null = 0;
-		call ConvertIntToTable (cohort_info);
-    END IF;
-    
+    SET cohort_info = REGEXP_REPLACE(TRIM(cohort_info), '[[:space:]]*,[[:space:]]*', ',');
+
 	SELECT cs.cohort_id AS c_id,cs.cohort_name,cs.cohort_acronym,cm.* 
 	FROM cohort_basic cs 
     JOIN mortality cm ON cs.cohort_id = cm.cohort_id 
     JOIN cohort ch ON ch.id = cs.cohort_id
 	WHERE lower(ch.status)='published' 
-		and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) )
+		AND FIND_IN_SET(cs.cohort_id, cohort_info) > 0
 	ORDER BY cs.cohort_acronym ASC;
 
 END //
@@ -1005,18 +980,14 @@ DROP PROCEDURE IF EXISTS `SELECT_cohort_specimen_overview` //
 
 CREATE PROCEDURE `SELECT_cohort_specimen_overview`(in cohort_info text)
 BEGIN
-	set @cohort_null = 1;
-	IF cohort_info != "" AND cohort_info REGEXP '^[[:space:]]*[0-9]+(?:[[:space:]]?,[[:space:]]?[0-9]+)*?[[:space:]]*$'  THEN 
-		set @cohort_null = 0;
-		call ConvertIntToTable (cohort_info);
-    END IF;
-    
+    SET cohort_info = REGEXP_REPLACE(TRIM(cohort_info), '[[:space:]]*,[[:space:]]*', ',');
+
     SELECT cs.cohort_id AS c_id,cs.cohort_name,cs.cohort_acronym,s.* 
 	FROM cohort_basic cs 
     JOIN v_specimen s ON cs.cohort_id = s.cohort_id 
     JOIN cohort ch ON ch.id = cs.cohort_id
 	WHERE lower(ch.status)='published'
-    and ( @cohort_null = 1 OR cs.cohort_id in (SELECT val FROM tempIntTable) )
+    AND FIND_IN_SET(cs.cohort_id, cohort_info) > 0
 	ORDER BY cs.cohort_acronym ASC;
 
 END //

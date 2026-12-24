@@ -1,5 +1,5 @@
 import React from "react";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { mockFetch } from "../../../test/mockFetch";
 import BasicInfo from "./BasicInfo";
@@ -33,6 +33,26 @@ afterEach(() => {
 });
 
 describe("Details boxes export data", () => {
+  it.each(boxes)("%s shows a failed comparison without offering an empty export", async (_, Box, endpoint) => {
+    mockFetch([["POST", new RegExp(`/details/${endpoint}$`), () => ({ __status: 500, body: { status: 500 } })]]);
+    const container = document.createElement("div");
+    container.id = "cedcd-main-content";
+    document.body.appendChild(container);
+    render(<MemoryRouter><Box cohorts={[1]} /></MemoryRouter>, { container });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not load/i);
+    expect(screen.queryByRole("button", { name: /export table/i })).not.toBeInTheDocument();
+  });
+
+  it("distinguishes an empty comparison from a failed request", async () => {
+    mockFetch([["POST", /details\/basicInfo$/, () => ({ status: 200, data: { cohorts: [], list: [] } })]]);
+    const container = document.createElement("div");
+    container.id = "cedcd-main-content";
+    document.body.appendChild(container);
+    render(<MemoryRouter><BasicInfo cohorts={[]} /></MemoryRouter>, { container });
+    expect(await screen.findByRole("status")).toHaveTextContent(/no cohorts/i);
+    expect(screen.queryByRole("button", { name: /export table/i })).not.toBeInTheDocument();
+  });
+
   it.each(boxes)("%s builds a dated export", async (name, Box, endpoint) => {
     // Boxes read the width of #cedcd-main-content while rendering.
     const container = document.createElement("div");

@@ -82,6 +82,11 @@ same two IDs and correct profile links across all seven tabs. Basic Info should 
 sex and restrictions. The [read-only query check](dev-review.md#investigator-and-comparison-fixes)
 covered all 69 published dev cohorts.
 
+**After deploying P-35**, send `{"cohorts":[]}` to each `POST /api/cohort/details/<tab>` before
+and after a populated comparison. Expect HTTP 200 and empty `data.list` and `data.cohorts` arrays.
+Check that a draft ID never adds a column. With a simulated failed request, verify the error
+message appears and export is unavailable. See the [automated checks](dev-review.md#comparison-and-export-follow-up).
+
 ### Sex labels and choices
 
 - Verify **Sex** in visible labels, screen-reader names, help tours, tooltips, comparison rows and
@@ -335,7 +340,7 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
 - **P-34 and P-33 rebuild.** The frontend, backend and importer rebuilt with `--pull --no-cache`.
   The importer installed the procedures and views on disposable MySQL 8. Both Apache prefixes
   passed the selected-ID comparison. See the [container checks](dev-review.md#docker-follow-up)
-  and repeat the [empty-selection check](existing-problems.md#p-35-empty-comparison-request) after a fix.
+  and repeat the [empty-selection check](existing-problems.md#p-35-empty-comparison-request) after refreshing the procedures.
 - **December 23 dependency rerun passed.** All three images rebuilt without cached layers and started after Docker Desktop restarted. The importer passed success and failure checks against disposable MariaDB 11.8.10. The subsequent P-1 and P-32 builds passed 23 backend tests, 154 Chromium checks, 308 Firefox and WebKit checks, and the separate MySQL 8 suite. See [verification details](dev-review.md#dependency-status).
 - **Dev follow-up.** The frontend image built off VPN with `npm ci --allow-remote=root`.
   The local Apache image passed the enrollment workbook download check using fixtures at both widths.

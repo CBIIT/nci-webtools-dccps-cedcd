@@ -9,11 +9,12 @@ import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 import express from "express";
+import mysqlDriver from "mysql";
 
 process.env.LOG_LEVEL = "silent";
 const { getConnectionPool, upsert } = await import("../components/mysql.js");
 const { default: questionnaire } = await import("../routes/questionnaire.js");
-const { default: basicInfo } = await import("../service/details/basicInfoController.js");
+const { default: cohort } = await import("../routes/cohort.js");
 const { saveCohort } = await import("../service/models/cohort.js");
 
 function docker(args, input) {
@@ -99,7 +100,10 @@ async function database(t) {
     connectionLimit: 6,
   });
   t.after(() => promisify(pool.end).call(pool));
-  return { connection: pool, query: promisify(pool.query).bind(pool), upsert };
+  function freshConnection() {
+    return mysqlDriver.createConnection({ host: "127.0.0.1", port, user: "tester", password, database: "cedcd" });
+  }
+  return { connection: pool, query: promisify(pool.query).bind(pool), upsert, freshConnection };
 }
 
 const cancer = {
@@ -125,7 +129,7 @@ test("isolated MySQL 8 questionnaire transactions", async (t) => {
   app.locals.mysql = mysql;
   app.locals.logger = { error() {} };
   app.use(express.json());
-  app.post("/cohort/details/basicInfo", basicInfo);
+  app.use("/cohort", cohort);
   app.use((req, res, next) => {
     req.user = req.headers.owner ? { id: 900, role: "CohortAdmin" } : { id: 1, role: "SystemAdmin" };
     next();
@@ -489,5 +493,43 @@ test("isolated MySQL 8 questionnaire transactions", async (t) => {
     const restrictions = list.find((row) => row.type === "array");
     assert.deepEqual(restrictions[`c_${missing}`], ["N/P"]);
     assert.deepEqual(restrictions[`c_${complete}`], ["None"]);
+  });
+  await t.test("comparison tabs ignore connection history and only return requested published IDs", async () => {
+    const selected = await create("COMPARE_A");
+    const second = await create("COMPARE_B");
+    const draftOnly = await create("COMPARE_DRAFT");
+    await query("UPDATE cohort SET status='published' WHERE id IN (?,?)", [selected, second]);
+    const procedures = {
+      basicInfo: "basic_info",
+      baseline: "baseline_data",
+      followup: "followup_data",
+      cancer: "cancer_info",
+      mortality: "mortality",
+      linkages: "linkages_technology",
+      specimen: "specimen_overview",
+    };
+    for (const [tab, suffix] of Object.entries(procedures)) {
+      const connection = mysql.freshConnection();
+      const run = promisify(connection.query).bind(connection);
+      try {
+        const call = (ids) => run("CALL ??(?)", ["SELECT_cohort_" + suffix, ids]).then(([rows]) => rows);
+        assert.deepEqual(await call(""), [], tab + " fresh connection");
+        // Other application procedures still leave a temporary ID table in pooled sessions.
+        await run("CALL ConvertIntToTable(?)", [String(selected)]);
+        const rows = await call(`${second}, ${draftOnly}, ${selected}`);
+        const ids = new Set(rows.map((row) => row.c_id ?? row.id));
+        assert.deepEqual(ids, new Set([selected, second]), tab + " selected IDs");
+        for (const empty of ["", null, "   "]) assert.deepEqual(await call(empty), [], tab + " reused connection");
+      } finally {
+        connection.end();
+      }
+      const path = "cohort/details/" + tab;
+      const response = await post(path, { cohorts: [selected, draftOnly] });
+      assert.equal(response.code, 200, tab);
+      assert.deepEqual(response.data.data.cohorts.map((row) => row.cohort_id), [selected], tab);
+      const empty = { status: 200, data: { list: [], cohorts: [] } };
+      assert.deepEqual((await post(path, { cohorts: [] })).data, empty);
+      assert.deepEqual((await post(path, { cohorts: [draftOnly] })).data, empty);
+    }
   });
 });

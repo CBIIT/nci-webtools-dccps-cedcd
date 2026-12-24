@@ -1,23 +1,12 @@
-import * as mysql from "../../components/mysql.js";
+import { loadComparison } from "./comparison.js";
 
 export default function followupController(req, res) {
-  let body = req.body;
-  let cohorts = body.cohorts || [];
-
-  let func = "select_cohort_followup_data";
-  let params = [];
-
-  if (cohorts.length > 0) {
-    params.push(cohorts.toString());
-  } else {
-    params.push("");
-  }
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
-      let dt = {};
-      dt.list = [];
-      dt.cohorts = [];
-      let list = results[0];
+  return loadComparison(
+    req,
+    res,
+    "select_cohort_followup_data",
+    (list) => {
+      const dt = { list: [], cohorts: [] };
       let dict = {};
       let cache = [];
       list.forEach(function (l) {
@@ -311,9 +300,7 @@ export default function followupController(req, res) {
         dt.list.push(tmp);
       });
 
-      res.json({ status: 200, data: dt });
-    } else {
-      res.json({ status: 200, data: { list: [] } });
-    }
-  });
+      return dt;
+    },
+  );
 }

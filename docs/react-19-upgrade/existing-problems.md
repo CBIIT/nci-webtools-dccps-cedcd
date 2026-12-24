@@ -43,7 +43,7 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 | [P-32](#p-32-transactional-writes) | Partial questionnaire and review writes | **High** | Pre-existing server and database behavior | Dev saves verified, QA rollback and role checks pending |
 | [P-33](#p-33-basic-info-omits-cohorts) | Basic Info omits selected cohorts without a sex lookup | Medium | Pre-existing SQL join | Fixed locally, pending deployment |
 | [P-34](#p-34-blank-investigator-replacement) | Section A can erase an unnamed investigator's institution and email | **High** | Draft persistence | Fixed locally, pending deployment |
-| [P-35](#p-35-empty-comparison-request) | Basic Info gives inconsistent results for an empty selection | Low | Pre-existing SQL behavior | Reproduced in disposable MySQL |
+| [P-35](#p-35-empty-comparison-request) | Empty selections depend on prior queries across seven comparison tabs | Low | Pre-existing SQL behavior | Fixed locally, pending rollout |
 | [P-36](#p-36-sex-terminology) | Sex terminology in help, a tooltip and exports | Medium | Pre-existing terminology | Fixed locally, pending rollout |
 
 “Yes” indicates a small, isolated fix. Verify the current behavior and run the relevant tests before making changes.
@@ -452,7 +452,7 @@ Select a published cohort with a null `eligible_gender_id` and another with a va
 Basic Info receives both IDs but only returns the second cohort. The other six comparison tabs
 show both. Seven of 69 published dev records lacked the lookup on December 23, 2026.
 
-**Fixed locally.** The [left join](../../database/Schema/cedcd_StoredProcedures.sql#L537) kept all 69
+**Fixed locally.** The [left join](../../database/Schema/cedcd_StoredProcedures.sql#L529) kept all 69
 published records in a read-only query on dev. The [controller](../../server/service/details/basicInfoController.js)
 uses `N/P` for missing sex or restrictions. The query keys each column by cohort ID even when the
 profile row has a different ID. After deployment, verify selections and profile links across all tabs.
@@ -471,7 +471,7 @@ data loss on a partially completed record.
    and deletes the omitted row. The original institution and email are gone.
 4. Repeat with a name. The ID, institution and email all survive.
 
-**Fixed locally.** The [read procedure](../../database/Schema/cedcd_StoredProcedures.sql#L2033)
+**Fixed locally.** The [read procedure](../../database/Schema/cedcd_StoredProcedures.sql#L2004)
 returns every investigator with the original ID. The [API](../../server/routes/questionnaire.js)
 only supplies a placeholder when the list is empty. Omitting the list fails validation. Explicitly
 removing a row still works. The [regression suite](../../server/integration/mysql.mjs) verifies
@@ -481,14 +481,17 @@ would need a separate recovery source.
 
 ### P-35 Empty comparison request
 
-On a fresh connection, `CALL SELECT_cohort_basic_info('')` raises MySQL error 1146 because
-`tempIntTable` has not been created. The API returns HTTP 200 with an empty list and no
-`cohorts` property. After a comparison with explicit IDs, the same empty request returned all
-four published test records. The [comparison button](../../client/src/components/Details/FloatingSubmit.jsx)
-is disabled when no cohorts are selected. The normal selected-ID flow passed at both URL prefixes.
+The original Basic Info procedure raised MySQL error 1146 on a fresh connection and returned
+every published test cohort after another call created a temporary table. All seven comparison
+procedures used that pattern.
 
-Define the empty-selection response explicitly and test it on both fresh and reused connections.
-Keep database failures distinguishable from successful empty responses.
+**Fixed locally.** The [comparison API](../../server/service/details/comparison.js) returns HTTP 200
+and empty `list` and `cohorts` arrays for an empty selection or no matching published cohorts.
+Malformed IDs return 400. A failed query returns 500 and the UI displays an error.
+The [procedures](../../database/Schema/cedcd_StoredProcedures.sql) filter on the supplied IDs
+without relying on session state. [MySQL tests](../../server/integration/mysql.mjs) cover fresh
+and reused connections, two selected published IDs and draft exclusion across all seven tabs.
+Refresh the procedures and verify empty and populated requests after rollout.
 
 ### P-36 Sex terminology
 

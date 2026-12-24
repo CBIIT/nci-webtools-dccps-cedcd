@@ -6,6 +6,7 @@ import express from "express";
 process.env.LOG_LEVEL = "silent";
 const { getConnectionPool } = await import("../components/mysql.js");
 const { setValue } = await import("../components/cache.js");
+const { default: cohort } = await import("../routes/cohort.js");
 const { default: common } = await import("../routes/common.js");
 
 async function api(t, query) {
@@ -14,6 +15,7 @@ async function api(t, query) {
   t.mock.method(pool, "getConnection", (done) => done(null, { query, release() {} }));
   const app = express();
   app.use(express.json());
+  app.use("/cohort", cohort);
   app.use("/", common);
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
@@ -29,6 +31,32 @@ async function api(t, query) {
     return result;
   };
 }
+
+test("all comparison tabs distinguish empty selections, invalid IDs, no matches and SQL failures", async (t) => {
+  const calls = [];
+  const post = await api(t, (sql, args, done) => {
+    calls.push(args[1]);
+    if (args[1] === "22") return done(new Error("private database error"));
+    done(null, [[]]);
+  });
+  const empty = { status: 200, data: { cohorts: [], list: [] } };
+  for (const tab of ["basicInfo", "baseline", "followup", "cancer", "mortality", "linkages", "specimen"]) {
+    const path = "cohort/details/" + tab;
+    for (const cohorts of [undefined, null, "", [], "  "]) {
+      assert.deepEqual(await post(path, { cohorts }), empty);
+    }
+    for (const cohorts of [[1, null], ["3,4"], [0], [-1], [true], {}, "1,abc"]) {
+      assert.equal((await post(path, { cohorts })).status, 400);
+    }
+    assert.deepEqual(calls, []);
+    assert.deepEqual(await post(path, { cohorts: ["4", 5] }), empty);
+    assert.deepEqual(await post(path, { cohorts: "4, 5" }), empty);
+    const failed = await post(path, { cohorts: [22] });
+    assert.equal(failed.status, 500);
+    assert.doesNotMatch(JSON.stringify(failed), /private database error/);
+    assert.deepEqual(calls.splice(0), ["4,5", "4,5", "22"]);
+  }
+});
 
 function exportBody() {
   const fields = {
