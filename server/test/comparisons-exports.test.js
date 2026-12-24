@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import test from "node:test";
+import express from "express";
+
+process.env.LOG_LEVEL = "silent";
+const { getConnectionPool } = await import("../components/mysql.js");
+const { setValue } = await import("../components/cache.js");
+const { default: common } = await import("../routes/common.js");
+
+async function api(t, query) {
+  const pool = getConnectionPool({});
+  t.after(() => pool.end());
+  t.mock.method(pool, "getConnection", (done) => done(null, { query, release() {} }));
+  const app = express();
+  app.use(express.json());
+  app.use("/", common);
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  return async (path, body) => {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const result = await response.json();
+    assert.equal(response.status, result.status);
+    return result;
+  };
+}
+
+function exportBody() {
+  const fields = {
+    gender: [1],
+    age: [],
+    race: [],
+    ethnicity: [],
+    type: [],
+    state: [],
+    cohort: [],
+    data: [],
+    cancer: [],
+    specimen: [],
+    booleanOperationBetweenField: ["AND"],
+    booleanOperationWithInField: [],
+  };
+  return {
+    filter: { ...fields, participant: fields, study: fields, collect: fields },
+    advancedFilter: fields,
+    paging: { page: 0 },
+  };
+}
+
+test("all export routes show Sex in criteria, even without counts", async (t) => {
+  setValue("lookup:gender", [{ id: 1, gender: "Female" }], -1);
+  const post = await api(t, (sql, args, done) => done(null, [[]]));
+  for (const route of ["home", "select", "advancedSelect", "enrollment", "cancer", "biospecimen"]) {
+    const { data } = await post("export/" + route, exportBody());
+    const criteria = data.list.Criteria.header.flat().join(" ");
+    assert.doesNotMatch(criteria, /gender/i);
+    if (["select", "advancedSelect", "enrollment", "cancer"].includes(route)) assert.match(criteria, /\bSex\b/);
+  }
+});
+
+test("count exports retain lookup values and the cancer row key used by the workbook", async (t) => {
+  setValue("lookup:gender", [{ id: 1, gender: "Female" }], -1);
+  const row = {
+    u_id: 1,
+    gender_id: 1,
+    gender: "Female",
+    cohort_acronym: "EX",
+    enrollment_counts: 10,
+    cancer_counts: 4,
+  };
+  const post = await api(t, (sql, args, done) => done(null, [[row]]));
+  for (const route of ["enrollment", "cancer"]) {
+    const { data } = await post("export/" + route, exportBody());
+    assert.deepEqual(data.list.Criteria.header.slice(0, 2), [["Sex:"], [" - Female"]]);
+    if (route === "cancer") assert.equal(data.list.Cancer_Counts.rows[0].Gender, "Female");
+  }
+});

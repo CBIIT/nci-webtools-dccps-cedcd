@@ -1102,7 +1102,7 @@ class Details extends Component {
                         className="btn btn-default"
                         style={{ borderColor: "#ccc", borderTopLeftRadius: "0px", borderBottomLeftRadius: "0px" }}
                         value={this.state.advancedFilter.booleanOperationWithInField[0]}
-                        title="Boolean operation between options in gender filter"
+                        title="Boolean operation between options in the Sex filter"
                         onChange={(e) => this.handleBooleanWithinChange(e, 0)}>
                         <option value="AND">AND</option>
                         <option value="OR">OR</option>

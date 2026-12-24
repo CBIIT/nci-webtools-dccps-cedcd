@@ -34,7 +34,17 @@ which is distinct from a recorded Unknown value and is never a selectable answer
 
 The React 16 baseline at `8ad11d21` already used **All** in cohort eligibility and search to
 indicate unrestricted eligibility. It is separate from participant categories. The upgrade keeps
-that behavior. See [P-36](existing-problems.md#p-36-sex-terminology) for remaining wording gaps.
+that behavior.
+
+## Comparison and export follow-up
+
+- **[P-36](existing-problems.md#p-36-sex-terminology).** Enrollment and Cancer tours, the Advanced
+  Search tooltip, export criteria and the cancer workbook column use **Sex**. The Biospecimen tour
+  describes its actual filters. The [download tests](../../client/tests/visual/enrollment-export.spec.js)
+  read the enrollment and cancer workbooks back and check the label and value. The cancer sheet
+  continues to read the internal `Gender` property. [Route tests](../../client/src/components/App/routes.test.jsx)
+  use the schema's separate Unknown and All IDs to check the available options on Enrollment,
+  Cancer and Search.
 
 ## Investigator and comparison fixes
 
@@ -358,7 +368,7 @@ from the build environment and use the [frontend image's install flags](../../do
 
 - [x] **Fix P-34 and P-33 locally.** See [implementation and regressions](#investigator-and-comparison-fixes).
 - [ ] **Deploy and retest both fixes.** Update the app and procedures together. Reload Section A, save an unnamed investigator on a disposable draft, edit the description and confirm both investigator fields and ID survive. Compare a cohort missing sex with a complete one across all seven tabs. Verify both profile links.
-- [ ] **Check Sex labels and choices.** Address the [remaining terminology gaps](existing-problems.md#p-36-sex-terminology) and verify [field-specific choices](remaining-testing.md#sex-labels-and-choices).
+- [ ] **Verify [Sex labels and choices](remaining-testing.md#sex-labels-and-choices)** after rollout.
 - [ ] **Reproduce the build.** [Run the suites](#reproduction) from a clean checkout of the release commit.
 - [x] **Verify the deployed dev database and SystemAdmin saves.** See the [deployment evidence](#deployed-dev-verification).
 - [ ] **Verify the new workflows on dev.** Check the [web rollout and worker exit](#deployment-workflow-findings), CloudWatch stream and Datadog services before promotion.

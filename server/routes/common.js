@@ -260,7 +260,7 @@ router.post("/export/select", function (req, res) {
       genders.forEach(function (g) {
         dict[g.id] = g.gender;
       });
-      data.list["Criteria"].header.push(["Gender:"]);
+      data.list["Criteria"].header.push(["Sex:"]);
       filter.participant.gender.forEach(function (g) {
         data.list["Criteria"].header.push([" - " + dict[g]]);
       });
@@ -488,7 +488,7 @@ router.post("/export/advancedSelect", function (req, res) {
       });
       let str = [];
       str.push(advancedFilter.booleanOperationBetweenField[0]);
-      str.push("Gender");
+      str.push("Sex");
       str.push("=");
 
       let tmp = [];
@@ -757,7 +757,7 @@ router.post("/export/enrollment", function (req, res) {
         genders.forEach(function (g) {
           dict[g.id] = g.gender;
         });
-        data.list["Criteria"].header.push(["Gender:"]);
+        data.list["Criteria"].header.push(["Sex:"]);
         filter.gender.forEach(function (g) {
           data.list["Criteria"].header.push([" - " + dict[g]]);
         });
@@ -792,7 +792,7 @@ router.post("/export/enrollment", function (req, res) {
       }
     } else {
       data.list["Enrollment_Counts"].sections = [];
-      data.list["Criteria"].header = [["Gender:"], ["Race:"], ["Ethnicity:"], ["Cohorts:"]];
+      data.list["Criteria"].header = [["Sex:"], ["Race:"], ["Ethnicity:"], ["Cohorts:"]];
     }
     res.json({ status: 200, data: data });
   });
@@ -906,9 +906,9 @@ router.post("/export/cancer", function (req, res) {
         genders.forEach(function (g) {
           dict[g.id] = g.gender;
         });
-        data.list["Criteria"].header.push(["Gender:"]);
+        data.list["Criteria"].header.push(["Sex:"]);
         filter.gender.forEach(function (g) {
-          data.list["Criteria"].header.push([" - " + (dict[g] + "s")]);
+          data.list["Criteria"].header.push([" - " + dict[g]]);
         });
       }
       if (filter.race.length !== 0) {
@@ -956,7 +956,7 @@ router.post("/export/cancer", function (req, res) {
       data.list["Cancer_Counts"].header.push([]);
       data.list["Cancer_Counts"].header.push([]);
       data.list["Cancer_Counts"].header.push([]);
-      data.list["Criteria"].header = [["Gender:"], ["Cancer Type:"], ["Cohorts:"]];
+      data.list["Criteria"].header = [["Sex:"], ["Cancer Type:"], ["Cohorts:"]];
     }
     res.json({ status: 200, data: data });
   });

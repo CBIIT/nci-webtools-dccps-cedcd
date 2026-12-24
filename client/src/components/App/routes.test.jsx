@@ -2,7 +2,7 @@ import { act } from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { mockFetch } from "../../test/mockFetch";
 import { renderApp } from "../../test/renderApp";
-import { cohortProfile, cohorts } from "../../test/fixtures/api";
+import { cohortProfile, cohorts, lookups } from "../../test/fixtures/api";
 import Details from "../Details/Details";
 
 let api;
@@ -46,6 +46,34 @@ const pages = [
 ];
 
 describe("public routes", () => {
+  it.each([
+    ["/enrollment", ["Males", "Females", "Unknown/Not Reported"]],
+    ["/cancer", ["Males", "Females"]],
+    ["/select", ["All", "Males", "Females"]],
+  ])("preserves the field-specific Sex options on %s", async (route, expected) => {
+    // Match lu_gender in cedcd_Tables.sql, including separate IDs for Unknown and All.
+    const gender = ["Female", "Male", "Unknown", "All"].map((gender, i) => ({ id: i + 1, gender }));
+    api = mockFetch([
+      ["POST", /^\/api\/cohort\/lookup$/, (_, { category }) => ({
+        status: 200,
+        data: { list: category === "gender" ? gender : lookups[category] || [] },
+      })],
+    ]);
+    await renderApp(route);
+    const button = await screen.findByRole("button", { name: /^Sex\b/ });
+    if (button.getAttribute("aria-expanded") === "false") fireEvent.click(button);
+    await waitFor(() => {
+      const boxes = document.querySelectorAll('input[id^="gender_checkbox_"]');
+      expect(Array.from(boxes, (box) => box.labels[0].textContent)).toEqual(expected);
+    });
+  });
+
+  it("identifies the Sex filter in the Advanced Search operator tooltip", async () => {
+    await renderApp("/select");
+    fireEvent.click(await screen.findByRole("button", { name: "Advanced Search" }));
+    expect(await screen.findByTitle("Boolean operation between options in the Sex filter")).toBeVisible();
+  });
+
   it("renders /home", async () => {
     await renderApp("/home");
     for (const name of ["Search Cohorts", "Enrollment Counts", "Cancer Counts", "Biospecimen Counts"]) {

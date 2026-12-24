@@ -78,6 +78,7 @@ test("enrollment counts help tour", async ({ page }) => {
   ).toBeVisible();
   await openHelp(page);
   await tooltipShown(page, "Enrollment Help");
+  await expect(tooltip(page)).toContainText("Starting with Sex");
   await expect(page).toHaveScreenshot("tour-enrollment.png");
   await page.keyboard.press("Escape");
   await expect(tooltip(page)).toHaveCount(0);
@@ -92,6 +93,8 @@ for (const [path, heading, title] of [
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     await openHelp(page);
     await expect(tooltip(page).getByText(title)).toBeVisible();
+    await expect(tooltip(page)).toContainText(path === "/cancer" ? "Starting with Sex" : "Specimen Type");
+    await expect(tooltip(page)).not.toContainText(/gender/i);
     await tooltip(page).getByRole("button", { name: "Done" }).click();
     await expect(tooltip(page)).toHaveCount(0);
   });

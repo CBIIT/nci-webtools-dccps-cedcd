@@ -44,7 +44,7 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 | [P-33](#p-33-basic-info-omits-cohorts) | Basic Info omits selected cohorts without a sex lookup | Medium | Pre-existing SQL join | Fixed locally, pending deployment |
 | [P-34](#p-34-blank-investigator-replacement) | Section A can erase an unnamed investigator's institution and email | **High** | Draft persistence | Fixed locally, pending deployment |
 | [P-35](#p-35-empty-comparison-request) | Basic Info gives inconsistent results for an empty selection | Low | Pre-existing SQL behavior | Reproduced in disposable MySQL |
-| [P-36](#p-36-sex-terminology) | Older “Gender” wording remains in help, a tooltip and exports | Medium | Pre-existing terminology | Open |
+| [P-36](#p-36-sex-terminology) | Sex terminology in help, a tooltip and exports | Medium | Pre-existing terminology | Fixed locally, pending rollout |
 
 “Yes” indicates a small, isolated fix. Verify the current behavior and run the relevant tests before making changes.
 
@@ -492,16 +492,10 @@ Keep database failures distinguishable from successful empty responses.
 
 ### P-36 Sex terminology
 
-The [release requirement](dev-review.md#sex-labels-and-values) applies to every user-facing
-label. These strings were already present at `8ad11d21`.
-
-- The [Enrollment](../../client/src/components/Tour/Boxes/EnrollmentTour.jsx),
-  [Cancer](../../client/src/components/Tour/Boxes/CancerTour.jsx) and
-  [Biospecimen](../../client/src/components/Tour/Boxes/BiospecimenTour.jsx) tours say “Starting with Gender”.
-  Biospecimen has no Sex filter, so its instructions should describe its actual controls.
-- The [Advanced Search tooltip](../../client/src/components/Details/Details.jsx#L1105)
-  refers to the “gender filter”.
-- The [cancer workbook column](../../client/src/components/Cancer/Cancer.jsx#L410) and
-  [search and count export criteria](../../server/routes/common.js) use “Gender”.
-  Preserve the data keys when correcting display text. Check the downloaded workbooks and
-  [export fixture](../../client/tests/visual/enrollment-export.spec.js).
+**Fixed locally.** The Enrollment and Cancer tours and the Advanced Search tooltip say **Sex**.
+The Biospecimen tour describes its specimen and cancer filters. Search and count criteria and
+the cancer workbook column use **Sex**. Existing [choices and data keys](dev-review.md#sex-labels-and-values)
+are unchanged, including the internal cancer row key `Gender`.
+[Tour checks](../../client/tests/visual/tour.spec.js) and [workbook downloads](../../client/tests/visual/enrollment-export.spec.js)
+cover the display text and data. Repeat the [label checks](remaining-testing.md#sex-labels-and-choices)
+against the deployed application.

@@ -85,7 +85,9 @@ covered all 69 published dev cohorts.
 ### Sex labels and choices
 
 - Verify **Sex** in visible labels, screen-reader names, help tours, tooltips, comparison rows and
-  workbook headers. Track remaining wording in [P-36](existing-problems.md#p-36-sex-terminology).
+  workbook headers. Check the [P-36 fixes](existing-problems.md#p-36-sex-terminology) in the
+  Advanced Search tooltip, count tours, criteria sheets and cancer workbook. Confirm the cancer
+  column still contains the correct values. The Biospecimen tour should describe its actual filters.
 - Confirm Enrollment offers Male, Female and Unknown (shown as “Unknown/Not Reported”).
   Cancer counts use the existing male and female subset. Keep previously hidden fields hidden.
 - Check the separate **Eligible sex** choices in Section A and cohort search. The baseline uses

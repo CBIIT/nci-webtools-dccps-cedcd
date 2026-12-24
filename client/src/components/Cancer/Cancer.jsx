@@ -407,7 +407,7 @@ class Cancer extends Component {
           }>
           <Workbook.Sheet name="Cancer_Counts">
             <Workbook.Column label="Cancer" value="Cancer" />
-            <Workbook.Column label="Gender" value="Gender" />
+            <Workbook.Column label="Sex" value="Gender" />
             <Workbook.Column label="Ethnicity" value="Ethnicity" />
             <Workbook.Column label="Race" value="Race" />
             {cohorts_export}
