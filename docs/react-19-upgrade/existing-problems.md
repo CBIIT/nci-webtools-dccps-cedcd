@@ -45,6 +45,8 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 | [P-34](#p-34-blank-investigator-replacement) | Section A can erase an unnamed investigator's institution and email | **High** | Draft persistence | Dev launch recorded, verification pending |
 | [P-35](#p-35-empty-comparison-request) | Empty selections depend on prior queries across seven comparison tabs | Low | Pre-existing SQL behavior | Fixed locally, pending rollout |
 | [P-36](#p-36-sex-terminology) | Sex terminology in help, a tooltip and exports | Medium | Pre-existing terminology | Fixed locally, pending rollout |
+| [P-37](#p-37-legacy-home-export) | Legacy Home export returned HTTP 200 when its procedure was missing | Low | Pre-existing server issue | Retired locally, pending deployment |
+| [P-38](#p-38-active-export-query-failures) | Active exports returned successful empty workbooks on SQL failure | Medium | Server error handling | Fixed locally, pending deployment |
 
 “Yes” indicates a small, isolated fix. Verify the current behavior and run the relevant tests before making changes.
 
@@ -154,7 +156,7 @@ to review intentional changes.
 ### P-9 Export hostname
 
 The server read an undefined `config.env` and comparison workbooks always named production.
-**Fixed locally.** The [six server exports](../../server/routes/common.js) use `APP_TIER`.
+**Fixed locally.** The [five active server exports](../../server/routes/common.js) use `APP_TIER`.
 Production uses `cedcd.nci.nih.gov` and other tiers use `cedcd-<tier>.nci.nih.gov`.
 The [seven comparison exports](../../client/src/components/Details/Boxes/comparison.js)
 use the browser hostname. [Route tests](../../server/test/comparisons-exports.test.js)
@@ -290,8 +292,7 @@ uses `npm ci --omit=dev`. Keep the updated manifest, lockfile and tests together
   - `actionTypes/index.js:191`: `setNoncigarOtherFollowUp: "SET_MC_NONCIGAROTHER_FOLLOWUP "` has a
     trailing space. It's harmless while the reducer uses the same constant.
   - `CohortForm.jsx:10`: imports `DatePicker` but doesn't use it.
-  - The Home cohort list is dead code, and `/api/cohort/list` has no `update_time`.
-  - HomeTour (`currTab` 0) is unreachable.
+  - [P-37](#p-37-legacy-home-export) removed the unused Home cohort list and tour locally.
   - CohortForm first fetches `cohort_basic_info/0`. (Not re-verified.)
   - EditCohort's `edit_list` mapping crashes when rows for the same acronym have different `id`s. Only
     seen with fixtures; not re-verified.
@@ -497,3 +498,69 @@ are unchanged, including the internal cancer row key `Gender`.
 [Tour checks](../../client/tests/visual/tour.spec.js) and [workbook downloads](../../client/tests/visual/enrollment-export.spec.js)
 cover the display text and data. Repeat the [label checks](remaining-testing.md#sex-labels-and-choices)
 against the deployed application.
+
+### P-37 Legacy Home export
+
+**Retired locally on December 24.** [Home](../../client/src/components/Home/Home.jsx)
+keeps the four navigation cards. Its unused table, export logic, styles and help tour were
+removed. Each card now selects the same help tour as its navigation tab. The separate
+`/api/cohort/list` used by [Edit Cohort](../../client/src/components/EditCohort/EditCohort.jsx#L232)
+and [Add New Cohort](../../client/src/components/Admin/AddNewCohort.jsx#L156) is unchanged.
+
+The [temporary POST handler](../../server/routes/common.js#L84) returns HTTP 410 and JSON
+status 410 with directions to **Search Cohorts → Export Table**. It makes no database call.
+Redirecting would lose the old free-text filter and change Last Updated to Last Published.
+See the [regression results](dev-review.md#december-24-regression-results).
+
+**Dev evidence before the fix.** Two direct requests to `POST /api/export/home`
+returned HTTP 200 with the correct hostname but no cohort rows. Dev logs
+showed MySQL error `ER_SP_DOES_NOT_EXIST` for `cedcd.cohort_published`. The route treated the
+failed call as an empty result. The call was already present at `8ad11d21`, and the procedure
+is absent from both versions of the schema.
+
+| Date | Change |
+| --- | --- |
+| April 17, 2018 | [Home export added](https://github.com/CBIIT/nci-webtools-dccps-cedcd/commit/a01a3b500e0708d3dfa8b63bbe93918821781cef). The table sent free text, sort order and paging. The [Search export](https://github.com/CBIIT/nci-webtools-dccps-cedcd/commit/964aef94faf6a5729dd27aac1346e9795280363f) already had its own route the next day. |
+| July 9, 2019 | The [2.3 redesign](https://github.com/CBIIT/nci-webtools-dccps-cedcd/commit/6a7a0583f09ea51424ed1ba79b6b07997db9a63a) replaced the Home table and export button with navigation cards. The unused handler remained. |
+| July 6, 2020 | The [schema rewrite](https://github.com/CBIIT/nci-webtools-dccps-cedcd/commit/9ad1da73a2ae699539f0d98aa1521383c2c07768) disabled the automatic Home search and switched the list API away from `cohort_published`. The export route still called it. |
+| October 21, 2020 | The [schema update](https://github.com/CBIIT/nci-webtools-dccps-cedcd/commit/b5663916fbb58c84cf02f64208704c1dd3b8fe07) removed the procedure definition. Its query relied on `cohort_basic.status = 2`. The [current search](../../database/Schema/cedcd_StoredProcedures.sql#L916) uses `cohort.status` and a published status string. |
+
+**Caller evidence.** In the 30 days ending December 24, 2026 at 16:30 UTC, all 609 exact
+production POSTs to this path in indexed Datadog frontend logs occurred on December 12
+between 04:08 and 04:30 UTC. None of the 627 matching backend entries included both
+`orderBy` and `paging`. All 55 sampled Search export entries outside that hour had both.
+The pattern is consistent with automation. It does not establish the caller's identity or
+rule out infrequent integrations. The two dev POSTs were the verification requests above.
+
+**Remaining work.** Deploy the application and [verify the change](remaining-testing.md#t-47-home-export-retirement-public-deploy).
+Monitor requests and integration reports before removing the temporary 410 handler.
+No database migration is needed.
+
+### P-38 Active export query failures
+
+**Fixed locally.** Previously a user could mistake a database failure for a search with
+no matches or a count table with no data. All five active export procedures remain in use.
+
+**Before the fix on December 24.** Local checks sent the same unfiltered request twice to
+each of `/api/export/{select,advancedSelect,enrollment,cancer,biospecimen}`. The query stub
+returned an empty result first and a simulated SQL failure second.
+For each endpoint the HTTP status and JSON were identical in both cases. All returned
+200 with a filename and empty rows or sections. The retired Home endpoint returned 410
+and made zero queries. No failure was induced on a shared database.
+
+**Server.** [callProcedure](../../server/components/mysql.js#L193) passes `null` on connection
+or query failure. [queryExport](../../server/routes/common.js#L88) requires a row array
+before handing results to any of the five formatters. A failed call returns HTTP and JSON
+status 500 with a generic message and no workbook or SQL details. An empty array still
+produces HTTP 200 with empty rows or sections. The seven comparison exports and the
+retired Home route keep their existing behavior.
+
+**Client.** [ServerWorkbook](../../client/src/components/Workbook/ServerWorkbook.jsx) checks
+HTTP status, JSON status and workbook contents before starting a download. Failure shows
+“Unable to export the table. Please try again.” The user can select **Export Table** again
+without reentering filters. Search requests use a copy of the paging settings to export all
+rows while preserving the current page.
+
+**Verification.** See the [local regression results](dev-review.md#december-24-regression-results).
+Deploy the client and API together and [verify the five downloads on dev](remaining-testing.md#t-48-export-errors-and-retries-public-deploy).
+No database or AWS configuration changes are required.

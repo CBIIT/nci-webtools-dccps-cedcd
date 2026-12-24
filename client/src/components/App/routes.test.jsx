@@ -82,13 +82,14 @@ describe("public routes", () => {
     await waitFor(() => expect(api.unhandled).toEqual([]));
   });
 
-  it("does not render the /home cohort list, so its update_time column shows no dates", async () => {
-    // Home builds cohort table rows with <FormattedDate value={item.update_time}/> but never loads or renders them.
+  it("keeps the retired table and export off Home", async () => {
     await renderApp("/home");
-    await waitFor(() => expect(api.unhandled).toEqual([]));
-    expect(api.calls.some((c) => c.path === "/api/cohort/list")).toBe(false);
-    expect(document.querySelector("time")).toBeNull();
-    expect(screen.queryByText("Alpha Cohort Study")).toBeNull();
+    await screen.findByRole("heading", { name: "Search Cohorts", level: 2 });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Export Table/i)).not.toBeInTheDocument();
+    expect(api.calls.map((call) => call.path)).not.toContain("/api/cohort/list");
+    expect(api.calls.map((call) => call.path)).not.toContain("/api/export/home");
+    expect(api.unhandled).toEqual([]);
   });
 
   it.each(pages)("renders %s", async (route, heading) => {

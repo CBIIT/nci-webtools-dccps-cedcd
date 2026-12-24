@@ -10,10 +10,13 @@ const { default: config } = await import("../config/index.js");
 const { default: cohort } = await import("../routes/cohort.js");
 const { default: common } = await import("../routes/common.js");
 
-async function api(t, query) {
+async function api(t, query, connectionError = null) {
   const pool = getConnectionPool({});
   t.after(() => pool.end());
-  t.mock.method(pool, "getConnection", (done) => done(null, { query, release() {} }));
+  t.mock.method(pool, "getConnection", (done) => {
+    if (connectionError) return done(connectionError);
+    done(null, { query, release() {} });
+  });
   const app = express();
   app.use(express.json());
   app.use("/cohort", cohort);
@@ -81,7 +84,44 @@ function exportBody() {
   };
 }
 
-test("all export routes use the configured tier and show Sex in criteria, even without counts", async (t) => {
+test("the retired Home export returns 410 without calling MySQL", async (t) => {
+  const query = t.mock.fn((sql, args, done) => done(null, [[]]));
+  const post = await api(t, query);
+  const legacy = { searchText: "Alpha", orderBy: { column: "cohort_name", order: "asc" }, paging: { page: 0 } };
+  for (const body of [{}, legacy]) {
+    const result = await post("export/home", body);
+    assert.equal(result.status, 410);
+    assert.match(result.message, /Search Cohorts/);
+    assert.equal(result.data, undefined);
+  }
+  assert.equal(query.mock.callCount(), 0);
+});
+
+const exportRoutes = ["select", "advancedSelect", "enrollment", "cancer", "biospecimen"];
+
+for (const route of exportRoutes) {
+  test(`export/${route} distinguishes database failures from empty results`, async (t) => {
+    setValue("lookup:gender", [{ id: 1, gender: "Female" }], -1);
+    const path = "export/" + route;
+    const error = new Error("private database error");
+    const unavailable = await api(t, null, error);
+    const failed = await unavailable(path, exportBody());
+    assert.equal(failed.status, 500);
+    assert.match(failed.message, /export/i);
+    assert.doesNotMatch(JSON.stringify(failed), /private database error/);
+    assert.equal(failed.data, undefined);
+
+    const post = await api(t, (sql, args, done) => done(error));
+    assert.deepEqual(await post(path, exportBody()), failed);
+    const empty = await api(t, (sql, args, done) => done(null, [[]]));
+    const { status, data } = await empty(path, exportBody());
+    assert.equal(status, 200);
+    const table = Object.keys(data.list).find((key) => key !== "Criteria");
+    assert.deepEqual(data.list[table][route === "enrollment" ? "sections" : "rows"], []);
+  });
+}
+
+test("active export routes use the configured tier and show Sex in criteria, even without counts", async (t) => {
   const originalTier = config.APP_TIER;
   t.after(() => {
     config.APP_TIER = originalTier;
@@ -91,7 +131,7 @@ test("all export routes use the configured tier and show Sex in criteria, even w
   for (const tier of ["dev", "qa", "stage", "prod"]) {
     config.APP_TIER = tier;
     const hostname = tier === "prod" ? "cedcd.nci.nih.gov" : `cedcd-${tier}.nci.nih.gov`;
-    for (const route of ["home", "select", "advancedSelect", "enrollment", "cancer", "biospecimen"]) {
+    for (const route of exportRoutes) {
       const { data } = await post("export/" + route, exportBody());
       const table = Object.keys(data.list).find((key) => key !== "Criteria");
       assert.equal(data.list[table].header[0][0], `Cohort Data Export Generated from the CEDCD Website (${hostname})`);

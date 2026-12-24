@@ -35,6 +35,22 @@ async function tooltipShown(page, text) {
   await expect(page.getByTestId("floater")).toHaveCSS("opacity", "1");
 }
 
+for (const [heading, path, help] of [
+  ["Search Cohorts", "/select", "1 of 3"],
+  ["Enrollment Counts", "/enrollment", "Enrollment Help"],
+  ["Cancer Counts", "/cancer", "Cancer Help"],
+  ["Biospecimen Counts", "/biospecimen", "Biospecimen Help"],
+]) {
+  test("Home card opens the correct help tour for " + heading, async ({ page }) => {
+    await page.goto("/home");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("heading", { level: 2, name: heading }).click();
+    await expect(page).toHaveURL(new RegExp(path + "$"));
+    await openHelp(page);
+    await tooltipShown(page, help);
+  });
+}
+
 test("search cohorts help tour", async ({ page }) => {
   await page.goto("/select");
   await expect(page.getByText("Alpha Cohort Study").first()).toBeVisible();

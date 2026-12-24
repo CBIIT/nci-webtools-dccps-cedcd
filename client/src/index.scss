@@ -304,7 +304,6 @@ body {
 }
 
 /********************/
-#cedcd-home-cohorts-inner,
 #cedcd-cohorts-inner {
   min-height: 491px;
   background-color: #e8e8e6;
@@ -315,9 +314,6 @@ body {
 #cedcd-cohorts-inner.activeArea {
   background-color: rgba(98, 38, 158, 0.125);
 }
-
-// #cedcd-home-cohorts-inner .table-inner {
-// }
 
 .interiorTable {
   max-width: 100%;
@@ -460,12 +456,6 @@ table thead th .th-label {
   color: #fff;
   background-color: #135B5D;
 }*/
-
-#cedcd-home-cohorts .cedcd-table table tr.col-header th a,
-#cedcd-home-cohorts .cedcd-table table tr.col-header th .anchor-button,
-#cedcd-home-cohorts .cedcd-table table tr.col-header th .th-label {
-  text-decoration: none;
-}
 
 .cedcd-table th.select-checkbox {
   font-size: 75%;
@@ -844,14 +834,6 @@ th.comRowHeader:hover {
 }
 
 /* Cohort Selection Page additions 10-Mar-2015  ------------- */
-#inKeyword {
-  color: Black;
-}
-
-#inKeyword:focus {
-  color: Black;
-}
-
 .wf_renderBlocks {
   display: inline-block;
   float: left;

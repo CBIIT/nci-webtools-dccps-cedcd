@@ -19,7 +19,8 @@ import DiseaseStateList from "../DiseaseStateList/DiseaseStateList";
 import FloatingSubmit from "./FloatingSubmit";
 import TabBoard from "./TabBoard";
 import BoxBoard from "./BoxBoard";
-import Workbook from "../Workbook/Workbook";
+import { Column } from "../Workbook/Workbook";
+import ServerWorkbook from "../Workbook/ServerWorkbook";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import Button from "react-bootstrap/Button";
@@ -111,50 +112,6 @@ class Details extends Component {
   setAllToFalse() {
     this.setState((state) => ({ selectAll: false }));
   }
-
-  //Sends the information to the api to export to an excel file
-  loadingData = (next) => {
-    const state = Object.assign({}, this.state);
-    let reqBody = {
-      filter: state.filter,
-      advancedFilter: state.advancedFilter,
-      selectionList: state.selectionList,
-      items: state.items,
-      booleanStates: state.booleanStates,
-      orderBy: state.orderBy,
-      paging: state.pageInfo,
-      advancedCondition: state.advancedCondition,
-    };
-    reqBody.paging.page = 0;
-
-    if (this.state.searchState == true) {
-      fetch("./api/export/select", {
-        method: "POST",
-        body: JSON.stringify(reqBody),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      })
-        .then((res) => res.json())
-        .then((result) => {
-          let list = result.data;
-          next(list);
-        });
-    } else {
-      fetch("./api/export/advancedSelect", {
-        method: "POST",
-        body: JSON.stringify(reqBody),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      })
-        .then((res) => res.json())
-        .then((result) => {
-          let list = result.data;
-          next(list);
-        });
-    }
-  };
 
   gotoPage(i) {
     if (this.state.searchState == true) {
@@ -1646,23 +1603,23 @@ class Details extends Component {
                 </div>
               </div>
               <div id="tableExport" style={{ paddingLeft: "1rem", paddingTop: "7px" }}>
-                <Workbook
-                  dataSource={this.loadingData}
-                  element={
-                    <button type="button" id="exportTblBtn" className="anchor-button">
-                      Export Table <i className="fas fa-file-export"></i>
-                    </button>
-                  }>
-                  <Workbook.Sheet name="Cohort_Selection">
-                    <Workbook.Column label="Cohort Name" value="cohort_name" />
-                    <Workbook.Column label="Cohort Acronym" value="cohort_acronym" />
-                    <Workbook.Column label="Cohort Type" value="type" />
-                    <Workbook.Column label="Total Enrollments (n=)" value="enrollment_total" />
-                    <Workbook.Column label="Website" value="cohort_web_site" />
-                    <Workbook.Column label="Last Published" value="publish_time" />
-                  </Workbook.Sheet>
-                  <Workbook.Sheet name="Criteria"></Workbook.Sheet>
-                </Workbook>
+                <ServerWorkbook
+                  route={this.state.searchState ? "select" : "advancedSelect"}
+                  sheet="Cohort_Selection"
+                  body={{
+                    filter: this.state.filter,
+                    advancedFilter: this.state.advancedFilter,
+                    advancedCondition: this.state.advancedCondition,
+                    orderBy: this.state.orderBy,
+                    paging: { ...this.state.pageInfo, page: 0 },
+                  }}>
+                  <Column label="Cohort Name" value="cohort_name" />
+                  <Column label="Cohort Acronym" value="cohort_acronym" />
+                  <Column label="Cohort Type" value="type" />
+                  <Column label="Total Enrollments (n=)" value="enrollment_total" />
+                  <Column label="Website" value="cohort_web_site" />
+                  <Column label="Last Published" value="publish_time" />
+                </ServerWorkbook>
               </div>
               <div
                 style={{

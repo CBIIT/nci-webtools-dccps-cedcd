@@ -295,7 +295,7 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
 ## T-4. Exports, browsers and remaining public checks
 
 ### T-4.1 Open the exports in Excel and LibreOffice [Excel]
-- **Check:** for every export (compare ×7 tabs, cohort select, enrollment, cancer, biospecimen):
+- **Check:** for every export (compare ×7 tabs, basic and advanced search, enrollment, cancer, biospecimen):
   - no repair prompt;
   - the right filename;
   - "Export Date:" as a short date;
@@ -336,6 +336,35 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
   - Leave a tab open across a redeploy, then navigate: `RouteError` shows and its home link recovers.
 - **Compare:** see routing and lazy loading in P-31.
 
+### T-4.7 Home export retirement [Public] [Deploy]
+
+After deploying [P-37](existing-problems.md#p-37-legacy-home-export) to dev, verify the following.
+
+- Send `POST /api/export/home` with a JSON body of `{}`. Check HTTP and JSON status 410,
+  directions to Search Cohorts and no workbook data. Check backend logs for any
+  `cohort_published` errors at the request time.
+- Load Home and confirm it makes no list or export request. Follow each of the four cards
+  and open Help to confirm the tour matches the destination.
+- From Search Cohorts, use **Export Table** with visible results in both basic and advanced
+  mode. Compare cohort names, acronyms and enrollment totals to the page.
+- Monitor the old route and review any integration reports before dropping the 410 response.
+
+### T-4.8 Export errors and retries [Public] [Deploy]
+
+After deploying [P-38](existing-problems.md#p-38-active-export-query-failures), check
+**Export Table** in basic and advanced Search Cohorts, Enrollment Counts, Cancer Counts
+and Biospecimen Counts. Use a filter with visible results on each page.
+
+1. In the test browser, block only the corresponding `/api/export/` request and select
+   **Export Table**. Expect “Unable to export the table. Please try again.” and no file.
+   Leave the shared database and network configuration unchanged.
+2. Unblock the request. Check that the current filters, results and page are intact.
+   Select **Export Table** again. Check for exactly one workbook and compare the
+   criteria and data with the results. Search exports should include all matching pages.
+3. Use the [server tests](../../server/test/comparisons-exports.test.js) for simulated
+   connection and SQL failures, including HTTP and JSON status 500. Browser request
+   blocking exercises the client only.
+
 ## T-5. Deployment
 
 ### T-5.1 Docker build [Deploy]
@@ -369,11 +398,11 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
 
 ---
 
-**Count:** 32 items (T-1: 12, T-2: 7, T-3: 4, T-4: 6, T-5: 3).
+**Count:** 34 items (T-1: 12, T-2: 7, T-3: 4, T-4: 8, T-5: 3).
 
 **Automated suites to rerun after a fix**
-- In `client/`, run `npm test` (169 Vitest tests) and `npm run build`. Use `npm test -- --maxWorkers=2` under load.
+- In `client/`, run `npm test` (189 Vitest tests) and `npm run build`. Use `npm test -- --maxWorkers=2` under load.
 - Run `npm run test:visual -- --update-snapshots=none` for Chromium.
 - Run `npm run test:visual -- --config=playwright.compat.config.js --workers=4` for Firefox and WebKit interactions.
-- In `server/`, run `npm test` (23 Node tests).
-- With Docker running and dependencies installed in `database/` and `server/`, run `npm run test:mysql` in `server/` for 19 isolated scenarios plus the suite wrapper.
+- In `server/`, run `npm test` (33 Node tests).
+- With Docker running and dependencies installed in `database/` and `server/`, run `npm run test:mysql` in `server/` for 23 isolated scenarios plus the suite wrapper.

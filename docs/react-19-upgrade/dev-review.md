@@ -13,6 +13,12 @@ They still need a [coordinated rollout](#deployment-and-remaining-verification) 
 SystemAdmin saves passed in A–G, including a [private PDF in F.4](#section-f-attachment-check).
 CohortAdmin access and review decisions still need testing. See [remaining release work](#remaining-release-work).
 
+**P-37 and P-38 fixed locally, pending deployment.** All five [active export endpoints](existing-problems.md#p-38-active-export-query-failures)
+now report database failures and let users retry without losing their filters. The
+[legacy Home export](existing-problems.md#p-37-legacy-home-export) returns HTTP 410.
+Run **Deploy CEDCD** for the client and API. These fixes require no database update or
+AWS configuration change.
+
 The review compares the upgrade with React 16 at `8ad11d21`. See the [issue tracker](existing-problems.md)
 for known issues and the [dependency review](#dependency-status) for audit results.
 
@@ -56,21 +62,57 @@ that behavior.
   with 500. The [client](../../client/src/components/Details/Boxes/comparison.js) displays distinct
   empty and error messages and hides export in both cases. All seven procedures filter published
   cohorts by the requested IDs without a temporary table.
-- **[P-9](existing-problems.md#p-9-export-hostname).** The six [server exports](../../server/routes/common.js)
+- **[P-9](existing-problems.md#p-9-export-hostname).** The five active [server exports](../../server/routes/common.js)
   use the configured `APP_TIER` to identify the source website. Comparison workbooks use the browser
   hostname. [API tests](../../server/test/comparisons-exports.test.js) cover all four tiers.
   [Client tests](../../client/src/components/Details/Boxes/Boxes.test.jsx) check production and QA.
+- **[P-37](existing-problems.md#p-37-legacy-home-export).** Removed the unused table, search,
+  workbook code and help tour from [Home](../../client/src/components/Home/Home.jsx). The four
+  cards now use the same tab numbers as the navigation bar, correcting their help tours.
+  The admin cohort list is unchanged. The [retired POST](../../server/routes/common.js#L84)
+  returns HTTP and JSON status 410 without calling MySQL or returning workbook data.
+- **[P-38](existing-problems.md#p-38-active-export-query-failures).** Basic and advanced Search
+  Cohorts, Enrollment, Cancer and Biospecimen used to return identical HTTP 200 responses
+  for empty results and SQL failures. The [shared export query](../../server/routes/common.js#L88)
+  returns HTTP and JSON status 500 on failure without SQL details or a workbook payload.
+  Genuine empty results still return 200. [ServerWorkbook](../../client/src/components/Workbook/ServerWorkbook.jsx)
+  checks both statuses and the sheet structure. Users see “Unable to export the table.
+  Please try again.” and can retry with **Export Table**. Both search modes now request all
+  rows without changing the current page. Comparison downloads still use their local data.
 
 ### December 24 regression results
 
+The [P-37 API test](../../server/test/comparisons-exports.test.js) reproduced HTTP 200 before
+the fix. It now checks empty and legacy requests and verifies zero SQL queries. The
+[Home test](../../client/src/components/App/routes.test.jsx) guards against list and export
+requests. Browser tests [follow every card and open Help](../../client/tests/visual/tour.spec.js)
+and [read both search workbooks](../../client/tests/visual/search-export.spec.js), checking
+names, acronyms, numeric enrollment totals and the criteria sheet.
+
+**P-38.** Before the fix, all five new [API tests](../../server/test/comparisons-exports.test.js)
+reproduced HTTP 200 on a failed connection. They now check connection errors, failed queries
+and valid empty results. [Client tests](../../client/src/components/Workbook/ServerWorkbook.test.jsx)
+exercise conflicting HTTP and JSON statuses, network failure, missing sheets, paging,
+selection and valid empty downloads. [Browser tests](../../client/tests/visual/export-retry.spec.js) select a filter
+on each page, simulate a JSON error and confirm that only a successful retry downloads a file.
+
+In a separate localhost check, Chromium used the production build and the actual Express
+handlers with a stubbed MySQL query. All five simulated SQL failures returned HTTP 500,
+displayed the error and produced no file. Each retry sent the same request, returned 200
+and produced exactly one workbook. SheetJS confirmed the expected numeric value and both
+sheets in each file.
+
 | Check | Result |
 | --- | --- |
-| Client and production build | 181 tests passed across 27 files. Vite built successfully. |
-| Server | 27 tests passed, including empty requests, invalid IDs, query failures and export labels. |
-| Disposable MySQL 8 | 21 scenarios and the suite wrapper passed. The [integration test](../../server/integration/mysql.mjs) exercised all seven procedures on fresh and reused connections, including published and draft IDs. |
-| Chromium development | 156 passed. A narrow Biospecimen screenshot timed out on the first run. The complete rerun passed with unchanged baselines and timeouts. |
-| Chromium production preview | 156 passed on a full rerun with unchanged settings. On the first run, the narrow Section C warning test sent the mocked save request, but the validation dialog remained open past five seconds. Monitor this intermittent timeout. |
-| Firefox and WebKit production preview | 156 passed per engine using localhost at desktop and narrow widths. |
+| Client and production build | 189 tests passed across 28 files. Vite built successfully with existing runtime asset warnings for fonts and images. |
+| Server | 33 tests passed, including the retired POST and failure handling for the five active export routes. |
+| Disposable MySQL 8 | 23 scenarios and the suite wrapper passed. The [integration test](../../server/integration/mysql.mjs) verified published data and draft exclusion across all five exports. It also exercised all seven comparison procedures on fresh and reused connections. |
+| Chromium development | 176 passed at desktop and narrow widths with unchanged screenshot baselines. |
+| Chromium production preview | 176 passed at desktop and narrow widths with unchanged screenshot baselines. |
+| Firefox and WebKit production preview | 176 interactions passed per engine at desktop and narrow widths, 352 total. These runs exclude screenshot comparisons. |
+
+The earlier narrow Biospecimen screenshot and Section C warning dialog timeouts did not recur
+in the P-37 or P-38 Chromium runs. Keep monitoring these intermittent checks in CI.
 
 Playwright used fixture APIs. The MySQL suite used the deployment importer and synthetic records.
 These checks did not change shared data or verify a live deployment. See [dependency status](#dependency-status)
@@ -405,6 +447,10 @@ from the build environment and use the [frontend image's install flags](../../do
 - [ ] **Reproduce the build.** [Run the suites](#reproduction) from a clean checkout of the release commit.
 - [x] **Verify the deployed dev database and SystemAdmin saves.** See the [deployment evidence](#deployed-dev-verification).
 - [ ] **Verify the new workflows on dev.** Check the [web rollout and worker exit](#deployment-workflow-findings), CloudWatch stream and Datadog services before promotion.
+- [x] **Retire the [legacy Home export](existing-problems.md#p-37-legacy-home-export) locally.** See the [regression results](#december-24-regression-results).
+- [ ] **Deploy P-37 and [verify on dev](remaining-testing.md#t-47-home-export-retirement-public-deploy).** Check HTTP 410 and both search downloads. Monitor the old route and integration reports before removing the temporary handler.
+- [x] **Handle failed export queries locally ([P-38](existing-problems.md#p-38-active-export-query-failures)).** Verified failure and retry for all five exports.
+- [ ] **[Verify P-38 on dev](remaining-testing.md#t-48-export-errors-and-retries-public-deploy)** after the application rollout. Check filtered downloads and retry behavior with browser-only request blocking.
 - [ ] **Verify P-1 and P-32 on QA.** Follow the [coordinated rollout](#deployment-and-remaining-verification). Check attachment storage and access with both roles, including collisions, reload, download and removal. Exercise failure and retry on disposable records.
 - [ ] **Verify the deployed React 19 build under `/cedcd`.** Check registered login and logout callbacks, deep links, JSON API responses, exports and refresh. Check cached tabs after redeployment and analytics loading.
 - [ ] **Complete authenticated QA.** Use CohortAdmin to verify assignment restrictions and creation of a new draft from a published cohort without an existing draft. Check uploads, session expiry, submission, approval, rejection and delivery to a controlled mail destination.

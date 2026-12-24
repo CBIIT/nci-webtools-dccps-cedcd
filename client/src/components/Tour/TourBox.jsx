@@ -1,18 +1,17 @@
 import React, { Component } from "react";
 import { ACTIONS, EVENTS } from "react-joyride";
-import HomeTour from "./Boxes/HomeTour";
 import DetailsTour from "./Boxes/DetailsTour";
 import EnrollmentTour from "./Boxes/EnrollmentTour";
 import CancerTour from "./Boxes/CancerTour";
 import BiospecimenTour from "./Boxes/BiospecimenTour";
 
-const tours = [
-  HomeTour,
-  DetailsTour,
-  EnrollmentTour,
-  CancerTour,
-  BiospecimenTour,
-];
+// Match NavBar's tab IDs. Home (0) has no tour.
+const tours = {
+  1: DetailsTour,
+  2: EnrollmentTour,
+  3: CancerTour,
+  4: BiospecimenTour,
+};
 
 class TourBox extends Component {
   state = {

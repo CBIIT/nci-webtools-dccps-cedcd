@@ -80,60 +80,20 @@ router.post("/contact/add", function (req, res, next) {
 
 router.get("/download/:filename", downloadAttachment);
 
-router.post("/export/home", function (req, res) {
-  const ds = moment().format("YYYYMMDD");
-  const dt = moment().format("MM/DD/YYYY");
-  const filename = "cohortselect_" + ds + ".xlsx";
-  const data = {};
-  data.filename = filename;
-  data.list = {};
-  data.list["Criteria"] = {};
-  data.list["Cohort_Selection"] = {};
-  data.list["Cohort_Selection"].header = [
-    [exportTitle()],
-    ["Table Name:", "Cohort Selection"],
-    ["Export Date:", dt],
-    [],
-    [],
-  ];
-  let body = req.body;
-  let searchText = body.searchText || "";
-  if (searchText == "") {
-    data.list["Criteria"].header = [["Search Text:"]];
-  } else {
-    data.list["Criteria"].header = [["Search Text:", searchText]];
-  }
-
-  let orderBy = body.orderBy || {};
-  let paging = body.paging || {};
-  let func = "cohort_published";
-  let params = [searchText];
-  if (orderBy) {
-    params.push(orderBy.column);
-    params.push(orderBy.order);
-  } else {
-    params.push("");
-    params.push("");
-  }
-  if (paging && paging.page != 0) {
-    params.push((paging.page - 1) * paging.pageSize);
-    params.push(paging.pageSize);
-  } else {
-    params.push(-1);
-    params.push(-1);
-  }
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
-      results[0].forEach(function (entry) {
-        entry.update_time = moment(entry.update_time).format("MM/DD/YYYY");
-      });
-      data.list["Cohort_Selection"].rows = results[0];
-    } else {
-      data.list["Cohort_Selection"].rows = [];
-    }
-    res.json({ status: 200, data: data });
-  });
+// Keep a clear response for legacy clients during the Home export retirement.
+router.post("/export/home", (req, res) => {
+  res.status(410).json({ status: 410, message: "The Home export has been retired. Use Export Table on Search Cohorts." });
 });
+
+function queryExport(func, params, res, onRows) {
+  mysql.callProcedure(func, params, (results) => {
+    // callProcedure reports connection and query errors as null. An empty row set is valid.
+    if (!Array.isArray(results?.[0])) {
+      return res.status(500).json({ status: 500, message: "Unable to export the table. Please try again." });
+    }
+    onRows(results[0]);
+  });
+}
 
 router.post("/export/select", function (req, res) {
   const ds = moment().format("YYYYMMDD");
@@ -330,17 +290,13 @@ router.post("/export/select", function (req, res) {
     });
   }
 
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
-      results[0].forEach(function (entry) {
-        entry.publish_time = moment(entry.publish_time).format("MM/DD/YYYY");
-        entry.update_time = moment(entry.update_time).format("MM/DD/YYYY");
-      });
-      data.list["Cohort_Selection"].rows = results[0];
-    } else {
-      data.list["Cohort_Selection"].rows = [];
-    }
-    res.json({ status: 200, data: data });
+  queryExport(func, params, res, (rows) => {
+    rows.forEach((entry) => {
+      entry.publish_time = moment(entry.publish_time).format("MM/DD/YYYY");
+      entry.update_time = moment(entry.update_time).format("MM/DD/YYYY");
+    });
+    data.list["Cohort_Selection"].rows = rows;
+    res.json({ status: 200, data });
   });
 });
 
@@ -610,17 +566,13 @@ router.post("/export/advancedSelect", function (req, res) {
     data.list["Criteria"].header.push(str);
   }
 
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
-      results[0].forEach(function (entry) {
-        entry.publish_time = moment(entry.publish_time).format("MM/DD/YYYY");
-        entry.update_time = moment(entry.update_time).format("MM/DD/YYYY");
-      });
-      data.list["Cohort_Selection"].rows = results[0];
-    } else {
-      data.list["Cohort_Selection"].rows = [];
-    }
-    res.json({ status: 200, data: data });
+  queryExport(func, params, res, (rows) => {
+    rows.forEach((entry) => {
+      entry.publish_time = moment(entry.publish_time).format("MM/DD/YYYY");
+      entry.update_time = moment(entry.update_time).format("MM/DD/YYYY");
+    });
+    data.list["Cohort_Selection"].rows = rows;
+    res.json({ status: 200, data });
   });
 });
 
@@ -669,11 +621,10 @@ router.post("/export/enrollment", function (req, res) {
   } else {
     params.push("");
   }
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
+  queryExport(func, params, res, (list) => {
+    if (list.length > 0) {
       let lcache = {};
       let cohorts = [];
-      let list = results[0];
       let male_rows = [];
       let female_rows = [];
       let unknown_rows = [];
@@ -830,10 +781,9 @@ router.post("/export/cancer", function (req, res) {
     ["Table Name:", "Cancer Counts"],
     ["Export Date:", dt],
   ];
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
+  queryExport(func, params, res, (list) => {
+    if (list.length > 0) {
       let dt = [];
-      let list = results[0];
       let lcache = {};
       let cohorts = [];
       let sexList = [];
@@ -976,10 +926,9 @@ router.post("/export/biospecimen", function (req, res) {
     ["Table Name:", "Biospecimen Counts"],
     ["Export Date:", dt],
   ];
-  mysql.callProcedure(func, params, function (results) {
-    if (results && results[0] && results[0].length > 0) {
+  queryExport(func, params, res, (list) => {
+    if (list.length > 0) {
       let dt = [];
-      let list = results[0];
       let lcache = {};
       let cohorts = [];
       list.forEach(function (l) {

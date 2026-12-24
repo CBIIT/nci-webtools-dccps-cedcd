@@ -15,6 +15,7 @@ process.env.LOG_LEVEL = "silent";
 const { getConnectionPool, upsert } = await import("../components/mysql.js");
 const { default: questionnaire } = await import("../routes/questionnaire.js");
 const { default: cohort } = await import("../routes/cohort.js");
+const { default: common } = await import("../routes/common.js");
 const { saveCohort } = await import("../service/models/cohort.js");
 
 function docker(args, input) {
@@ -130,6 +131,7 @@ test("isolated MySQL 8 questionnaire transactions", async (t) => {
   app.locals.logger = { error() {} };
   app.use(express.json());
   app.use("/cohort", cohort);
+  app.use(common);
   app.use((req, res, next) => {
     req.user = req.headers.owner ? { id: 900, role: "CohortAdmin" } : { id: 1, role: "SystemAdmin" };
     next();
@@ -494,6 +496,55 @@ test("isolated MySQL 8 questionnaire transactions", async (t) => {
     assert.deepEqual(restrictions[`c_${missing}`], ["N/P"]);
     assert.deepEqual(restrictions[`c_${complete}`], ["None"]);
   });
+  await t.test("basic and advanced search exports include published cohorts and exclude drafts", async () => {
+    const published = await create("EXPORT_PUB");
+    const draft = await create("EXPORT_DRAFT");
+    await query("UPDATE enrollment_count SET enrollment_counts=1 WHERE cohort_id IN (?,?)", [published, draft]);
+    await query("UPDATE cohort SET status='published', publish_time=NOW() WHERE id=?", [published]);
+    const participant = { gender: [], age: [], race: [], ethnicity: [], type: [] };
+    const study = { state: [] };
+    const collect = { data: [], cancer: [], specimen: [] };
+    const body = {
+      filter: { participant, study, collect },
+      advancedFilter: { ...participant, ...study, ...collect, booleanOperationWithInField: Array(8).fill("OR") },
+      advancedCondition: "AND",
+      orderBy: { column: "cohort_acronym", order: "asc" },
+      paging: { page: 0 },
+    };
+    for (const route of ["select", "advancedSelect"]) {
+      const { code, data } = await post("export/" + route, body);
+      assert.equal(code, 200, route);
+      const rows = data.data.list.Cohort_Selection.rows;
+      assert.ok(rows.some((row) => row.id === published && row.enrollment_total > 0), route);
+      assert.ok(!rows.some((row) => row.id === draft), route);
+    }
+  });
+
+  await t.test("count exports distinguish populated results from an empty cohort selection", async () => {
+    const published = await create("COUNT_PUB");
+    const draft = await create("COUNT_DRAFT");
+    await query("UPDATE cohort SET status='published' WHERE id=?", [published]);
+    await query("UPDATE enrollment_count SET enrollment_counts=5 WHERE cohort_id=?", [published]);
+    await query("UPDATE cancer_count SET cancer_counts=7 WHERE cohort_id=?", [published]);
+    await query("UPDATE specimen_count SET specimens_counts=9 WHERE cohort_id=?", [published]);
+    for (const [route, sheet] of [
+      ["enrollment", "Enrollment_Counts"],
+      ["cancer", "Cancer_Counts"],
+      ["biospecimen", "Biospecimen_Counts"],
+    ]) {
+      const exportRows = async (id) => {
+        const filter = { gender: [], race: [], ethnicity: [], cancer: [], specimen: [], cohort: [id] };
+        const { code, data } = await post("export/" + route, { filter });
+        assert.equal(code, 200, route);
+        assert.equal(data.status, 200, route);
+        const table = data.data.list[sheet];
+        return table.rows ?? table.sections.flatMap((section) => section.rows);
+      };
+      assert.ok((await exportRows(published)).some((row) => row.COUNT_PUB > 0), route);
+      assert.deepEqual(await exportRows(draft), [], route);
+    }
+  });
+
   await t.test("comparison tabs ignore connection history and only return requested published IDs", async () => {
     const selected = await create("COMPARE_A");
     const second = await create("COMPARE_B");
