@@ -11,8 +11,6 @@
     "start": "node index.js",
     "test": "node --test",
     "test:mysql": "node --test integration/mysql.mjs",
-    "build": "webpack --config client/webpack.config.js",
-    "watch": "webpack --watch --config client/webpack.config.js",
     "format": "prettier --write --ignore-unknown ."
   },
   "author": "Wei Yu",
@@ -31,7 +29,6 @@
     "express-promise-router": "^4.1.1",
     "express-session": "^1.15.6",
     "lodash": "^4.18.1",
-    "md5": "^2.2.1",
     "memorystore": "^1.6.4",
     "method-override": "^2.3.9",
     "minimist": "^1.2.0",
@@ -41,23 +38,14 @@
     "nodemailer": "^11.1.0",
     "openid-client": "^5.3.1",
     "passport": "^0.6.0",
-    "sha1": "^1.1.1",
-    "winston": "^3.8.2",
-    "xlsx-populate": "^1.14.0"
+    "winston": "^3.8.2"
   },
   "overrides": {
     "axios": "^1.16.0",
-    "brace-expansion": "5.0.5",
-    "diff": "5.2.2",
     "follow-redirects": "1.16.3",
-    "glob": "10.5.0",
     "lodash": "^4.18.1",
-    "lodash.template": "4.18.1",
-    "minimatch": "10.2.5",
     "path-to-regexp": "0.1.13",
-    "picomatch": "4.0.4",
-    "qs": "6.16.3",
-    "tar": "7.5.14"
+    "qs": "6.16.3"
   },
   "devDependencies": {
     "prettier": "^3.0.3"

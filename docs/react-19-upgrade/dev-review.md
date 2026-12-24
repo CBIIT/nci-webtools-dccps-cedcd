@@ -296,6 +296,14 @@ npm run test:visual -- --config=playwright.compat.config.js --workers=4
 
 ## Dependency status
 
+**December 24 cleanup.** The [client](../../client/package.json) declares `classnames` directly
+at the already locked version 2.5.1. The [server](../../server/package.json) dropped `md5`,
+`sha1`, `xlsx-populate` and the obsolete webpack `build` and `watch` scripts. Removing unused
+imports and nine stale overrides across both projects left all retained versions unchanged.
+The server lockfile lost 19 package entries. Clean offline installs and `npm ls --all` passed for
+both changed projects. npm flagged install scripts for `@parcel/watcher` and `fsevents` for review.
+All three projects passed `npm ls --all` and reported zero findings from `npm audit`.
+
 **Audit on December 23, 2026.** Both `npm audit` and `npm audit --omit=dev`
 returned the same results for each project. All three installed dependency trees passed `npm ls --all`.
 Counts refer to packages reported by npm on this date. Multiple packages can share an advisory.

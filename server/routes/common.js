@@ -8,7 +8,6 @@ import * as mysql from "../components/mysql.js";
 import * as cache from "../components/cache.js";
 import moment from "moment";
 import * as mail from "../components/mail.js";
-import XlsxPopulate from "xlsx-populate";
 
 const router = Router();
 

@@ -8,6 +8,7 @@
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",
     "bootstrap": "^5.3.9",
+    "classnames": "^2.5.1",
     "date-fns": "^4.4.0",
     "file-saver": "^2.0.5",
     "lodash": "^4.18.1",
@@ -25,9 +26,7 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "overrides": {
-    "lodash": "^4.18.1",
-    "lodash-es": "4.18.1",
-    "lodash.template": "4.18.1"
+    "lodash": "^4.18.1"
   },
   "scripts": {
     "start": "vite",

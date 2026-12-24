@@ -8,7 +8,6 @@ import { fileURLToPath } from "url";
 import { parse } from "csv-parse";
 import fs from "fs";
 import crypto from "crypto";
-import MD5 from "md5";
 import { createLogger } from "../service/logger";
 
 const logger = createLogger("cedcd", process.env?.LOG_LEVEL || "debug");
