@@ -11,6 +11,12 @@ import * as mail from "../components/mail.js";
 
 const router = Router();
 
+function exportTitle() {
+  const tier = config.APP_TIER.trim().toLowerCase();
+  const website = tier === "prod" ? "cedcd.nci.nih.gov" : `cedcd-${tier}.nci.nih.gov`;
+  return `Cohort Data Export Generated from the CEDCD Website (${website})`;
+}
+
 router.get("/", function (req, res, next) {
   res.json({ status: 200, data: "Welcome to CEDCD API Center." });
 });
@@ -83,14 +89,8 @@ router.post("/export/home", function (req, res) {
   data.list = {};
   data.list["Criteria"] = {};
   data.list["Cohort_Selection"] = {};
-  let website = "";
-  if (config.env == "prod") {
-    website = "cedcd.nci.nih.gov";
-  } else {
-    website = "cedcd-" + config.env + ".nci.nih.gov";
-  }
   data.list["Cohort_Selection"].header = [
-    ["Cohort Data Export Generated from the CEDCD Website (" + website + ")"],
+    [exportTitle()],
     ["Table Name:", "Cohort Selection"],
     ["Export Date:", dt],
     [],
@@ -144,14 +144,8 @@ router.post("/export/select", function (req, res) {
   data.list = {};
   data.list["Criteria"] = {};
   data.list["Cohort_Selection"] = {};
-  let website = "";
-  if (config.env == "prod") {
-    website = "cedcd.nci.nih.gov";
-  } else {
-    website = "cedcd-" + config.env + ".nci.nih.gov";
-  }
   data.list["Cohort_Selection"].header = [
-    ["Cohort Data Export Generated from the CEDCD Website (" + website + ")"],
+    [exportTitle()],
     ["Table Name:", "Cohort Selection"],
     ["Export Date:", dt],
     [],
@@ -359,14 +353,8 @@ router.post("/export/advancedSelect", function (req, res) {
   data.list = {};
   data.list["Criteria"] = {};
   data.list["Cohort_Selection"] = {};
-  let website = "";
-  if (config.env == "prod") {
-    website = "cedcd.nci.nih.gov";
-  } else {
-    website = "cedcd-" + config.env + ".nci.nih.gov";
-  }
   data.list["Cohort_Selection"].header = [
-    ["Cohort Data Export Generated from the CEDCD Website (" + website + ")"],
+    [exportTitle()],
     ["Table Name:", "Cohort Selection"],
     ["Export Date:", dt],
     [],
@@ -645,14 +633,8 @@ router.post("/export/enrollment", function (req, res) {
   data.list = {};
   data.list["Criteria"] = {};
   data.list["Enrollment_Counts"] = {};
-  let website = "";
-  if (config.env == "prod") {
-    website = "cedcd.nci.nih.gov";
-  } else {
-    website = "cedcd-" + config.env + ".nci.nih.gov";
-  }
   data.list["Enrollment_Counts"].header = [
-    ["Cohort Data Export Generated from the CEDCD Website (" + website + ")"],
+    [exportTitle()],
     ["Table Name:", "Enrollment Counts"],
     ["Export Date:", dt],
     [],
@@ -843,14 +825,8 @@ router.post("/export/cancer", function (req, res) {
     params.push("");
   }
 
-  let website = "";
-  if (config.env == "prod") {
-    website = "cedcd.nci.nih.gov";
-  } else {
-    website = "cedcd-" + config.env + ".nci.nih.gov";
-  }
   data.list["Cancer_Counts"].header = [
-    ["Cohort Data Export Generated from the CEDCD Website (" + website + ")"],
+    [exportTitle()],
     ["Table Name:", "Cancer Counts"],
     ["Export Date:", dt],
   ];
@@ -995,14 +971,8 @@ router.post("/export/biospecimen", function (req, res) {
     params.push("");
   }
 
-  let website = "";
-  if (config.env == "prod") {
-    website = "cedcd.nci.nih.gov";
-  } else {
-    website = "cedcd-" + config.env + ".nci.nih.gov";
-  }
   data.list["Biospecimen_Counts"].header = [
-    ["Cohort Data Export Generated from the CEDCD Website (" + website + ")"],
+    [exportTitle()],
     ["Table Name:", "Biospecimen Counts"],
     ["Export Date:", dt],
   ];

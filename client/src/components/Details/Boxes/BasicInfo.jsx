@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { loadComparison } from "./comparison";
+import { comparisonExportTitle, loadComparison } from "./comparison";
 import { FILE_DATE, formatDate } from "../../../services/date";
 import DetailsTable from "../DetailsTable";
 import FloatingSideHeader from "../FloatingSideHeader";
@@ -56,7 +56,7 @@ class BasicInfo extends Component {
     data.list = {};
     data.list["Basic_Info"] = {};
     data.list["Basic_Info"].header = [
-      ["Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)"],
+      [comparisonExportTitle()],
       ["Table Name:", "Cohort Overview Tab: Basic Cohort Information"],
       ["Export Date:", dt],
       [],

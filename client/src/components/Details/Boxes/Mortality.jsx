@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { loadComparison } from "./comparison";
+import { comparisonExportTitle, loadComparison } from "./comparison";
 import DetailsTable from "../DetailsTable";
 import FloatingSideHeader from "../FloatingSideHeader";
 import FloatingHeader from "../FloatingHeader";
@@ -56,7 +56,7 @@ class Mortality extends Component {
     data.list = {};
     data.list["Mortality"] = {};
     data.list["Mortality"].header = [
-      ["Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)"],
+      [comparisonExportTitle()],
       ["Table Name:", "Cohort Overview Tab: Mortality"],
       ["Export Date:", dt],
       [],

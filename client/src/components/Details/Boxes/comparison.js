@@ -19,3 +19,7 @@ export async function loadComparison(tab, cohorts, expandedBlocks = 1) {
   });
   return { list, cohorts: data.cohorts, empty: data.cohorts.length === 0 };
 }
+
+export function comparisonExportTitle() {
+  return `Cohort Data Export Generated from the CEDCD Website (${location.hostname})`;
+}

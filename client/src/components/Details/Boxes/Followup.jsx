@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { loadComparison } from "./comparison";
+import { comparisonExportTitle, loadComparison } from "./comparison";
 import DetailsTable from "../DetailsTable";
 import FloatingSideHeader from "../FloatingSideHeader";
 import FloatingHeader from "../FloatingHeader";
@@ -56,7 +56,7 @@ class Followup extends Component {
     data.list = {};
     data.list["Followup_Data"] = {};
     data.list["Followup_Data"].header = [
-      ["Cohort Data Export Generated from the CEDCD Website (cedcd.nci.nih.gov)"],
+      [comparisonExportTitle()],
       ["Table Name:", "Cohort Overview Tab: Data Collected at Followup"],
       ["Export Date:", dt],
       [],

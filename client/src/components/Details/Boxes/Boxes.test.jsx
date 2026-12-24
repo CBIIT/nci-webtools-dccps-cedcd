@@ -73,6 +73,7 @@ describe("Details boxes export data", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2025, 2, 4, 12, 0, 0));
     const next = vi.fn();
+    vi.stubGlobal("location", new URL("https://cedcd.nci.nih.gov/"));
     ref.current.loadingData(next);
     vi.useRealTimers();
 
@@ -101,6 +102,7 @@ describe("Details boxes export data", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     // 23:30 on March 4 in New York, already March 5 in UTC. moment() formatted this as 20250304 / 03/04/2025.
     vi.setSystemTime(new Date("2025-03-05T04:30:00.000Z"));
+    vi.stubGlobal("location", new URL("https://cedcd-qa.nci.nih.gov/cedcd/"));
     const next = vi.fn();
     ref.current.loadingData(next);
     vi.useRealTimers();
@@ -108,6 +110,7 @@ describe("Details boxes export data", () => {
 
     const data = next.mock.calls[0][0];
     expect(data.filename).toBe("compare_Basic Info_20250304.xlsx");
+    expect(data.list.Basic_Info.header[0][0]).toContain("(cedcd-qa.nci.nih.gov)");
     expect(Object.values(data.list)[0].header).toContainEqual(["Export Date:", "03/04/2025"]);
   });
 });

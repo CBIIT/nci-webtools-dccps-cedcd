@@ -77,7 +77,7 @@ used the split Section D save. Keep the role-specific tests below for QA.
 
 ---
 
-**After deploying P-33**, compare one published cohort missing sex with one that has it. Verify the
+**To verify P-33 on dev**, compare one published cohort missing sex with one that has it. Verify the
 same two IDs and correct profile links across all seven tabs. Basic Info should show `N/P` for absent
 sex and restrictions. The [read-only query check](dev-review.md#investigator-and-comparison-fixes)
 covered all 69 published dev cohorts.
@@ -301,7 +301,9 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
   - "Export Date:" as a short date;
   - numbers stored as numbers;
   - blank values: note where they show as `0` (P-5, pre-existing);
-  - the header says `cedcd-undefined` (P-9, pre-existing).
+  - the header names the correct website ([P-9](existing-problems.md#p-9-export-hostname)).
+    Compare exports should match the browser hostname. Server exports should name
+    `cedcd.nci.nih.gov` in production and `cedcd-<tier>.nci.nih.gov` elsewhere.
 - **Compare:** the same files from React 16 / production.
 
 ### T-4.2 Safari and Firefox [Browsers] [Public]

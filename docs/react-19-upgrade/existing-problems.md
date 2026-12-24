@@ -19,7 +19,7 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 | P-6 | Section B and D date picker baselines | Medium | Test | Resolved |
 | P-7 | Visual baselines are macOS + Chromium only, there's no CI, and icons and fonts are blocked | Medium | Test/tooling | n/a |
 | P-8 | The enrollment date (B.2) and cancer date (D.2) haven't been checked against stored values far from UTC | Medium | Side effect (needs verification) | n/a |
-| P-9 | Export header says `cedcd-undefined.nci.nih.gov` (`config.env` is never set) | Low | Pre-existing (server) | Yes |
+| [P-9](#p-9-export-hostname) | Workbook headers identify the wrong environment | Low | Pre-existing export logic | Fixed locally, pending rollout |
 | P-10 | Biospecimen `allTyps` typo gives an uncontrolled→controlled warning | Low | Pre-existing | Yes |
 | P-11 | Invalid profile id shows a blank shell instead of "invalid Cohort ID" | Low | Pre-existing | Yes, with a test fix |
 | P-12 | EditCohort `notes` NULL gives a textarea `value` null warning | Low | Pre-existing | No (decision) |
@@ -41,8 +41,8 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 | P-30 | Export filename `compare_Linkages and Technology_…` contains spaces | Cosmetic | Pre-existing | Yes |
 | P-31 | Intended visible changes (snackbar, tours, buttons, selects, dates, routing, lazy loading) | Cosmetic / info | Side effect (intended) | n/a |
 | [P-32](#p-32-transactional-writes) | Partial questionnaire and review writes | **High** | Pre-existing server and database behavior | Dev saves verified, QA rollback and role checks pending |
-| [P-33](#p-33-basic-info-omits-cohorts) | Basic Info omits selected cohorts without a sex lookup | Medium | Pre-existing SQL join | Fixed locally, pending deployment |
-| [P-34](#p-34-blank-investigator-replacement) | Section A can erase an unnamed investigator's institution and email | **High** | Draft persistence | Fixed locally, pending deployment |
+| [P-33](#p-33-basic-info-omits-cohorts) | Basic Info omits selected cohorts without a sex lookup | Medium | Pre-existing SQL join | Dev launch recorded, verification pending |
+| [P-34](#p-34-blank-investigator-replacement) | Section A can erase an unnamed investigator's institution and email | **High** | Draft persistence | Dev launch recorded, verification pending |
 | [P-35](#p-35-empty-comparison-request) | Empty selections depend on prior queries across seven comparison tabs | Low | Pre-existing SQL behavior | Fixed locally, pending rollout |
 | [P-36](#p-36-sex-terminology) | Sex terminology in help, a tooltip and exports | Medium | Pre-existing terminology | Fixed locally, pending rollout |
 
@@ -151,19 +151,14 @@ to review intentional changes.
   ISO instant.
 - **Safe now:** n/a. Test first.
 
-### P-9: Export header says `cedcd-undefined.nci.nih.gov`
+### P-9 Export hostname
 
-- **Severity:** Low. **Category:** pre-existing server bug. Check all tiers because the export routes share this code.
-- **Where:** `server/routes/common.js:120-123`, and the same block at 181, 396, 682 and 880:
-  `if (config.env == "prod") … else website = "cedcd-" + config.env + ".nci.nih.gov"`. Neither
-  `server/config/index.js`, `template.js` nor `cedcd_settings.js` defines `env`; the settings use
-  `APP_TIER`. So `config.env` is always `undefined`.
-- **How it shows up:** the first row of the cohort select, enrollment, cancer and biospecimen exports says
-  `(cedcd-undefined.nci.nih.gov)`. The compare exports are built in the client and hard-code
-  `cedcd.nci.nih.gov`.
-- **Fix:** use `config.APP_TIER`, and map `prod` to `cedcd.nci.nih.gov`. Check the real `APP_TIER` value
-  on each tier first.
-- **Safe now:** yes, as a separate server change.
+The server read an undefined `config.env` and comparison workbooks always named production.
+**Fixed locally.** The [six server exports](../../server/routes/common.js) use `APP_TIER`.
+Production uses `cedcd.nci.nih.gov` and other tiers use `cedcd-<tier>.nci.nih.gov`.
+The [seven comparison exports](../../client/src/components/Details/Boxes/comparison.js)
+use the browser hostname. [Route tests](../../server/test/comparisons-exports.test.js)
+cover dev, QA, stage and production. Verify downloaded headers on the deployed tier.
 
 ### P-10: Biospecimen `allTyps` typo
 

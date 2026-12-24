@@ -1,9 +1,13 @@
 # React 19 review and release checklist
 
-**Hold promotion until the P-34 and P-33 fixes are deployed and verified.** Both fixes passed
-local regression tests. Dev still runs `d3615216`, where an unrelated Section A save can erase
-an unnamed investigator's details. Avoid editing affected drafts until the [coordinated rollout](#deployment-and-remaining-verification).
-Reload existing questionnaire tabs before editing after the rollout.
+**Hold promotion until dev verification is complete.** The [app workflow](https://github.com/CBIIT/nci-webtools-dccps-cedcd/actions/runs/51609628197)
+and [database workflow](https://github.com/CBIIT/nci-webtools-dccps-cedcd/actions/runs/51610397589)
+launched `8dc760bc` on dev with P-34 and P-33. Both workflows stop after launch. Confirm the
+service revision, importer exit and installed procedures before relying on the fixes. Reload
+Section A before editing and use a disposable draft for the investigator test.
+
+**December 24, 2026.** P-36, P-35, P-9 and the dependency cleanup passed local checks.
+They still need a [coordinated rollout](#deployment-and-remaining-verification) and live verification.
 
 **Dev verification on December 23, 2026.** The deployed procedures matched `d3615216`.
 SystemAdmin saves passed in A–G, including a [private PDF in F.4](#section-f-attachment-check).
@@ -52,6 +56,25 @@ that behavior.
   with 500. The [client](../../client/src/components/Details/Boxes/comparison.js) displays distinct
   empty and error messages and hides export in both cases. All seven procedures filter published
   cohorts by the requested IDs without a temporary table.
+- **[P-9](existing-problems.md#p-9-export-hostname).** The six [server exports](../../server/routes/common.js)
+  use the configured `APP_TIER` to identify the source website. Comparison workbooks use the browser
+  hostname. [API tests](../../server/test/comparisons-exports.test.js) cover all four tiers.
+  [Client tests](../../client/src/components/Details/Boxes/Boxes.test.jsx) check production and QA.
+
+### December 24 regression results
+
+| Check | Result |
+| --- | --- |
+| Client and production build | 181 tests passed across 27 files. Vite built successfully. |
+| Server | 27 tests passed, including empty requests, invalid IDs, query failures and export labels. |
+| Disposable MySQL 8 | 21 scenarios and the suite wrapper passed. The [integration test](../../server/integration/mysql.mjs) exercised all seven procedures on fresh and reused connections, including published and draft IDs. |
+| Chromium development | 156 passed. A narrow Biospecimen screenshot timed out on the first run. The complete rerun passed with unchanged baselines and timeouts. |
+| Chromium production preview | 156 passed on a full rerun with unchanged settings. On the first run, the narrow Section C warning test sent the mocked save request, but the validation dialog remained open past five seconds. Monitor this intermittent timeout. |
+| Firefox and WebKit production preview | 156 passed per engine using localhost at desktop and narrow widths. |
+
+Playwright used fixture APIs. The MySQL suite used the deployment importer and synthetic records.
+These checks did not change shared data or verify a live deployment. See [dependency status](#dependency-status)
+for clean install and audit results.
 
 ## Investigator and comparison fixes
 
@@ -72,7 +95,7 @@ that behavior.
   including seven missing sex values. Seven rows also lacked restrictions. Passing those rows
   in memory to the local controller verified all 69 sex cells and both sets of seven `N/P` values.
   The deployed API returned just one of eight IDs when given the seven affected IDs and one complete
-  record. The VPN recheck confirmed that dev still has the older procedures.
+  record. The December 23 VPN check preceded the launch of `8dc760bc`.
 
 ## Attachments and transactional saves
 
@@ -143,6 +166,8 @@ Vitest covers [save payloads, rejected requests and duplicate clicks](../../clie
 - Non-blocking build warnings remain for legacy Glyphicons font paths, the optional Parcel watcher install script and Docker’s shell-form startup command. Apache also warned about the missing local server name and passed its configuration check.
 
 ## Deployed dev verification
+
+These December 23 results apply to `d3615216`.
 
 The [application deployment](https://github.com/CBIIT/nci-webtools-dccps-cedcd/actions/runs/51429172474)
 and [database update](https://github.com/CBIIT/nci-webtools-dccps-cedcd/actions/runs/51429227807)
@@ -228,7 +253,7 @@ investigator list with a description change replaced the original row and erased
 The same test with a name preserved the ID and both fields. The name filter also existed at
 `8ad11d21`. No populated investigator data was used for this reproduction on shared dev.
 The VPN recheck counted one investigator on draft 95 and zero matching the deployed name filter.
-The [local fix and regression coverage](#investigator-and-comparison-fixes) are pending deployment.
+The subsequent dev workflows launched a revision containing the [fix](#investigator-and-comparison-fixes). A live retest is pending.
 
 ## Live verification with the VPN connected
 
@@ -244,7 +269,7 @@ The final image ran on `http://localhost:3000` with the local API on port 8221 a
 | Biospecimen | 189 | 9,261 | 0 |
 
 - **P-5 confirmed.** The cancer API omitted 212 cohort values. The client wrote numeric zero for all 212. The same result reproduced on a second download. Confirm the reporting convention before changing blanks, zeroes or “N/P”. Enrollment totals matched the data used by the page.
-- **P-9 confirmed.** Each workbook's first header included `cedcd-undefined`. The export routes use `config.env` for that hostname.
+- **P-9 before the fix.** The export routes read `config.env`, so each workbook header included `cedcd-undefined`. See the [local fix](#comparison-and-export-follow-up).
 - **Local prefix configuration.** With the Compose default `APP_PATH=""`, the root enrollment page worked. A direct visit to `/cedcd/enrollment` loaded HTML for the page but the browser also received HTML for `/cedcd/api/cohort/enrollment` and the lookup requests. JSON parsing failed and Export Table was absent. The [Apache rule](../../docker/httpd-cedcd.conf) only proxied `/api` in this setup. Set `APP_PATH=/cedcd` to serve the prefixed site. The separate [proxy rerun](#docker-follow-up) verified the prefixed API without browser interception.
 - **Login configuration.** NIH staging rejected the direct localhost callback with `invalid_redirect_uri`. The tester completed the sign-in manually and established a SystemAdmin session on localhost. The deployed dev site served React 16.14.0. The checks below ran on the local React 19.3.1 build. The API uses [in-memory sessions](../../server/service/session.js), so a restart requires a fresh sign-in. A registered callback on the intended QA origin is still needed for a repeatable login test.
 
@@ -374,8 +399,9 @@ from the build environment and use the [frontend image's install flags](../../do
 ## Remaining release work
 
 - [x] **Fix P-34 and P-33 locally.** See [implementation and regressions](#investigator-and-comparison-fixes).
-- [ ] **Deploy and retest both fixes.** Update the app and procedures together. Reload Section A, save an unnamed investigator on a disposable draft, edit the description and confirm both investigator fields and ID survive. Compare a cohort missing sex with a complete one across all seven tabs. Verify both profile links.
-- [ ] **Verify [Sex labels and choices](remaining-testing.md#sex-labels-and-choices)** after rollout.
+- [ ] **Retest P-34 and P-33 on dev.** Confirm the running revision and procedures. Reload Section A, save an unnamed investigator on a disposable draft, edit the description and confirm both investigator fields and ID survive. Compare a cohort missing sex with a complete one across all seven tabs. Verify both profile links.
+- [x] **Fix P-36, P-35 and P-9 locally and clean up dependencies.** See the [regression results](#december-24-regression-results).
+- [ ] **Deploy the comparison and export changes.** Verify the updated app, then run the matching importer with `db_script` blank. Test empty and populated requests across all seven tabs. Check [Sex labels and choices](remaining-testing.md#sex-labels-and-choices) and the deployed hostname in downloaded workbooks.
 - [ ] **Reproduce the build.** [Run the suites](#reproduction) from a clean checkout of the release commit.
 - [x] **Verify the deployed dev database and SystemAdmin saves.** See the [deployment evidence](#deployed-dev-verification).
 - [ ] **Verify the new workflows on dev.** Check the [web rollout and worker exit](#deployment-workflow-findings), CloudWatch stream and Datadog services before promotion.
@@ -383,7 +409,7 @@ from the build environment and use the [frontend image's install flags](../../do
 - [ ] **Verify the deployed React 19 build under `/cedcd`.** Check registered login and logout callbacks, deep links, JSON API responses, exports and refresh. Check cached tabs after redeployment and analytics loading.
 - [ ] **Complete authenticated QA.** Use CohortAdmin to verify assignment restrictions and creation of a new draft from a published cohort without an existing draft. Check uploads, session expiry, submission, approval, rejection and delivery to a controlled mail destination.
 - [ ] **Verify browser behavior and accessibility.** Check native leave prompts and dirty fields (P-3), stored B.2 and D.2 dates across time zones (P-8), live Firefox and Safari sessions, phone layouts, keyboard controls and screen-reader labels. Review narrow overflow (P-28) and the old select baseline (P-23).
-- [ ] **Check reporting issues.** Confirm the reporting convention for 212 missing cancer values rendered as zero (P-5), fix the export hostname (P-9) and check workbooks in Excel and LibreOffice.
+- [ ] **Check reporting issues.** Confirm the reporting convention for 212 missing cancer values rendered as zero (P-5) and check workbooks in Excel and LibreOffice.
 
 **Engineering follow-up.** Remove direct Redux mutations and address date serialization before
 restoring the development checks (P-4). Add CI coverage for the regression suites (P-7). The

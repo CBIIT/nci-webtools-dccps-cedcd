@@ -6,6 +6,7 @@ import express from "express";
 process.env.LOG_LEVEL = "silent";
 const { getConnectionPool } = await import("../components/mysql.js");
 const { setValue } = await import("../components/cache.js");
+const { default: config } = await import("../config/index.js");
 const { default: cohort } = await import("../routes/cohort.js");
 const { default: common } = await import("../routes/common.js");
 
@@ -80,14 +81,24 @@ function exportBody() {
   };
 }
 
-test("all export routes show Sex in criteria, even without counts", async (t) => {
+test("all export routes use the configured tier and show Sex in criteria, even without counts", async (t) => {
+  const originalTier = config.APP_TIER;
+  t.after(() => {
+    config.APP_TIER = originalTier;
+  });
   setValue("lookup:gender", [{ id: 1, gender: "Female" }], -1);
   const post = await api(t, (sql, args, done) => done(null, [[]]));
-  for (const route of ["home", "select", "advancedSelect", "enrollment", "cancer", "biospecimen"]) {
-    const { data } = await post("export/" + route, exportBody());
-    const criteria = data.list.Criteria.header.flat().join(" ");
-    assert.doesNotMatch(criteria, /gender/i);
-    if (["select", "advancedSelect", "enrollment", "cancer"].includes(route)) assert.match(criteria, /\bSex\b/);
+  for (const tier of ["dev", "qa", "stage", "prod"]) {
+    config.APP_TIER = tier;
+    const hostname = tier === "prod" ? "cedcd.nci.nih.gov" : `cedcd-${tier}.nci.nih.gov`;
+    for (const route of ["home", "select", "advancedSelect", "enrollment", "cancer", "biospecimen"]) {
+      const { data } = await post("export/" + route, exportBody());
+      const table = Object.keys(data.list).find((key) => key !== "Criteria");
+      assert.equal(data.list[table].header[0][0], `Cohort Data Export Generated from the CEDCD Website (${hostname})`);
+      const criteria = data.list.Criteria.header.flat().join(" ");
+      assert.doesNotMatch(criteria, /gender/i);
+      if (["select", "advancedSelect", "enrollment", "cancer"].includes(route)) assert.match(criteria, /\bSex\b/);
+    }
   }
 });
 
