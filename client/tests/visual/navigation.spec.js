@@ -108,6 +108,7 @@ for (const prefix of ["", "/cedcd"]) {
       await expect(page).toHaveURL(at("/cohort/questionnaire/1"));
       await expect(page.getByRole("heading", { name: "ACS Questionnaire" })).toBeVisible();
 
+      await page.getByPlaceholder("Max of 5000 characters").fill("Unsaved edit");
       // Browser Back is blocked until the user confirms.
       await page.goBack();
       const dialog = page.getByRole("dialog");
@@ -126,6 +127,7 @@ for (const prefix of ["", "/cedcd"]) {
       // Forward into the questionnaire doesn't ask; leaving through a link does.
       await page.goForward();
       await expect(page.getByRole("heading", { name: "ACS Questionnaire" })).toBeVisible();
+      await page.getByPlaceholder("Max of 5000 characters").fill("Unsaved edit");
       await tab(page, "contactTab").click();
       await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
       await expect(page).toHaveURL(at("/contact"));

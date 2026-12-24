@@ -10,6 +10,21 @@ afterEach(() => {
 });
 
 describe("EnrollmentCountsForm B.2 date picker", () => {
+  it("clears the warning when a typed date matches the loaded calendar day", async () => {
+    mockFetch([
+      ["POST", /^\/api\/questionnaire\/enrollment_counts\/1$/, () => ({
+        data: { mostRecentDate: "2024-03-01T12:00:00" },
+      })],
+    ]);
+    const store = createStore({ cohortIDReducer: COHORT_ID, cohortStatusReducer: "draft", user: { id: 7 } });
+    renderWithProviders(<EnrollmentCountsForm sectionPicker={() => {}} />, { store, route: "/cohort/questionnaire/1" });
+    const date = await screen.findByDisplayValue("03/01/2024");
+    fireEvent.change(date, { target: { value: "03/15/2024" } });
+    expect(store.getState().unsavedChangesReducer).toBe(true);
+    fireEvent.change(date, { target: { value: "03/01/2024" } });
+    expect(store.getState().unsavedChangesReducer).toBe(false);
+  });
+
   it("flags the empty date after Save, then accepts a typed and a picked date", async () => {
     const api = mockFetch(questionnaireRoutes);
     const store = createStore({ cohortIDReducer: COHORT_ID, cohortStatusReducer: "draft", user: { id: 7 } });

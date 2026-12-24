@@ -134,16 +134,15 @@ older Bootstrap 3 stylesheet that many pages depend on.
 
 ### Leave-page prompt
 
-`src/components/RoutedApp/LeavePagePrompt.jsx` uses `useBlocker`; `QuestionnaireHeader` renders it.
+[useSectionChanges](../src/components/Questionnaire/useSectionChanges.js) compares the active
+section with its most recently loaded or successfully saved answers. The warning clears after
+a successful save or when all edits are reverted. A failed save retains the previous baseline.
 
-- It asks for confirmation on any in-app navigation away from `/cohort/questionnaire/<id>`, including
-  browser Back and Forward. Moving between questionnaire ids (for example when saving a published cohort
-  creates a draft with a new id) isn't blocked.
-- It prompts even when nothing has changed, as it did before the upgrade. Prompting only when there are
-  unsaved changes would be a product decision.
-- Read-only (review) mode never prompts.
-- The browser's `beforeunload` prompt (reload, closing the tab, leaving the site) is active only when the
-  form has unsaved changes and isn't read-only.
+- [LeavePagePrompt](../src/components/RoutedApp/LeavePagePrompt.jsx) uses `useBlocker` for route
+  changes, including browser history and switching cohorts. The section selector and Previous
+  and Next buttons use the same warning state inside the questionnaire.
+- Save & Continue and draft creation clear the flag before navigating. Read-only pages never prompt.
+- A browser `beforeunload` listener covers reloads, tab closes and external links while edits remain.
 
 ## Code splitting
 

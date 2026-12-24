@@ -175,3 +175,22 @@ describe("CohortForm radio checks", () => {
     expect(yes).not.toBeChecked();
   });
 });
+
+it("clears the warning only after both a nested investigator edit and a description are reverted", async () => {
+  setupApi({ investigators: [{ personId: 5, name: "Original PI", institution: "QA", email: "pi@example.invalid" }] });
+  const store = createStore({ user: cohortAdmin, cohortIDReducer: NEW_ID });
+  renderAtUrl(<CohortForm sectionPicker={() => {}} />, {
+    url: `/cohort/questionnaire/${NEW_ID}`,
+    path: "/cohort/questionnaire/:id",
+    store,
+  });
+  const investigator = await screen.findByDisplayValue("Original PI");
+  const description = screen.getByPlaceholderText("Max of 5000 characters");
+  fireEvent.change(investigator, { target: { value: "Edited PI" } });
+  expect(store.getState().unsavedChangesReducer).toBe(true);
+  fireEvent.change(description, { target: { value: "Description" } });
+  fireEvent.change(investigator, { target: { value: "Original PI" } });
+  expect(store.getState().unsavedChangesReducer).toBe(true);
+  fireEvent.change(description, { target: { value: "" } });
+  expect(store.getState().unsavedChangesReducer).toBe(false);
+});

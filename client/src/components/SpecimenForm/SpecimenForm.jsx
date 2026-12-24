@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import actionTypes from "../../actionTypes";
 import useSaveSection from "../Questionnaire/useSaveSection";
 import Container from "react-bootstrap/Container";
 import Table from "react-bootstrap/Table";
@@ -20,7 +21,6 @@ import QuestionnaireFooter from "../QuestionnaireFooter/QuestionnaireFooter";
 import { fetchCohort } from "../../reducers/cohort";
 import { postJSON } from "../../services/query";
 import * as fieldList from "./specimenFieldList";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import { reject } from "lodash";
 
 const SpecimenForm = ({ ...props }) => {
@@ -307,12 +307,16 @@ const SpecimenForm = ({ ...props }) => {
 
   //console.log(fieldList)
 
+  const loadingDefaults = useRef(false);
   useEffect(() => {
+    let active = true;
     fetch(`/api/questionnaire/get_specimen/${cohortId}`, {
       method: "POST",
     })
       .then((res) => res.json())
       .then((result) => {
+        if (!active) return;
+        dispatch({ type: actionTypes.resetSpecimen });
         let specimenCounts = result.data.counts;
         let specimenInfo = result.data.info;
         let specimenDetails = result.data.details;
@@ -580,11 +584,15 @@ const SpecimenForm = ({ ...props }) => {
           }
         }
         dispatch(allactions.specimenActions.setSpecimenLoaded(true));
+        loadingDefaults.current = true;
         updateSecG1to6Flag();
       })
       .catch((error) => {
         console.log(error);
       });
+    return () => {
+      active = false;
+    };
   }, [cohortId]);
 
   const metabolomicFieldsUpdate = (status = false) => {
@@ -633,7 +641,7 @@ const SpecimenForm = ({ ...props }) => {
     dispatch(allactions.specimenErrorActions.bioMemberOfMetabolomicsStudies(true));
   };
 
-  const saveSection = useSaveSection("G", specimen, {
+  const { saveSection, markClean, busy } = useSaveSection("G", specimen, {
     setSuccessMsg,
     setFailureMsg,
     sectionPicker: props.sectionPicker,
@@ -702,6 +710,10 @@ const SpecimenForm = ({ ...props }) => {
     if (tempStatus === true) {
       g7to15FieldsUpdate();
     }
+    if (loadingDefaults.current) {
+      loadingDefaults.current = false;
+      markClean();
+    }
   }, [g1to6FlagList, g1to6Flag]);
 
   function updateSecG1to6Flag(field, value) {
@@ -739,7 +751,6 @@ const SpecimenForm = ({ ...props }) => {
           if (!isReadOnly) {
             dispatch(allactions.specimenActions[key](value));
             dispatch(allactions.specimenErrorActions[key](true));
-            dispatch(setHasUnsavedChanges(true));
             if (+value === 1 && key === "bioMetabolomicData") metabolomicFieldsUpdate();
             else if (+value === 0 && key === "bioOtherBaseline")
               dispatch(allactions.specimenActions.bioOtherBaselineSpecify(""));
@@ -779,7 +790,6 @@ const SpecimenForm = ({ ...props }) => {
             if (!isReadOnly) {
               dispatch(allactions.specimenActions[key](+e.target.checked));
               dispatch(allactions.specimenErrorActions[key](e.target.checked));
-              dispatch(setHasUnsavedChanges(true));
             }
           }}
         />
@@ -889,13 +899,12 @@ const SpecimenForm = ({ ...props }) => {
                     name="bioOtherBaselineSpecify"
                     className="form-control"
                     key="bioOtherBaselineSpecify"
-                    value={specimen.bioOtherBaselineSpecify}
+                    value={specimen.bioOtherBaselineSpecify ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     maxLength={200}
                     disabled={specimen.bioOtherBaseline !== 1}
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioOtherBaselineSpecify(e.target.value));
                       dispatch(allactions.specimenErrorActions.bioOtherBaselineSpecify(e.target.value));
                     }}
@@ -939,13 +948,12 @@ const SpecimenForm = ({ ...props }) => {
                     name="bioOtherOtherTimeSpecify"
                     key="bioOtherOtherTimeSpecify"
                     className="form-control"
-                    value={specimen.bioOtherOtherTimeSpecify}
+                    value={specimen.bioOtherOtherTimeSpecify ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     maxLength={200}
                     disabled={specimen.bioOtherOtherTime !== 1}
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioOtherOtherTimeSpecify(e.target.value));
                       dispatch(allactions.specimenErrorActions.bioOtherOtherTimeSpecify(e.target.value));
                     }}
@@ -959,7 +967,7 @@ const SpecimenForm = ({ ...props }) => {
   };
 
   return (
-    <Container>
+    <Container inert={busy} aria-busy={busy}>
       {successMsg && (
         <Messenger message="Your changes were saved." severity="success" open={true} changeMessage={setSuccessMsg} />
       )}
@@ -1273,7 +1281,7 @@ const SpecimenForm = ({ ...props }) => {
                     }
                     name="bioMetaOutcomesOtherStudySpecify"
                     className="form-control"
-                    value={specimen.bioMetaOutcomesOtherStudySpecify}
+                    value={specimen.bioMetaOutcomesOtherStudySpecify ?? ""}
                     maxLength={200}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
@@ -1283,7 +1291,6 @@ const SpecimenForm = ({ ...props }) => {
                       +specimen.bioMetabolomicData !== 1
                     }
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioMetaOutcomesOtherStudySpecify(e.target.value));
                       if (!isNull(e.target.value))
                         dispatch(allactions.specimenErrorActions.bioMetaOutcomesOtherStudySpecify(true));
@@ -1333,13 +1340,12 @@ const SpecimenForm = ({ ...props }) => {
                       {}
                     }
                     name="bioMemberInStudy"
-                    value={specimen.bioMemberInStudy}
+                    value={specimen.bioMemberInStudy ?? ""}
                     maxLength={15}
                     readOnly={isReadOnly}
                     placeholder="Valid number"
                     disabled={isReadOnly || +specimen.bioMetabolomicData !== 1 || +g1to6Flag === 1}
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioMemberInStudy(e.target.value));
                       if (!isNull(e.target.value)) dispatch(allactions.specimenErrorActions.bioMemberInStudy(true));
                     }}
@@ -1369,13 +1375,12 @@ const SpecimenForm = ({ ...props }) => {
                       {}
                     }
                     name="bioLabsUsedForAnalysis"
-                    value={specimen.bioLabsUsedForAnalysis}
+                    value={specimen.bioLabsUsedForAnalysis ?? ""}
                     maxLength={200}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     disabled={isReadOnly || +specimen.bioMetabolomicData !== 1 || +g1to6Flag === 1}
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioLabsUsedForAnalysis(e.target.value));
                       if (!isNull(e.target.value))
                         dispatch(allactions.specimenErrorActions.bioLabsUsedForAnalysis(true));
@@ -1409,13 +1414,12 @@ const SpecimenForm = ({ ...props }) => {
                       {}
                     }
                     name="bioAnalyticalPlatform"
-                    value={specimen.bioAnalyticalPlatform}
+                    value={specimen.bioAnalyticalPlatform ?? ""}
                     maxLength={200}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     disabled={isReadOnly || +specimen.bioMetabolomicData !== 1 || +g1to6Flag === 1}
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioAnalyticalPlatform(e.target.value));
                       if (!isNull(e.target.value))
                         dispatch(allactions.specimenErrorActions.bioAnalyticalPlatform(true));
@@ -1450,13 +1454,12 @@ const SpecimenForm = ({ ...props }) => {
                       {}
                     }
                     name="bioSeparationPlatform"
-                    value={specimen.bioSeparationPlatform}
+                    value={specimen.bioSeparationPlatform ?? ""}
                     maxLength={200}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     disabled={isReadOnly || +specimen.bioMetabolomicData !== 1 || +g1to6Flag === 1}
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioSeparationPlatform(e.target.value));
                       if (!isNull(e.target.value))
                         dispatch(allactions.specimenErrorActions.bioSeparationPlatform(true));
@@ -1489,13 +1492,12 @@ const SpecimenForm = ({ ...props }) => {
                       {}
                     }
                     name="bioNumberMetabolitesMeasured"
-                    value={specimen.bioNumberMetabolitesMeasured}
+                    value={specimen.bioNumberMetabolitesMeasured ?? ""}
                     maxLength={15}
                     readOnly={isReadOnly}
                     placeholder="Valid number"
                     disabled={isReadOnly || +specimen.bioMetabolomicData !== 1 || +g1to6Flag === 1}
                     onChange={(e) => {
-                      dispatch(setHasUnsavedChanges(true));
                       dispatch(allactions.specimenActions.bioNumberMetabolitesMeasured(e.target.value));
                       if (!isNull(e.target.value))
                         dispatch(allactions.specimenErrorActions.bioNumberMetabolitesMeasured(true));
@@ -1529,7 +1531,7 @@ const SpecimenForm = ({ ...props }) => {
                     name="bioYearSamplesSent"
                     maxLength={4}
                     disabled={+specimen.bioMetabolomicData !== 1 || isReadOnly || +g1to6Flag === 1}
-                    value={specimen.bioYearSamplesSent}
+                    value={specimen.bioYearSamplesSent ?? ""}
                     readOnly={isReadOnly}
                     onChange={(e) => {
                       !isReadOnly && dispatch(allactions.specimenActions.bioYearSamplesSent(e.target.value));
@@ -1596,7 +1598,6 @@ const SpecimenForm = ({ ...props }) => {
                                 type="number"
                                 onChange={(e) => {
                                   dispatch(allactions.specimenActions.setSpecimenCount(key, e.target.value));
-                                  dispatch(setHasUnsavedChanges(true));
                                 }}
                                 min="0"
                                 disabled={+g1to6Flag === 1}

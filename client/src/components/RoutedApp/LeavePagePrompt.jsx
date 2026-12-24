@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useLayoutEffect } from "react";
 import { useBlocker } from "react-router-dom";
 import Button from "react-bootstrap/Button";
 import Modal from "../controls/modal/modal";
@@ -10,7 +10,7 @@ import Modal from "../controls/modal/modal";
 export default function LeavePagePrompt({ shouldBlock, message, confirmUnload = false }) {
   const blocker = useBlocker(shouldBlock);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!confirmUnload) return;
     const onBeforeUnload = (event) => {
       event.preventDefault();
@@ -21,16 +21,27 @@ export default function LeavePagePrompt({ shouldBlock, message, confirmUnload = 
   }, [confirmUnload]);
 
   return (
-    <Modal
+    <LeavePageDialog
       show={blocker.state === "blocked"}
+      message={message}
+      cancel={blocker.reset}
+      confirm={blocker.proceed}
+    />
+  );
+}
+
+export function LeavePageDialog({ show, message, cancel, confirm }) {
+  return (
+    <Modal
+      show={show}
       title={<span>Leaving Page</span>}
       body={message}
       footer={
         <div>
-          <Button variant="secondary" className="col-lg-2 col-md-6" onClick={() => blocker.reset?.()}>
+          <Button variant="secondary" className="col-lg-2 col-md-6" onClick={cancel}>
             Cancel
           </Button>
-          <Button variant="primary" className="col-lg-2 col-md-6" onClick={() => blocker.proceed?.()}>
+          <Button variant="primary" className="col-lg-2 col-md-6" onClick={confirm}>
             Confirm
           </Button>
         </div>

@@ -1,5 +1,5 @@
-import React, { useState, useContext, useCallback, useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import React, { useState, useContext, useCallback } from "react";
+import { useSelector, useDispatch, useStore } from "react-redux";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import Form from "react-bootstrap/Form";
 import Container from "react-bootstrap/Container";
@@ -10,7 +10,6 @@ import allactions from "../../actions";
 import Modal from "../controls/modal/modal";
 import Reminder from "../Tooltip/Tooltip";
 import LeavePagePrompt from "../RoutedApp/LeavePagePrompt";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 
 const QuestionnaireHeader = ({ ...props }) => {
   const navigate = useNavigate();
@@ -43,18 +42,14 @@ const QuestionnaireHeader = ({ ...props }) => {
 
   const isReadOnly = props.isReadOnly;
 
-  // Ask before leaving the questionnaire for another page. Moves between questionnaire pages (a save
-  // that creates a draft copy navigates to the new cohort id) don't ask.
+  const editable = !isReadOnly && !/review|submitted/i.test(status);
+  const store = useStore();
+  // A successful save clears the flag just before navigating to a new draft ID.
   const shouldBlockLeaving = useCallback(
     ({ currentLocation, nextLocation }) =>
-      !isReadOnly &&
-      currentLocation.pathname !== nextLocation.pathname &&
-      !/^\/cohort\/questionnaire\/\d+\/?$/.test(nextLocation.pathname),
-    [isReadOnly],
+      editable && currentLocation.pathname !== nextLocation.pathname && store.getState().unsavedChangesReducer,
+    [editable, store],
   );
-
-  // The flag is only set by section forms, so clear it when the questionnaire is closed.
-  useEffect(() => () => dispatch(setHasUnsavedChanges(false)), [dispatch]);
 
   const asDateString = (date) => (date instanceof Date ? date.toLocaleDateString() : null);
 
@@ -127,7 +122,7 @@ const QuestionnaireHeader = ({ ...props }) => {
         <h1 className="pg-title">{cohort.acronym} Questionnaire</h1>
         <LeavePagePrompt
           shouldBlock={shouldBlockLeaving}
-          confirmUnload={!isReadOnly && !!hasUnsavedChanges}
+          confirmUnload={editable && !!hasUnsavedChanges}
           message="Make sure all the changes were saved before leaving the page. Please confirm that you wish to navigate away from the current page."
         />
 

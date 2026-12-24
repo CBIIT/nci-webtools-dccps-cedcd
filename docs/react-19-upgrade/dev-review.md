@@ -13,6 +13,10 @@ They still need a [coordinated rollout](#deployment-and-remaining-verification) 
 SystemAdmin saves passed in A–G, including a [private PDF in F.4](#section-f-attachment-check).
 CohortAdmin access and review decisions still need testing. See [remaining release work](#remaining-release-work).
 
+**P-3 passed [authenticated localhost verification](#p-3-authenticated-localhost-verification).**
+The production build used the dev database and a SystemAdmin session. Deploy the client and
+repeat the checks as a cohort owner on dev.
+
 **P-37 and P-38 fixed locally, pending deployment.** All five [active export endpoints](existing-problems.md#p-38-active-export-query-failures)
 now report database failures and let users retry without losing their filters. The
 [legacy Home export](existing-problems.md#p-37-legacy-home-export) returns HTTP 410.
@@ -33,6 +37,56 @@ for known issues and the [dependency review](#dependency-status) for audit resul
 | Low | Back from a profile lost the comparison selection in React 19 development. | [Details](../../client/src/components/Details/Details.jsx) restores the selection before StrictMode runs its first cleanup. |
 
 [Section D](../../client/src/components/CancerInfoForm/CancerInfoForm.jsx) now waits for one committed result before clearing edits or navigating. [Admin review](../../client/src/components/SpecimenForm/SpecimenForm.jsx) only starts an owner notification when the approval or rejection endpoint returns true. A failed decision can be retried.
+
+## Questionnaire leave warnings
+
+**[P-3](existing-problems.md#p-3-questionnaire-leave-warnings).** The old route prompt asked even
+on a clean questionnaire. Reload relied on individual fields to flag an edit, and switching
+sections could discard changes silently. [Section tracking](../../client/src/components/Questionnaire/useSectionChanges.js)
+now compares answers in A through G with the last load or successful save. Cancel preserves the
+edit. Reverting the last difference or saving clears the warning. Failed saves keep the warning.
+Read-only and locked forms do not prompt.
+
+The section selector, Previous and Next now check for edits before changing sections.
+Save & Continue and redirects to a new draft proceed immediately after a confirmed save. A new
+[browser regression](../../client/tests/visual/save-feedback.spec.js) initially reproduced a lost
+mortality year at both widths when typing before Section E finished loading. Inputs now wait
+for the section data and pause during a save. Late responses from a previous section are ignored.
+An edit made after saving Section D also survives a delayed refresh.
+If the initial answers fail to load, controls remain unavailable until the section loads successfully.
+
+### P-3 authenticated localhost verification
+
+On December 24, Chromium used the rebuilt client at `http://localhost:3101`, the local Express API
+on port 8221, the tester’s SystemAdmin session and the dev MySQL database. Scheduled reminders and
+status updates were disabled. The approved target was draft 95. Published cohort 105 was read only.
+
+**Two fixes from live data.** Checking and unchecking C.15 N/A left the warning active because
+the database stored an unanswered checkbox as `NULL` and the input returned zero. The
+[comparison](../../client/src/components/Questionnaire/useSectionChanges.js) treats these as the
+same unchecked state while preserving explicit No answers and numeric zeros. In E, a discarded
+year remained visible when the saved year was `NULL`, even though MySQL had not changed.
+Nullable inputs in C, E and G now display an empty string for a missing value. The updated
+[browser regression](../../client/tests/visual/save-feedback.spec.js) reproduced the stale year
+at both widths before the fix and passed afterward.
+
+| Live check | Result on the rebuilt client |
+| --- | --- |
+| A and B | Canceling a link or section change preserved the description. Next and Previous prompted on edits. Confirm discarded the description. Restoring an enrollment count cleared the warning. |
+| C through G | Reverting the C.15 checkbox and D and G counts cleared the warning. Discarding edits to E and F and returning showed the saved values. |
+| Browser history and read-only mode | Back and Forward worked without edits. Cancel preserved an unsaved description on Forward. Confirm discarded it. The read-only view had no Save button and returned to Manage Cohorts without a prompt. |
+| Browser dialogs | Actual reload and tab close prompted after editing. Dismissal preserved the edit. Clean and reverted forms left silently. |
+| Failed save | Blocking one Save & Continue request in Chromium kept the year, warning and active section. The database was unchanged. |
+| Successful saves | Save returned HTTP 200 for draft 95. MySQL and a reload confirmed the temporary E.1 year 2023. Reverting a subsequent edit to 2023 cleared the warning. Save & Continue returned HTTP 200, restored the original blank and opened F without prompting. Returning to E showed a blank year. |
+
+**Data check.** Compared 16 cohort tables for both records before and after testing. Only
+`cohort.cohort_last_update_date`, `cohort.update_time` and `mortality.update_time` changed
+on draft 95. Published cohort 105 was unchanged. No upload, submission, review decision or email occurred.
+
+**Environment.** The local Vite proxy timed out on one save attempt (HTTP 502). A read-only
+comparison confirmed no change before retrying. Two attempts to open the questionnaire exceeded 30 seconds. A fresh tab completed the checks. The existing
+Adobe Launch timing error (P-20) recurred. Repeat [T-1.3 and T-1.4](remaining-testing.md#t-13-leave-page-prompt-login-ca)
+as CohortAdmin on the deployed client.
 
 ## Sex labels and values
 
@@ -82,6 +136,13 @@ that behavior.
 
 ### December 24 regression results
 
+**P-3.** The [section tests](../../client/src/components/Questionnaire/changes.test.jsx) verify
+edit and revert behavior across all seven sections. Additional cases cover nested investigator
+changes, typed dates, read-only and locked questionnaires, switching cohorts, and retained edits
+after a failed save. The [browser tests](../../client/tests/visual/save-feedback.spec.js) cover
+the original and newly saved values, section selection, Previous and Next, cancellation,
+discard and a delayed Section E response.
+
 The [P-37 API test](../../server/test/comparisons-exports.test.js) reproduced HTTP 200 before
 the fix. It now checks empty and legacy requests and verifies zero SQL queries. The
 [Home test](../../client/src/components/App/routes.test.jsx) guards against list and export
@@ -104,18 +165,21 @@ sheets in each file.
 
 | Check | Result |
 | --- | --- |
-| Client and production build | 189 tests passed across 28 files. Vite built successfully with existing runtime asset warnings for fonts and images. |
+| Client and production build | 199 tests passed across 29 files. Vite built successfully with existing runtime asset warnings for fonts and images. |
 | Server | 33 tests passed, including the retired POST and failure handling for the five active export routes. |
 | Disposable MySQL 8 | 23 scenarios and the suite wrapper passed. The [integration test](../../server/integration/mysql.mjs) verified published data and draft exclusion across all five exports. It also exercised all seven comparison procedures on fresh and reused connections. |
-| Chromium development | 176 passed at desktop and narrow widths with unchanged screenshot baselines. |
-| Chromium production preview | 176 passed at desktop and narrow widths with unchanged screenshot baselines. |
-| Firefox and WebKit production preview | 176 interactions passed per engine at desktop and narrow widths, 352 total. These runs exclude screenshot comparisons. |
+| Chromium development | 180 passed before the live-data fixes. All 34 targeted checks passed afterward. |
+| Chromium production preview | 180 passed at desktop and narrow widths with unchanged screenshot baselines. |
+| Firefox and WebKit production preview | 180 checks per engine passed before the live-data fixes. All 34 targeted checks per engine passed afterward. These runs exclude screenshot comparisons. |
 
-The earlier narrow Biospecimen screenshot and Section C warning dialog timeouts did not recur
-in the P-37 or P-38 Chromium runs. Keep monitoring these intermittent checks in CI.
+The first P-3 development run passed 179 of 180 tests. The desktop draft test with a trailing
+slash timed out while waiting for the initial questionnaire heading, before Save. The same
+test passed three consecutive reruns with the original timeout and the full development rerun.
+Keep monitoring startup timing alongside the earlier narrow Biospecimen screenshot and
+Section C dialog timeouts.
 
-Playwright used fixture APIs. The MySQL suite used the deployment importer and synthetic records.
-These checks did not change shared data or verify a live deployment. See [dependency status](#dependency-status)
+The automated browser suites in the table used fixture APIs. The MySQL suite used the deployment importer and synthetic records.
+The [authenticated localhost session](#p-3-authenticated-localhost-verification) used dev data separately. See [dependency status](#dependency-status)
 for clean install and audit results.
 
 ## Investigator and comparison fixes
@@ -268,7 +332,8 @@ row existed before. Test cleanup removed only that new row and verified all 116 
 rows against their baseline. Draft modification timestamps changed and the blank investigator received
 a new row ID. No account, owner assignment or review decision was saved and no notification was sent.
 
-**Still reproducible.** A clean form also prompted on navigation (P-3). The narrow header reused
+**Observed during the earlier dev session.** A clean form prompted on navigation (P-3, now fixed
+locally). The narrow header reused
 `sectionF` for G (P-18). The signed-in console recorded `_satellite is not defined` (P-20).
 
 ### Section F attachment check
@@ -454,7 +519,9 @@ from the build environment and use the [frontend image's install flags](../../do
 - [ ] **Verify P-1 and P-32 on QA.** Follow the [coordinated rollout](#deployment-and-remaining-verification). Check attachment storage and access with both roles, including collisions, reload, download and removal. Exercise failure and retry on disposable records.
 - [ ] **Verify the deployed React 19 build under `/cedcd`.** Check registered login and logout callbacks, deep links, JSON API responses, exports and refresh. Check cached tabs after redeployment and analytics loading.
 - [ ] **Complete authenticated QA.** Use CohortAdmin to verify assignment restrictions and creation of a new draft from a published cohort without an existing draft. Check uploads, session expiry, submission, approval, rejection and delivery to a controlled mail destination.
-- [ ] **Verify browser behavior and accessibility.** Check native leave prompts and dirty fields (P-3), stored B.2 and D.2 dates across time zones (P-8), live Firefox and Safari sessions, phone layouts, keyboard controls and screen-reader labels. Review narrow overflow (P-28) and the old select baseline (P-23).
+- [x] **Fix P-3 and verify locally.** [SystemAdmin checks against the dev database](#p-3-authenticated-localhost-verification) passed.
+- [ ] **Verify P-3 on dev.** Run [T-1.3 and T-1.4](remaining-testing.md#t-13-leave-page-prompt-login-ca) after deployment with a signed-in cohort owner.
+- [ ] **Verify browser behavior and accessibility.** Check stored B.2 and D.2 dates across time zones (P-8), live Firefox and Safari sessions, phone layouts, keyboard controls and screen-reader labels. Review narrow overflow (P-28) and the old select baseline (P-23).
 - [ ] **Check reporting issues.** Confirm the reporting convention for 212 missing cancer values rendered as zero (P-5) and check workbooks in Excel and LibreOffice.
 
 **Engineering follow-up.** Remove direct Redux mutations and address date serialization before

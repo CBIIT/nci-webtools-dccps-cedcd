@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import actionTypes from "../../actionTypes";
 import useSaveSection from "../Questionnaire/useSaveSection";
 import allactions from "../../actions";
 import Messenger from "../Snackbar/Snackbar";
@@ -9,7 +10,6 @@ import Reminder from "../Tooltip/Tooltip";
 import QuestionnaireFooter from "../QuestionnaireFooter/QuestionnaireFooter";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import { fetchCohort } from "../../reducers/cohort";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import classNames from "classnames";
 import Form from "react-bootstrap/Form";
 import Row from "react-bootstrap/Row";
@@ -143,11 +143,14 @@ const MajorContentForm = ({ ...props }) => {
       }
     });
   useEffect(() => {
+    let active = true;
     fetch(`/api/questionnaire/major_content/${cohortId}`, {
       method: "POST",
     })
       .then((res) => res.json())
       .then((result) => {
+        if (!active) return;
+        dispatch({ type: actionTypes.resetMajorContent });
         let content = result.data.counts;
         let cancerInfo = result.data.cancerInfo;
         //console.log(content)
@@ -346,8 +349,11 @@ const MajorContentForm = ({ ...props }) => {
             !cancerInfo.cancerOther || cancerInfo.cancerOtherSpecify,
           ),
         );
-      }); //end of then
-    //}//end of if
+        markClean();
+      });
+    return () => {
+      active = false;
+    };
   }, [cohortId]);
 
   const refreshErrors = () => {
@@ -509,7 +515,7 @@ const MajorContentForm = ({ ...props }) => {
     }
   };
 
-  const saveSection = useSaveSection("C", majorContent, {
+  const { saveSection, markClean, busy } = useSaveSection("C", majorContent, {
     setSuccessMsg,
     setFailureMsg,
     sectionPicker: props.sectionPicker,
@@ -590,7 +596,6 @@ const MajorContentForm = ({ ...props }) => {
                 if (!isReadOnly) {
                   dispatch(allactions.majorContentActions[key](value));
                   dispatch(allactions.majorContentErrorActions[key](true));
-                  dispatch(setHasUnsavedChanges(true));
                 }
               }}
             />
@@ -627,7 +632,6 @@ const MajorContentForm = ({ ...props }) => {
             label={item}
             onChange={(e) => {
               if (!isReadOnly) {
-                dispatch(setHasUnsavedChanges(true));
                 dispatch(allactions.majorContentActions[keys[idx]](+e.target.checked));
                 dispatch(allactions.majorContentErrorActions[keys[idx]](+e.target.checked));
                 if (keys[idx] === "cancerOther")
@@ -711,10 +715,9 @@ const MajorContentForm = ({ ...props }) => {
                       {}
                     }
                     className="form-control"
-                    value={majorContent.noncigarBaseLineSpecify}
+                    value={majorContent.noncigarBaseLineSpecify ?? ""}
                     onChange={(e) => {
                       dispatch(allactions.majorContentActions.noncigarBaseLineSpecify(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                     onBlur={() =>
                       dispatch(
@@ -764,10 +767,9 @@ const MajorContentForm = ({ ...props }) => {
                       {}
                     }
                     className="form-control"
-                    value={majorContent.noncigarFollowUpSpecify}
+                    value={majorContent.noncigarFollowUpSpecify ?? ""}
                     onChange={(e) => {
                       dispatch(allactions.majorContentActions.noncigarFollowUpSpecify(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                     onBlur={() =>
                       dispatch(
@@ -833,10 +835,9 @@ const MajorContentForm = ({ ...props }) => {
               {}
             }
             className="form-control"
-            value={majorContent.cancerOtherSpecify}
+            value={majorContent.cancerOtherSpecify ?? ""}
             onChange={(e) => {
               dispatch(allactions.majorContentActions.cancerOtherSpecify(e.target.value));
-              dispatch(setHasUnsavedChanges(true));
             }}
             onBlur={() =>
               dispatch(allactions.majorContentErrorActions.cancerOtherSpecify(majorContent.cancerOtherSpecify))
@@ -849,7 +850,7 @@ const MajorContentForm = ({ ...props }) => {
   };
 
   return (
-    <Container>
+    <Container inert={busy} aria-busy={busy}>
       {successMsg && (
         <Messenger message="Your changes were saved." severity="success" open={true} changeMessage={setSuccessMsg} />
       )}

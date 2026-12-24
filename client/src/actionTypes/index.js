@@ -1,4 +1,8 @@
 const actionTypes = {
+  resetSpecimen: "RESET_SPECIMEN",
+  resetDataLinkage: "RESET_DATA_LINKAGE",
+  resetMortality: "RESET_MORTALITY",
+  resetMajorContent: "RESET_MAJOR_CONTENT",
   setCohortStatus: "SET_COHORT_STATUS",
   setHasLoaded: "SET_COHORT_LOADED_FROM_DB",
   setSectionAStatus: "SET_COHORT_STATUS",

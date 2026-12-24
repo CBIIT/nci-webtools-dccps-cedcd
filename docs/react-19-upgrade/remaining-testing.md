@@ -121,21 +121,32 @@ Test each item twice: on `/` (dev server), and on the deployed `/cedcd` tier whe
 - **Compare:** one history entry. React 16 may flash.
 
 ### T-1.3 Leave-page prompt [Login CA]
-- **Check:**
-  - Click a nav tab, browser Back, browser Forward, and the header "Back to Manage Cohorts" link, both
-    with and without edits.
-  - "Leave" navigates and "Stay" stays.
-  - Moving between questionnaire ids after a save is **not** blocked.
-- **Compare:** React 16 prompted on in-app links only. Step 14 added Back and Forward on purpose. The
-  prompt appearing with no edits is known (P-3); note it, but it isn't a regression.
+
+[SystemAdmin verification on localhost](dev-review.md#p-3-authenticated-localhost-verification)
+passed against the dev database. Repeat T-1.3 and T-1.4 on the deployed build as CohortAdmin.
+
+- Open a clean section. Try a navigation link, Back, Forward, the cohort picker, another
+  section and Previous or Next. Each move should work without a prompt.
+- Edit the Section A description. Selecting the current section should keep the edit.
+  Switching sections or leaving the questionnaire should ask for confirmation. Choose
+  **Cancel** and check that the value remains. Choose **Confirm**, return and check that
+  only the saved value appears.
+- Check and uncheck C.15 N/A on a blank draft. Navigation should be immediate.
+  Enter a year in an initially empty E.1, discard it and return. The year should be blank.
+- Restore the original answer and verify navigation is immediate. Repeat after a successful
+  Save. Save & Continue and moving to a newly created draft should proceed without asking.
+  On a failed save, verify that the edit stays visible and leaving still prompts.
+- Check submitted and read-only review pages with SystemAdmin. Neither should prompt.
 
 ### T-1.4 `beforeunload` warning [Login CA]
-- **Check:** edit a field, then reload or close the tab. The browser should warn. Try:
-  - a person or investigator field in A;
-  - a section A field that isn't a person or investigator;
-  - a C, D, E or G grid.
-- **Compare** with React 16. Adding or removing an investigator and removing a file should now
-  trigger the warning. Record which other Section A fields still lack the warning (P-3).
+
+- With a disposable draft, edit the description, a person, an investigator or an attachment
+  in A. Try a count or date in B and D, and answers in C, E, F and G.
+- Reload or close the tab while an edit remains. Dismiss the browser warning and confirm
+  the edit stays visible. Revert all changes or save, then repeat. The browser should
+  allow the reload or close silently.
+- Repeat in supported browsers with a signed-in session. Record browser and device when
+  a native prompt is suppressed.
 
 ### T-1.5 Date pickers B.2 and D.2 (react-datepicker 9) [Login CA] [A11y]
 - **Check:**

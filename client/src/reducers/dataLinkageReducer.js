@@ -1,6 +1,7 @@
 import t from "../actionTypes";
 import InitialStates from "../states";
 const actions = {};
+actions[t.resetDataLinkage] = () => InitialStates.dataLinkage;
 actions[t.setDataLinkageLoaded] = (state, action) => ({ ...state, hasLoaded: action.value });
 actions[t.setHaveDataLink] = (state, action) => ({ ...state, haveDataLink: action.value });
 actions[t.setHaveDataLinkSpecify] = (state, action) => ({ ...state, haveDataLinkSpecify: action.value });

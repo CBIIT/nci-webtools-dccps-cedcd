@@ -1,6 +1,7 @@
 import t from "../actionTypes";
 import InitialStates from "../states";
 const actions = {};
+actions[t.resetMortality] = () => InitialStates.mortality;
 actions[t.setMortalityLoaded] = (state, action) => ({ ...state, hasLoaded: action.value });
 actions[t.setMortalityYear] = (state, action) => ({ ...state, mortalityYear: action.value });
 actions[t.setDeathIndex] = (state, action) => ({ ...state, deathIndex: action.value });

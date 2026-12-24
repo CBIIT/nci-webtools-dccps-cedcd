@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import actions from "../../actions";
 import { fetchCohort } from "../../reducers/cohort";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
+import useSectionChanges from "./useSectionChanges";
 import { saveQuestionnaireSection } from "../../services/query";
 import useNavigateToCohort from "./useNavigateToCohort";
 
@@ -23,6 +23,7 @@ export default function useSaveSection(section, values, { setSuccessMsg, setFail
   const userID = useSelector((state) => state.user.id);
   const navigateToCohort = useNavigateToCohort();
   const [endpoint, setFormStatus] = sections[section];
+  const { markClean, busy, setSaving } = useSectionChanges(section);
   const pending = useRef(null);
 
   useEffect(() => {
@@ -31,8 +32,9 @@ export default function useSaveSection(section, values, { setSuccessMsg, setFail
     };
   }, [cohortId]);
 
-  return async (status, continueTo) => {
+  const saveSection = async (status, continueTo) => {
     if (pending.current) return;
+    setSaving(true);
     setFailureMsg(false);
     setSuccessMsg(false);
     const body = { ...values, userID, [`section${section}Status`]: status };
@@ -44,6 +46,7 @@ export default function useSaveSection(section, values, { setSuccessMsg, setFail
     } catch {
       if (pending.current === request) {
         pending.current = null;
+        setSaving(false);
         setFailureMsg(true);
       }
       return;
@@ -52,7 +55,7 @@ export default function useSaveSection(section, values, { setSuccessMsg, setFail
     if (pending.current !== request) return;
     pending.current = null;
 
-    dispatch(setHasUnsavedChanges(false));
+    setSaving(false);
     dispatch(setFormStatus(status));
     dispatch(actions.sectionActions.setSectionStatus(section, status));
 
@@ -60,6 +63,7 @@ export default function useSaveSection(section, values, { setSuccessMsg, setFail
     const info = result.newCohortInfo ?? result.data;
     if (info?.investigators) dispatch(actions.cohortActions.setInvestigators(info.investigators));
     if (info?.status) dispatch({ type: "SET_COHORT_STATUS", value: info.status });
+    markClean();
     const draftId = info?.newCohortID ?? info?.duplicated_cohort_id;
     if (draftId && +draftId !== +cohortId) {
       for (const item of info.sectionStatusList ?? []) {
@@ -75,4 +79,6 @@ export default function useSaveSection(section, values, { setSuccessMsg, setFail
     if (continueTo) sectionPicker(continueTo);
     else setSuccessMsg(true);
   };
+
+  return { saveSection, markClean, busy };
 }

@@ -2,6 +2,7 @@ import useAttachmentUpload from "../Questionnaire/useAttachmentUpload";
 import { attachmentUrl } from "../../basename";
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import actionTypes from "../../actionTypes";
 import useSaveSection from "../Questionnaire/useSaveSection";
 import classNames from "classnames";
 import allactions from "../../actions";
@@ -14,7 +15,6 @@ import Reminder from "../Tooltip/Tooltip";
 import QuestionnaireFooter from "../QuestionnaireFooter/QuestionnaireFooter";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import { fetchCohort } from "../../reducers/cohort";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import Form from "react-bootstrap/Form";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
@@ -68,13 +68,15 @@ const DataLinkageForm = ({ ...props }) => {
   });
 
   useEffect(() => {
-    //if (!dataLinkage.hasLoaded) {
+    let active = true;
 
     fetch(`/api/questionnaire/dlh/${cohortId}`, {
       method: "POST",
     })
       .then((res) => res.json())
       .then((result) => {
+        if (!active) return;
+        dispatch({ type: actionTypes.resetDataLinkage });
         if (result.data.info[0] !== undefined) {
           const data = result.data.info[0];
           const files = result.data.files[0];
@@ -113,8 +115,11 @@ const DataLinkageForm = ({ ...props }) => {
           dispatch(allactions.dataLinkageActions.setCreatedRepo(data.dlh_procedure_enclave));
           dispatch(allactions.dataLinkageActions.setCreatedRepoSpecify(data.dlh_enclave_location));
         }
+        markClean();
       });
-    //}
+    return () => {
+      active = false;
+    };
   }, [cohortId]);
 
   const { upload, uploading } = useAttachmentUpload(cohortId, updateMessage);
@@ -306,7 +311,7 @@ const DataLinkageForm = ({ ...props }) => {
     return !Object.values(copy).some((x) => x !== undefined && x !== "");
   };
 
-  const saveSection = useSaveSection("F", dataLinkage, {
+  const { saveSection, markClean, busy } = useSaveSection("F", dataLinkage, {
     setSuccessMsg,
     setFailureMsg,
     sectionPicker: props.sectionPicker,
@@ -351,7 +356,7 @@ const DataLinkageForm = ({ ...props }) => {
   };
 
   return (
-    <Container>
+    <Container inert={busy} aria-busy={busy}>
       {successMsg && (
         <Messenger message="Your changes were saved." severity="success" open={true} changeMessage={setSuccessMsg} />
       )}
@@ -431,7 +436,6 @@ const DataLinkageForm = ({ ...props }) => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveDataLink(0));
                             dispatch(allactions.dataLinkageActions.setHaveDataLinkSpecify(""));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -449,7 +453,6 @@ const DataLinkageForm = ({ ...props }) => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveDataLink(0));
                           dispatch(allactions.dataLinkageActions.setHaveDataLinkSpecify(""));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -467,7 +470,6 @@ const DataLinkageForm = ({ ...props }) => {
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveDataLink(1));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -484,7 +486,6 @@ const DataLinkageForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveDataLink(1));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -516,7 +517,6 @@ const DataLinkageForm = ({ ...props }) => {
                       disabled={dataLinkage.haveDataLink !== 1}
                       onChange={(e) => {
                         dispatch(allactions.dataLinkageActions.setHaveDataLinkSpecify(e.target.value));
-                        dispatch(setHasUnsavedChanges(true));
                       }}
                     />
                   </Reminder>
@@ -531,7 +531,6 @@ const DataLinkageForm = ({ ...props }) => {
                     disabled={dataLinkage.haveDataLink !== 1}
                     onChange={(e) => {
                       dispatch(allactions.dataLinkageActions.setHaveDataLinkSpecify(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                   />
                 )}
@@ -562,7 +561,6 @@ const DataLinkageForm = ({ ...props }) => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveHarmonization(0));
                             dispatch(allactions.dataLinkageActions.setHaveHarmonizationSpecify(""));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -580,7 +578,6 @@ const DataLinkageForm = ({ ...props }) => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveHarmonization(0));
                           dispatch(allactions.dataLinkageActions.setHaveHarmonizationSpecify(""));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -598,7 +595,6 @@ const DataLinkageForm = ({ ...props }) => {
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveHarmonization(1));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -615,7 +611,6 @@ const DataLinkageForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveHarmonization(1));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -647,7 +642,6 @@ const DataLinkageForm = ({ ...props }) => {
                       disabled={dataLinkage.haveHarmonization !== 1}
                       onChange={(e) => {
                         dispatch(allactions.dataLinkageActions.setHaveHarmonizationSpecify(e.target.value));
-                        dispatch(setHasUnsavedChanges(true));
                       }}
                     />
                   </Reminder>
@@ -662,7 +656,6 @@ const DataLinkageForm = ({ ...props }) => {
                     disabled={dataLinkage.haveHarmonization !== 1}
                     onChange={(e) => {
                       dispatch(allactions.dataLinkageActions.setHaveHarmonizationSpecify(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                   />
                 )}
@@ -693,7 +686,6 @@ const DataLinkageForm = ({ ...props }) => {
                             dispatch(allactions.dataLinkageActions.setdbGaP(0));
                             dispatch(allactions.dataLinkageActions.setbioLinCC(0));
                             dispatch(allactions.dataLinkageActions.setOtherRepo(0));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -713,7 +705,6 @@ const DataLinkageForm = ({ ...props }) => {
                           dispatch(allactions.dataLinkageActions.setdbGaP(0));
                           dispatch(allactions.dataLinkageActions.setbioLinCC(0));
                           dispatch(allactions.dataLinkageActions.setOtherRepo(0));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -731,7 +722,6 @@ const DataLinkageForm = ({ ...props }) => {
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setHaveDeposited(1));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -748,7 +738,6 @@ const DataLinkageForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setHaveDeposited(1));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -777,7 +766,6 @@ const DataLinkageForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setdbGaP((dataLinkage.dbGaP + 1) % 2));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -795,7 +783,6 @@ const DataLinkageForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setbioLinCC((dataLinkage.BioLINCC + 1) % 2));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -813,7 +800,6 @@ const DataLinkageForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setOtherRepo((dataLinkage.otherRepo + 1) % 2));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -852,7 +838,6 @@ const DataLinkageForm = ({ ...props }) => {
                             clone.dataOnlineURL = "";
                             clone.dataFileName = "Required field";
                             setErrors(clone);
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -876,7 +861,6 @@ const DataLinkageForm = ({ ...props }) => {
                           clone.dataOnlineURL = "";
                           clone.dataFileName = "Required field";
                           setErrors(clone);
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -899,7 +883,6 @@ const DataLinkageForm = ({ ...props }) => {
                         if (!isReadOnly) {
                           let clone = { ...errors };
                           dispatch(allactions.dataLinkageActions.setDataOnline(1));
-                          dispatch(setHasUnsavedChanges(true));
                           clone.dataFileName = "";
                           if (!dataLinkage.dataOnlineURL) clone.dataOnlineURL = "Please specify";
                           if (dataLinkage.dataFileName && dataLinkage.dataFileName.status > 0)
@@ -935,7 +918,6 @@ const DataLinkageForm = ({ ...props }) => {
                                                 onClick={() => {
                                                     if (!isReadOnly) {
                                                         dispatch(allactions.dataLinkageActions.setDataOnlinePolicy((dataLinkage.dataOnlinePolicy + 1) % 2));
-                                                        dispatch(setHasUnsavedChanges(true));
                                                     }
                                                 }}
                                             />
@@ -953,7 +935,6 @@ const DataLinkageForm = ({ ...props }) => {
                                                     if (!isReadOnly) {
                                                         dispatch(allactions.dataLinkageActions.setDataOnlineWebsite((dataLinkage.dataOnlineWebsite + 1) % 2))
                                                         dispatch(allactions.dataLinkageActions.setDataOnlineURL(''));
-                                                        dispatch(setHasUnsavedChanges(true));
                                                     }
                                                 }}
                                             />
@@ -976,7 +957,6 @@ const DataLinkageForm = ({ ...props }) => {
                     disabled={!dataLinkage.dataOnline}
                     onChange={(e) => {
                       dispatch(allactions.dataLinkageActions.setDataOnlineURL(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                   />
                 </Reminder>
@@ -989,7 +969,6 @@ const DataLinkageForm = ({ ...props }) => {
                                             disabled={!dataLinkage.dataOnlineWebsite}
                                             onChange={e => {
                                                 dispatch(allactions.dataLinkageActions.setDataOnlineURL(e.target.value));
-                                                dispatch(setHasUnsavedChanges(true));
                                             }}
                                         />} */}
               </Col>
@@ -1109,7 +1088,6 @@ const DataLinkageForm = ({ ...props }) => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setCreatedRepo(0));
                             dispatch(allactions.dataLinkageActions.setCreatedRepoSpecify(""));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -1127,7 +1105,6 @@ const DataLinkageForm = ({ ...props }) => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setCreatedRepo(0));
                           dispatch(allactions.dataLinkageActions.setCreatedRepoSpecify(""));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -1145,7 +1122,6 @@ const DataLinkageForm = ({ ...props }) => {
                         onClick={() => {
                           if (!isReadOnly) {
                             dispatch(allactions.dataLinkageActions.setCreatedRepo(1));
-                            dispatch(setHasUnsavedChanges(true));
                           }
                         }}
                       />
@@ -1162,7 +1138,6 @@ const DataLinkageForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.dataLinkageActions.setCreatedRepo(1));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -1191,7 +1166,6 @@ const DataLinkageForm = ({ ...props }) => {
                       disabled={dataLinkage.createdRepo !== 1}
                       onChange={(e) => {
                         dispatch(allactions.dataLinkageActions.setCreatedRepoSpecify(e.target.value));
-                        dispatch(setHasUnsavedChanges(true));
                       }}
                     />
                   </Reminder>
@@ -1206,7 +1180,6 @@ const DataLinkageForm = ({ ...props }) => {
                     disabled={dataLinkage.createdRepo !== 1}
                     onChange={(e) => {
                       dispatch(allactions.dataLinkageActions.setCreatedRepoSpecify(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                   />
                 )}

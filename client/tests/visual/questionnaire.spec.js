@@ -128,6 +128,8 @@ test.describe("cohort owner questionnaire", () => {
 
   test("leave-page confirm modal", async ({ page }) => {
     await openQuestionnaire(page);
+    await page.getByPlaceholder("Max of 5000 characters").fill("Unsaved edit");
+    await page.evaluate(() => window.scrollTo(0, 0));
     await aboutLink(page).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();

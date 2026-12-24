@@ -13,7 +13,7 @@ and the [manual QA guide](remaining-testing.md) for verification steps.
 |---|---|---|---|---|
 | P-1 | Attachment downloads and file handling | **High** | Pre-existing server issue | Dev F.4 upload, reload, signed-in viewing and signed-out denial passed |
 | P-2 | Signed-in verification | **High** | QA | SystemAdmin draft saves passed on dev. CohortAdmin and review checks remain. |
-| P-3 | Leave-page prompt always shows; `beforeunload` depends on an unsaved flag that many fields never set | Medium | Side effect + pre-existing | No (product decision) |
+| [P-3](#p-3-questionnaire-leave-warnings) | Questionnaire leave warnings | Medium | Router and form state | [SystemAdmin verified locally against dev](dev-review.md#p-3-authenticated-localhost-verification). CohortAdmin retest pending deployment. |
 | P-4 | Redux development checks disabled | Medium | Pre-existing | Verify nested mutations and date serialization |
 | P-5 | Excel export writes empty or falsy cells as `0` | Medium | Pre-existing | No (needs a product check) |
 | P-6 | Section B and D date picker baselines | Medium | Test | Resolved |
@@ -67,38 +67,25 @@ The [deployed SystemAdmin run](dev-review.md#signed-in-systemadmin-results) cove
 draft saves and published review navigation. Repeat the [role-specific tests](remaining-testing.md)
 with CohortAdmin and test decision notifications with controlled recipients.
 
-### P-3: Leave-page prompt always shows; `beforeunload` depends on an unsaved flag that many fields never set
+### P-3 Questionnaire leave warnings
 
-- **Severity:** Medium. **Category:** pre-existing behavior, widened by the router 7 change.
-- **Where:**
-  - `QuestionnaireHeader.jsx:130` (`confirmUnload`) and `:57` (the flag is cleared on unmount).
-  - Who sets `setHasUnsavedChanges(true)`:
+**Fixed locally.** In-app navigation previously prompted on clean forms. Section changes bypassed
+the prompt, and reloads could lose edits to fields such as the Section A description.
 
-    | Form | Calls that set it |
-    |---|---|
-    | MajorContentForm | 5 |
-    | Person | 9 |
-    | Investigator | 6 |
-    | CancerInfoForm | 2 |
-    | EnrollmentCountsForm | 3 |
-    | DataLinkageForm | 32 |
-    | SpecimenForm | 11 |
-    | MortalityForm | 15 |
-    | CohortForm | 3 |
-
-    CohortForm now marks adding or removing investigators and removing a file as edits.
-    Other Section A fields still need checking.
-- **How it shows up:**
-  - The in-app leave prompt appears on every nav-tab click, even with no edits.
-  - The prompt also covers browser Back and Forward. Moves between questionnaire ids (save
-    → new draft id) aren't blocked.
-  - `beforeunload` (closing or reloading the tab) only warns when the flag is set. Editing section A's
-    own fields (not person or investigator) and then closing the tab loses changes without a warning.
-    Many other fields set the flag only for some of their inputs.
-- **Fix:** decide whether the prompt should depend on real unsaved changes. If it should:
-  - dispatch the flag from every questionnaire field, or compare against the loaded snapshot;
-  - make `useBlocker` conditional on the flag.
-- **Safe now:** no. It changes user-visible behavior and needs a product decision and signed-in testing.
+- [Section tracking](../../client/src/components/Questionnaire/useSectionChanges.js) compares each
+  form with the answers loaded or successfully saved for that section. Reverting all edits clears
+  the warning. A rejected save keeps the edits and the warning.
+- In-app links, history, switching cohorts and the section controls use the same unsaved state.
+  Cancel keeps the edits. Confirm leaves the section. Reload and tab close use the browser's
+  `beforeunload` event. Read-only questionnaires do not warn.
+- A delayed Section E load previously overwrote a new edit in a browser test. Each section
+  now waits for its initial answers before accepting edits. Section D ignores a background
+  refresh if the user has already edited the form again.
+- Signed-in testing found two more cases. C.15 now treats an initially null checkbox as
+  unchecked after reverting it. Returning to E after discard clears an unsaved year when
+  the saved year is null. Both passed the [live retest](dev-review.md#p-3-authenticated-localhost-verification).
+- Run [T-1.3 and T-1.4](remaining-testing.md#t-13-leave-page-prompt-login-ca) with a signed-in
+  cohort owner after deployment.
 
 ### P-4: Redux development checks remain disabled
 

@@ -1,11 +1,12 @@
 import React, { act } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { renderWithProviders } from "../../test/renderApp";
+import { createStore, renderWithProviders } from "../../test/renderApp";
 import QuestionnaireHeader from "./QuestionnaireHeader";
 
-function renderHeader({ isReadOnly = false, route = "/cohort/questionnaire/1" } = {}) {
+function renderHeader({ dirty = true, status = "draft", isReadOnly = false, route = "/cohort/questionnaire/1" } = {}) {
   return renderWithProviders(<QuestionnaireHeader isReadOnly={isReadOnly} activeSection="A" handler={() => {}} />, {
     route,
+    store: createStore({ cohort: { status }, unsavedChangesReducer: dirty }),
   });
 }
 
@@ -36,6 +37,7 @@ describe("QuestionnaireHeader unsaved-changes prompt", () => {
 
   it("asks when going back to a page outside the questionnaire", async () => {
     const { router } = renderWithProviders(<QuestionnaireHeader activeSection="A" handler={() => {}} />, {
+      store: createStore({ unsavedChangesReducer: true }),
       initialEntries: ["/home", "/cohort/questionnaire/1"],
     });
     act(() => void router.navigate(-1));
@@ -43,20 +45,34 @@ describe("QuestionnaireHeader unsaved-changes prompt", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/home"));
   });
 
-  // Step 0 recorded a react-router 5 quirk: <Prompt>'s message returned `false` for questionnaire
-  // paths, which silently blocked router moves between questionnaire pages. Those moves are now
-  // allowed without asking, so a save that creates a draft copy can navigate to the new cohort id.
-  it("moves between questionnaire pages without asking", async () => {
+  it.each(["/home", "/cohort/questionnaire", "/cohort/questionnaire/2"])(
+    "leaves a clean questionnaire for %s without asking",
+    async (path) => {
+      const { router } = renderHeader({ dirty: false });
+      await act(() => router.navigate(path));
+      expect(router.state.location.pathname).toBe(path);
+      expect(leaveDialog()).not.toBeInTheDocument();
+    },
+  );
+
+  it("protects unsaved changes when switching cohort IDs", async () => {
     const { router } = renderHeader();
     act(() => void router.navigate("/cohort/questionnaire/2"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/cohort/questionnaire/2"));
-    expect(leaveDialog()).not.toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("still asks when going to the cohort picker", async () => {
     const { router } = renderHeader();
     act(() => void router.navigate("/cohort/questionnaire"));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each(["submitted", "in review"])("does not prompt for a locked %s cohort", async (status) => {
+    const { router } = renderHeader({ status });
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true);
+    await act(() => router.navigate("/home"));
+    expect(router.state.location.pathname).toBe("/home");
+    expect(leaveDialog()).not.toBeInTheDocument();
   });
 
   it("does not prompt in read-only mode", async () => {

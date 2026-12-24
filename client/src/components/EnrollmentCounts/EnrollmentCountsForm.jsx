@@ -11,7 +11,6 @@ import ReviewModal from "../controls/modal/modal";
 import QuestionnaireFooter from "../QuestionnaireFooter/QuestionnaireFooter";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
 import { fetchCohort } from "../../reducers/cohort";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import "react-datepicker/dist/react-datepicker.css";
 import { parseISO, format } from "date-fns";
 import "./EnrollmentCounts.css";
@@ -44,7 +43,6 @@ const EnrollmentCountsForm = ({ ...props }) => {
   //const cohortId = +window.location.pathname.split('/').pop();
   //const [errors, setErrors] = useState({mostRecentDate: 'please provide a value'})
   function updateCells(cellid, amount) {
-    dispatch(setHasUnsavedChanges(true));
     //amount = String(Math.max(+amount, 0));
     let [firstid, ...rest] = cellid;
     let rowtotalid = firstid + "41";
@@ -64,18 +62,22 @@ const EnrollmentCountsForm = ({ ...props }) => {
   }
   //var dates = ''
   useEffect(() => {
-    //if (!enrollmentCount.hasLoaded) {
+    let active = true;
     fetch(`/api/questionnaire/enrollment_counts/${cohortID}`, {
       method: "POST",
     })
       .then((res) => res.json())
       .then((result) => {
+        if (!active) return;
         dispatch(allactions.enrollmentCountActions.renewEnrollmentCounts(result.data));
         if (!result.data.mostRecentDate)
           dispatch(allactions.enrollmentCountErrorActions.mostRecentDate(false, "Required Data"));
         else dispatch(allactions.enrollmentCountErrorActions.mostRecentDate(true));
-      }); // end of then
-    //  }
+        markClean();
+      });
+    return () => {
+      active = false;
+    };
   }, [cohortID]);
 
   const sendEmail = (template, topic) => {
@@ -156,7 +158,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
     }
   };
 
-  const saveSection = useSaveSection("B", enrollmentCount, {
+  const { saveSection, markClean, busy } = useSaveSection("B", enrollmentCount, {
     setSuccessMsg,
     setFailureMsg,
     sectionPicker: props.sectionPicker,
@@ -206,7 +208,7 @@ const EnrollmentCountsForm = ({ ...props }) => {
   };
 
   return (
-    <Container>
+    <Container inert={busy} aria-busy={busy}>
       {successMsg && (
         <Messenger message="Your changes were saved." severity="success" open={true} changeMessage={setSuccessMsg} />
       )}
@@ -1318,7 +1320,6 @@ const EnrollmentCountsForm = ({ ...props }) => {
                         maxDate={new Date()}
                         selected={enrollmentCount.mostRecentDate ? new Date(enrollmentCount.mostRecentDate) : null}
                         onChange={(date) => {
-                          dispatch(setHasUnsavedChanges(true));
                           //dispatch(allactions.enrollmentCountActions.updateMostRecentDate(date));
 
                           if (!date) {
@@ -1345,7 +1346,6 @@ const EnrollmentCountsForm = ({ ...props }) => {
                     maxDate={new Date()}
                     selected={enrollmentCount.mostRecentDate ? new Date(enrollmentCount.mostRecentDate) : null}
                     onChange={(date) => {
-                      dispatch(setHasUnsavedChanges(true));
                       //dispatch(allactions.enrollmentCountActions.updateMostRecentDate(date));
 
                       if (!date) {

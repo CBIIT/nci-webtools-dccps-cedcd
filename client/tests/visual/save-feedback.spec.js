@@ -127,3 +127,84 @@ for (const [section, endpoint] of [
     expect(await alert.innerText()).toContain("Your changes could not be saved.");
   });
 }
+
+test("the leave warning follows the last loaded or saved description", async ({ page }) => {
+  const backend = await mockBackend(page, [
+    ["POST", /^\/api\/questionnaire\/update_cohort_basic\/1$/, () => ({ status: 200 })],
+    ...cohortAdminQuestionnaireRoutes,
+  ]);
+  await page.goto("/cohort/questionnaire/1");
+  await expect(page.locator("#cohort-name")).toHaveValue("Alpha Cohort Study");
+  const description = page.getByPlaceholder("Max of 5000 characters");
+  const warns = () => warnsBeforeUnload(page);
+  expect(await warns()).toBe(false);
+  await description.fill("Temporary");
+  await expect.poll(warns).toBe(true);
+  await description.clear();
+  await expect.poll(warns).toBe(false);
+
+  await description.fill("Saved description");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Your changes were saved.");
+  expect(await warns()).toBe(false);
+  await description.clear();
+  await expect.poll(warns).toBe(true);
+  await description.fill("Saved description");
+  await expect.poll(warns).toBe(false);
+  await page.locator(".d-none.d-md-block #aboutTab").click();
+  await expect(page).toHaveURL(/\/about$/);
+  expect(backend.unhandled).toEqual([]);
+});
+
+test("section navigation protects edits and discards them only on confirmation", async ({ page }) => {
+  const loaded = Promise.withResolvers();
+  const backend = await mockBackend(page, [
+    ["POST", /^\/api\/questionnaire\/mortality\/1$/, () => loaded.promise],
+    ...cohortAdminQuestionnaireRoutes,
+  ]);
+  await page.goto("/cohort/questionnaire/1");
+  await expect(page.locator("#cohort-name")).toHaveValue("Alpha Cohort Study");
+  const choose = (letter) => page.locator(`.d-none.d-md-block #section${letter}`).click();
+  const dialog = page.getByRole("dialog");
+  const description = page.getByPlaceholder("Max of 5000 characters");
+  await description.fill("Unsaved");
+  await choose("A");
+  await expect(dialog).toHaveCount(0);
+  await choose("E");
+  await expect(dialog).toContainText("unsaved changes");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(description).toHaveValue("Unsaved");
+  expect(await warnsBeforeUnload(page)).toBe(true);
+
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(dialog).toHaveCount(0);
+  const count = page.locator('input[name="111"]');
+  await expect(count).toHaveValue("0");
+  await expect(page.locator("[inert] input[name='111']")).toHaveCount(0);
+  await count.fill("42");
+  await expect.poll(() => warnsBeforeUnload(page)).toBe(true);
+  await count.fill("0");
+  await expect.poll(() => warnsBeforeUnload(page)).toBe(false);
+  await page.getByRole("button", { name: "Previous", exact: true }).click();
+  await expect(description).toHaveValue("");
+
+  await choose("E");
+  const year = page.locator('input[name="mortalityYear"]');
+  await expect(page.locator("[inert] input[name='mortalityYear']")).toHaveCount(1);
+  // A saved draft can have a mortality row with a SQL NULL year. After a
+  // discard, React must clear the previous value and preserve real zeroes.
+  loaded.resolve({ data: { info: [{ mort_year_mortality_followup: null, mort_number_of_deaths: 0 }] } });
+  await expect(page.locator("[inert] input[name='mortalityYear']")).toHaveCount(0);
+  await year.fill("2024");
+  await expect.poll(() => warnsBeforeUnload(page)).toBe(true);
+  await page.getByRole("button", { name: "Previous", exact: true }).click();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(dialog).toHaveCount(0);
+  await choose("E");
+  await expect(year).toHaveValue("");
+  await expect(page.locator('input[name="deathNumbers"]')).toHaveValue("0");
+  expect(await warnsBeforeUnload(page)).toBe(false);
+  expect(backend.unhandled).toEqual([]);
+});

@@ -57,14 +57,14 @@ test("draft navigation accepts a trailing slash on the published URL", async ({ 
   expect(backend.unhandled).toEqual([]);
 });
 
-test("a delayed session refresh respects a confirmed exit from the questionnaire", async ({ page }) => {
+test("a delayed session refresh respects a clean exit from the questionnaire", async ({ page }) => {
   const finish = Promise.withResolvers();
   const backend = await openPublished(page, { refresh: finish.promise });
   const started = page.waitForRequest("**/api/user-session");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await started;
   await page.locator(".d-none.d-md-block #aboutTab").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "About", exact: true })).toBeVisible();
   finish.resolve();
   // Let the pending request finish or be cancelled if the questionnaire was unmounted.

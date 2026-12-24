@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector, useDispatch, useStore } from "react-redux";
+import useSectionChanges from "../Questionnaire/useSectionChanges";
 import useNavigateToCohort from "../Questionnaire/useNavigateToCohort";
 import DatePicker from "react-datepicker";
 import classNames from "classnames";
@@ -20,7 +21,6 @@ import ReviewModal from "../controls/modal/modal";
 import Messenger from "../Snackbar/Snackbar";
 import Reminder from "../Tooltip/Tooltip";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import "./CancerInfoForm.css";
 
 const { setCancerCount, mergeCancerCounts, mergeCancerInfoFormValues } = allactions.cancerInfoActions;
@@ -36,6 +36,7 @@ const inputTypes = [
 
 const CancerInfoForm = ({ ...props }) => {
   const dispatch = useDispatch();
+  const store = useStore();
   const cohort = useSelector((state) => state.cohort);
   const lookup = useSelector((state) => state.lookupReducer);
   const { counts, form } = useSelector((state) => state.cancerInfoReducer);
@@ -61,9 +62,9 @@ const CancerInfoForm = ({ ...props }) => {
     const formValues = getUpdatedFormValues({ ...form, [key]: value });
     setErrors(getValidationErrors(formValues));
     dispatch(mergeCancerInfoFormValues(formValues));
-    dispatch(setHasUnsavedChanges(true));
   };
   const navigateToCohort = useNavigateToCohort();
+  const { markClean, busy, setSaving } = useSectionChanges("D");
   const pendingSave = useRef(null);
   useEffect(() => {
     return () => {
@@ -90,7 +91,9 @@ const CancerInfoForm = ({ ...props }) => {
 
   useEffect(() => {
     // once cohort is loaded, populate form
-    if (!cohort || !Object.keys(cohort).length || !lookup) return;
+    if (!cohort || +cohort.id !== +cohortId || !lookup) return;
+    // A background refresh after Save must not replace a newer edit.
+    if (store.getState().unsavedChangesReducer) return;
 
     let { cancer_count: cancerCount, cancer_info: cancerInfo } = cohort;
 
@@ -127,14 +130,13 @@ const CancerInfoForm = ({ ...props }) => {
 
     dispatch(mergeCancerCounts(counts));
     dispatch(mergeCancerInfoFormValues(formValues));
-  }, [cohort, lookup]);
+    markClean();
+  }, [cohort, cohortId, lookup, markClean, store]);
 
   const updateSelectedCancerCounts = (ev) => {
     let key = ev.target.name;
     let deltaVal = Math.abs(parseInt(ev.target.value) || 0) - (counts[key] || 0);
-    counts[key] = Math.abs(parseInt(ev.target.value) || 0);
     setCount(ev.target.name, Math.abs(parseInt(ev.target.value) || 0));
-    dispatch(setHasUnsavedChanges(true));
 
     refreshTotals(key, deltaVal);
   };
@@ -411,6 +413,7 @@ const CancerInfoForm = ({ ...props }) => {
 
     const request = Symbol();
     pendingSave.current = request;
+    setSaving(true);
     try {
       const info = { ...form };
 
@@ -447,7 +450,7 @@ const CancerInfoForm = ({ ...props }) => {
         throw new Error("Could not confirm the cancer section save");
       }
 
-      dispatch(setHasUnsavedChanges(false));
+      markClean();
       dispatch({ type: "SET_COHORT_STATUS", value: data.status });
       for (const item of data.sectionStatusList) {
         dispatch(allactions.sectionActions.setSectionStatus(item.page_code, item.status));
@@ -463,7 +466,10 @@ const CancerInfoForm = ({ ...props }) => {
       if (pendingSave.current === request) setFailureMsg(true);
       return false;
     } finally {
-      if (pendingSave.current === request) pendingSave.current = null;
+      if (pendingSave.current === request) {
+        pendingSave.current = null;
+        setSaving(false);
+      }
     }
   }
 
@@ -493,7 +499,7 @@ const CancerInfoForm = ({ ...props }) => {
 
   return (
     lookup && (
-      <Container>
+      <Container inert={busy} aria-busy={busy}>
         {successMsg && (
           <Messenger message="Your changes were saved." severity="success" open={true} changeMessage={setSuccessMsg} />
         )}

@@ -1,6 +1,7 @@
 import t from "../actionTypes";
 import InitialStates from "../states";
 const actions = {};
+actions[t.resetMajorContent] = () => InitialStates.majorContent;
 actions[t.majorContentLoaded] = (state, action) => ({ ...state, hasLoaded: action.value });
 actions[t.setSeStatusBaseLine] = (state, action) => ({ ...state, seStatusBaseLine: action.value });
 actions[t.setSeStatusFollowUp] = (state, action) => ({ ...state, seStatusFollowUp: action.value });

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import actionTypes from "../../actionTypes";
 import useSaveSection from "../Questionnaire/useSaveSection";
 import classNames from "classnames";
 import allactions from "../../actions";
@@ -14,7 +15,6 @@ import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import InputGroup from "react-bootstrap/InputGroup";
 import { CollapsiblePanelContainer, CollapsiblePanel } from "../controls/collapsable-panels/collapsable-panels";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import { fetchCohort } from "../../reducers/cohort";
 import "./MortalityForm.css";
 import QuestionnaireFooter from "../QuestionnaireFooter/QuestionnaireFooter";
@@ -71,34 +71,39 @@ const MortalityForm = ({ ...props }) => {
   //const cohortId = +window.location.pathname.split('/').pop();
 
   useEffect(() => {
-    if (!mortality.hasLoaded) {
-      fetch(`/api/questionnaire/mortality/${cohortId}`, {
-        method: "POST",
-      })
-        .then((res) => res.json())
-        .then((result) => {
-          setEmails(result.data.emails);
-          if (result.data.info[0] !== undefined) {
-            const data = result.data.info[0];
+    let active = true;
+    fetch(`/api/questionnaire/mortality/${cohortId}`, {
+      method: "POST",
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (!active) return;
+        dispatch({ type: actionTypes.resetMortality });
+        setEmails(result.data.emails);
+        if (result.data.info[0] !== undefined) {
+          const data = result.data.info[0];
 
-            dispatch(allactions.mortalityActions.setHasLoaded(true));
-            dispatch(allactions.mortalityActions.setMortalityYear(data.mort_year_mortality_followup));
-            dispatch(allactions.mortalityActions.setDeathIndex(data.mort_death_confirmed_by_ndi_linkage));
-            dispatch(allactions.mortalityActions.setDeathCertificate(data.mort_death_confirmed_by_death_certificate));
-            dispatch(allactions.mortalityActions.setOtherDeath(data.mort_death_confirmed_by_other));
-            dispatch(allactions.mortalityActions.setOtherDeathSpecify(data.mort_death_confirmed_by_other_specify));
-            dispatch(allactions.mortalityActions.setHaveDeathDate(data.mort_have_date_of_death));
-            dispatch(allactions.mortalityActions.setHaveDeathCause(data.mort_have_cause_of_death));
-            dispatch(allactions.mortalityActions.setIcd9(data.mort_death_code_used_icd9));
-            dispatch(allactions.mortalityActions.setIcd10(data.mort_death_code_used_icd10));
-            dispatch(allactions.mortalityActions.setNotCoded(data.mort_death_not_coded));
-            dispatch(allactions.mortalityActions.setOtherCode(data.mort_death_code_used_other));
-            dispatch(allactions.mortalityActions.setOtherCodeSpecify(data.mort_death_code_used_other_specify));
-            dispatch(allactions.mortalityActions.setDeathNumbers(data.mort_number_of_deaths));
-          }
-        });
-    }
-  }, []);
+          dispatch(allactions.mortalityActions.setHasLoaded(true));
+          dispatch(allactions.mortalityActions.setMortalityYear(data.mort_year_mortality_followup));
+          dispatch(allactions.mortalityActions.setDeathIndex(data.mort_death_confirmed_by_ndi_linkage));
+          dispatch(allactions.mortalityActions.setDeathCertificate(data.mort_death_confirmed_by_death_certificate));
+          dispatch(allactions.mortalityActions.setOtherDeath(data.mort_death_confirmed_by_other));
+          dispatch(allactions.mortalityActions.setOtherDeathSpecify(data.mort_death_confirmed_by_other_specify));
+          dispatch(allactions.mortalityActions.setHaveDeathDate(data.mort_have_date_of_death));
+          dispatch(allactions.mortalityActions.setHaveDeathCause(data.mort_have_cause_of_death));
+          dispatch(allactions.mortalityActions.setIcd9(data.mort_death_code_used_icd9));
+          dispatch(allactions.mortalityActions.setIcd10(data.mort_death_code_used_icd10));
+          dispatch(allactions.mortalityActions.setNotCoded(data.mort_death_not_coded));
+          dispatch(allactions.mortalityActions.setOtherCode(data.mort_death_code_used_other));
+          dispatch(allactions.mortalityActions.setOtherCodeSpecify(data.mort_death_code_used_other_specify));
+          dispatch(allactions.mortalityActions.setDeathNumbers(data.mort_number_of_deaths));
+        }
+        markClean();
+      });
+    return () => {
+      active = false;
+    };
+  }, [cohortId]);
 
   const sendEmail = (template, topic) => {
     fetch("/api/questionnaire/select_admin_info", {
@@ -239,7 +244,7 @@ const MortalityForm = ({ ...props }) => {
     return !Object.values(copy).some((x) => x !== undefined && x !== "");
   };
 
-  const saveSection = useSaveSection("E", mortality, {
+  const { saveSection, markClean, busy } = useSaveSection("E", mortality, {
     setSuccessMsg,
     setFailureMsg,
     sectionPicker: props.sectionPicker,
@@ -282,7 +287,7 @@ const MortalityForm = ({ ...props }) => {
   };
 
   return (
-    <Container>
+    <Container inert={busy} aria-busy={busy}>
       {successMsg && (
         <Messenger message="Your changes were saved." severity="success" open={true} changeMessage={setSuccessMsg} />
       )}
@@ -345,11 +350,10 @@ const MortalityForm = ({ ...props }) => {
                     type="number"
                     min="1900"
                     style={saved && errors.mortalityYear ? { border: "1px solid #b91c1c" } : {}}
-                    value={mortality.mortalityYear}
+                    value={mortality.mortalityYear ?? ""}
                     readOnly={isReadOnly}
                     onChange={(e) => {
                       dispatch(allactions.mortalityActions.setMortalityYear(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                     placeholder="YYYY"
                   />
@@ -377,7 +381,6 @@ const MortalityForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setDeathIndex((mortality.deathIndex + 1) % 2));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -399,7 +402,6 @@ const MortalityForm = ({ ...props }) => {
                           dispatch(
                             allactions.mortalityActions.setDeathCertificate((mortality.deathCertificate + 1) % 2),
                           );
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -418,7 +420,6 @@ const MortalityForm = ({ ...props }) => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setOtherDeath((mortality.otherDeath + 1) % 2));
                           dispatch(allactions.mortalityActions.setOtherDeathSpecify(""));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -435,12 +436,11 @@ const MortalityForm = ({ ...props }) => {
                     type="text"
                     name="otherDeathSpecify"
                     className="form-control"
-                    value={mortality.otherDeathSpecify}
+                    value={mortality.otherDeathSpecify ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     onChange={(e) => {
                       dispatch(allactions.mortalityActions.setOtherDeathSpecify(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                     disabled={mortality.otherDeath !== 1}
                   />
@@ -467,7 +467,6 @@ const MortalityForm = ({ ...props }) => {
                     onClick={() => {
                       if (!isReadOnly) {
                         dispatch(allactions.mortalityActions.setHaveDeathDate(0));
-                        dispatch(setHasUnsavedChanges(true));
                       }
                     }}
                   />
@@ -483,7 +482,6 @@ const MortalityForm = ({ ...props }) => {
                     onClick={() => {
                       if (!isReadOnly) {
                         dispatch(allactions.mortalityActions.setHaveDeathDate(1));
-                        dispatch(setHasUnsavedChanges(true));
                       }
                     }}
                   />
@@ -516,7 +514,6 @@ const MortalityForm = ({ ...props }) => {
                         dispatch(allactions.mortalityActions.setIcd10(0));
                         dispatch(allactions.mortalityActions.setOtherCode(0));
                         dispatch(allactions.mortalityActions.setOtherCodeSpecify(""));
-                        dispatch(setHasUnsavedChanges(true));
                       }
                     }}
                   />
@@ -532,7 +529,6 @@ const MortalityForm = ({ ...props }) => {
                     onClick={() => {
                       if (!isReadOnly) {
                         dispatch(allactions.mortalityActions.setHaveDeathCause(1));
-                        dispatch(setHasUnsavedChanges(true));
                       }
                     }}
                   />
@@ -560,7 +556,6 @@ const MortalityForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setIcd9((mortality.icd9 + 1) % 2));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -578,7 +573,6 @@ const MortalityForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setIcd10((mortality.icd10 + 1) % 2));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -596,7 +590,6 @@ const MortalityForm = ({ ...props }) => {
                       onClick={() => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setNotCoded((mortality.notCoded + 1) % 2));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -615,7 +608,6 @@ const MortalityForm = ({ ...props }) => {
                         if (!isReadOnly) {
                           dispatch(allactions.mortalityActions.setOtherCode((mortality.otherCode + 1) % 2));
                           dispatch(allactions.mortalityActions.setOtherCodeSpecify(""));
-                          dispatch(setHasUnsavedChanges(true));
                         }
                       }}
                     />
@@ -630,12 +622,11 @@ const MortalityForm = ({ ...props }) => {
                     type="text"
                     name="otherCodeSpecify"
                     className="form-control"
-                    value={mortality.otherCodeSpecify}
+                    value={mortality.otherCodeSpecify ?? ""}
                     readOnly={isReadOnly}
                     placeholder="Max of 200 characters"
                     onChange={(e) => {
                       dispatch(allactions.mortalityActions.setOtherCodeSpecify(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                     disabled={mortality.otherCode !== 1}
                   />
@@ -656,11 +647,10 @@ const MortalityForm = ({ ...props }) => {
                     min="0"
                     name="deathNumbers"
                     aria-label="Number of deaths in cohort as of most recent mortality follow-up"
-                    value={mortality.deathNumbers}
+                    value={mortality.deathNumbers ?? ""}
                     readOnly={isReadOnly}
                     onChange={(e) => {
                       dispatch(allactions.mortalityActions.setDeathNumbers(e.target.value));
-                      dispatch(setHasUnsavedChanges(true));
                     }}
                   />
                 </Reminder>

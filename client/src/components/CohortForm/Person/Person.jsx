@@ -8,7 +8,6 @@ import Form from "react-bootstrap/Form";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import InputGroup from "react-bootstrap/InputGroup";
-import { setHasUnsavedChanges } from "../../../reducers/unsavedChangesReducer";
 
 const Person = ({
   id,
@@ -102,7 +101,6 @@ const Person = ({
                 readOnly={disabled}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[name](e.target.value));
-                  dispatch(setHasUnsavedChanges(true));
                 }}
                 onBlur={(e) => {
                   !disabled && populateErrors(name, e.target.value, true, "string");
@@ -119,7 +117,6 @@ const Person = ({
               value={cohort[name] ?? ""}
               onChange={(e) => {
                 dispatch(allactions.cohortActions[name](e.target.value));
-                dispatch(setHasUnsavedChanges(true));
               }}
               onBlur={(e) => {
                 !disabled && populateErrors(name, e.target.value, true, "string");
@@ -147,7 +144,6 @@ const Person = ({
                 readOnly={disabled}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[position](e.target.value));
-                  dispatch(setHasUnsavedChanges(true));
                 }}
                 onBlur={(e) => {
                   !disabled && populateErrors(position, e.target.value, true, "string");
@@ -164,7 +160,6 @@ const Person = ({
               value={cohort[position] ?? ""}
               onChange={(e) => {
                 dispatch(allactions.cohortActions[position](e.target.value));
-                dispatch(setHasUnsavedChanges(true));
               }}
               onBlur={(e) => {
                 !disabled && populateErrors(position, e.target.value, true, "string");
@@ -194,7 +189,6 @@ const Person = ({
                 } else {
                   dispatch(allactions.cohortErrorActions[phone](true));
                 }
-                dispatch(setHasUnsavedChanges(true));
               }}
               onBlur={(e) => {
                 if (/^\+\s*$/.test(e.target.value)) {
@@ -216,7 +210,6 @@ const Person = ({
                   readOnly={disabled}
                   onChange={(e) => {
                     dispatch(allactions.cohortActions[phone](processPhoneNumber(cohort[type], e.target.value)));
-                    dispatch(setHasUnsavedChanges(true));
                   }}
                   onBlur={(e) => populateErrors(phone, e.target.value, true, "phone", cohort[type])}
                 />
@@ -232,7 +225,6 @@ const Person = ({
                 value={cohort[phone] ?? ""}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[phone](processPhoneNumber(cohort[type], e.target.value)));
-                  dispatch(setHasUnsavedChanges(true));
                 }}
                 onBlur={(e) => populateErrors(phone, e.target.value, true, "phone", cohort[type])}
                 readOnly={disabled}
@@ -259,7 +251,6 @@ const Person = ({
                 readOnly={disabled}
                 onChange={(e) => {
                   dispatch(allactions.cohortActions[email](e.target.value));
-                  dispatch(setHasUnsavedChanges(true));
                 }}
                 onBlur={(e) => {
                   !disabled && populateErrors(email, e.target.value, true, "email");
@@ -276,7 +267,6 @@ const Person = ({
               value={cohort[email] ?? ""}
               onChange={(e) => {
                 dispatch(allactions.cohortActions[email](e.target.value));
-                dispatch(setHasUnsavedChanges(true));
               }}
               onBlur={(e) => {
                 !disabled && populateErrors(email, e.target.value, true, "email");

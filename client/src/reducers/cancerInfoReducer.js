@@ -4,8 +4,7 @@ const actions = {};
 
 actions[t.setCancerCount] = (state, action) => {
   let counts = parseInt(action.count);
-  state.counts[action.cell] = isNaN(counts) ? null : counts;
-  return state;
+  return { ...state, counts: { ...state.counts, [action.cell]: isNaN(counts) ? null : counts } };
 };
 
 actions[t.mergeCancerCounts] = (state, action) => {
@@ -13,8 +12,7 @@ actions[t.mergeCancerCounts] = (state, action) => {
 };
 
 actions[t.setCancerInfoFormValue] = (state, action) => {
-  state.form[action.key] = action.value;
-  return state;
+  return { ...state, form: { ...state.form, [action.key]: action.value } };
 };
 
 actions[t.mergeCancerInfoFormValues] = (state, action) => {
@@ -22,6 +20,6 @@ actions[t.mergeCancerInfoFormValues] = (state, action) => {
 };
 
 const cancerInfoReducer = (state = InitialStates.cancerInfo, action = {}) =>
-  actions[action.type] ? actions[action.type]({ ...state }, action) : { ...state };
+  actions[action.type] ? actions[action.type](state, action) : state;
 
 export default cancerInfoReducer;

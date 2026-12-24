@@ -15,7 +15,7 @@ function setup(section, response) {
   const values = Object.freeze({ answer: "edited" });
   let save;
   function Probe() {
-    save = useSaveSection(section, values, callbacks);
+    save = useSaveSection(section, values, callbacks).saveSection;
     return null;
   }
   const view = renderWithProviders(<Probe />, { store, route: "/cohort/questionnaire/1" });
@@ -60,8 +60,11 @@ describe("questionnaire section saves", () => {
   it("ignores duplicate saves and a response after leaving the form", async () => {
     const delayed = Promise.withResolvers();
     const { api, save, store, sectionPicker, unmount } = setup("B", () => delayed.promise);
-    const pending = save("complete", "C");
-    await save("complete", "C");
+    let pending;
+    act(() => {
+      pending = save("complete", "C");
+      save("complete", "C");
+    });
     expect(api.calls).toHaveLength(1);
     unmount();
     delayed.resolve({ status: 200, data: { duplicated_cohort_id: 9 } });

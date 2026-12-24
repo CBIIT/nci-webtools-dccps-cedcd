@@ -1,4 +1,3 @@
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 import useAttachmentUpload from "../Questionnaire/useAttachmentUpload";
 import { attachmentUrl } from "../../basename";
 import React, { useState, useEffect, useContext } from "react";
@@ -55,7 +54,7 @@ const CohortForm = ({ ...props }) => {
   const [proceed, setProceed] = useState(false);
   const [saved, setSaved] = useState(false);
   const { id: routeCohortId } = useParams();
-  const [tempId, setTempId] = useState(+routeCohortId);
+  const tempId = +routeCohortId;
   const [activePanel, setActivePanel] = useState("panelA");
   const [fileListShow, setFileListShow] = useState(false);
   const [fileListTile, setFileListTitle] = useState("");
@@ -70,13 +69,14 @@ const CohortForm = ({ ...props }) => {
 
 
   useEffect(() => {
-    //if (!cohort.hasLoaded || tempId != cohortID) {
+    let active = true;
     dispatch(allactions.cohortIDAction.setCohortId(tempId));
     fetch(`/api/questionnaire/cohort_basic_info/${tempId}`, {
       method: "POST",
     })
       .then((res) => res.json())
       .then((result) => {
+        if (!active) return;
         let currentCohort = result.data,
           cohort_status = result.data.cohortStatus,
           errors = result.error;
@@ -88,10 +88,14 @@ const CohortForm = ({ ...props }) => {
             dispatch(allactions.sectionActions.setSectionStatus(k.page_code, k.section_status));
           }
         dispatch(allactions.cohortErrorActions.renewCohortErrors(errors));
+        markClean();
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const saveSection = useSaveSection("A", cohort, {
+  const { saveSection, markClean, busy } = useSaveSection("A", cohort, {
     setSuccessMsg,
     setFailureMsg,
     sectionPicker: props.sectionPicker,
@@ -263,7 +267,6 @@ const CohortForm = ({ ...props }) => {
 
   const removeInvestigator = (idx) => {
     dispatch(allactions.cohortActions.removeInvestigator(idx));
-    dispatch(setHasUnsavedChanges(true));
   };
 
   const removeEligbleGenderError = (v) => {
@@ -586,7 +589,6 @@ const CohortForm = ({ ...props }) => {
     const remaining = cohort[fileListName].filter((file) => file.filename !== fileName && file.status > 0);
     if (fileListName === currentFileListName) setCurrentFileList(remaining);
     dispatch(allactions.cohortActions[fileListName](remaining));
-    dispatch(setHasUnsavedChanges(true));
   };
 
   const confirmSaveStay = () => {
@@ -600,7 +602,7 @@ const CohortForm = ({ ...props }) => {
   };
 
   return (
-    <Container>
+    <Container inert={busy} aria-busy={busy}>
       {successMsg && (
         <Messenger message="Your changes were saved." severity="success" open={true} changeMessage={setSuccessMsg} />
       )}
@@ -1023,7 +1025,6 @@ const CohortForm = ({ ...props }) => {
                   onClick={(e) => {
                     e.preventDefault();
                     dispatch(allactions.cohortActions.addInvestigator());
-                    dispatch(setHasUnsavedChanges(true));
                     let idx = cohort.investigators.length;
                     dispatch(allactions.cohortErrorActions.investigatorName(idx, false, errorMsg));
                     dispatch(allactions.cohortErrorActions.investigatorInstitution(idx, false, errorMsg));

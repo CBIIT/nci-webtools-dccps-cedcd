@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import { useLocation, useParams } from "react-router-dom";
 import QuestionnaireHeader from "../QuestionnaireHeader/QuestionnaireHeader";
+import { LeavePageDialog } from "../RoutedApp/LeavePagePrompt";
 import Unauthorized from "../Unauthorized/Unauthorized";
 import { fetchCohort } from "../../reducers/cohort";
 import { initializeLookup } from "../../reducers/lookupReducer";
@@ -20,6 +21,14 @@ const Questionnaire = ({ ...props }) => {
   const userSession = useSelector((state) => state.user);
   const cohort = useSelector((state) => state.cohort);
   const [current, setCurrent] = useState("A");
+  const [pendingSection, setPendingSection] = useState(null);
+  const store = useStore();
+  const readOnly = props.isReadOnly || /review|submitted/i.test(cohort.status);
+  const selectSection = (section) => {
+    if (section === current) return;
+    if (!readOnly && store.getState().unsavedChangesReducer) setPendingSection(section);
+    else setCurrent(section);
+  };
   const location = useLocation();
   const { id } = useParams();
 
@@ -51,10 +60,20 @@ const Questionnaire = ({ ...props }) => {
 
   return (
     <div className="w-100">
-      <QuestionnaireHeader activeSection={current} handler={setCurrent} isReadOnly={props.isReadOnly} />
+      <QuestionnaireHeader activeSection={current} handler={selectSection} isReadOnly={props.isReadOnly} />
+      <LeavePageDialog
+        show={!!pendingSection}
+        message="You have unsaved changes. Discard them and leave this section?"
+        cancel={() => setPendingSection(null)}
+        confirm={() => {
+          setCurrent(pendingSection);
+          setPendingSection(null);
+        }}
+      />
       <Content
-        isReadOnly={props.isReadOnly || /review|submitted/i.test(cohort.status)}
-        sectionPicker={setCurrent}
+        key={location.state?.draftFrom ?? +id}
+        isReadOnly={readOnly}
+        sectionPicker={selectSection}
         cohortId={+id}
       />
     </div>

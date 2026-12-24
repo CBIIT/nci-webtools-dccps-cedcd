@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
 import { withBasename } from "../../basename";
-import { setHasUnsavedChanges } from "../../reducers/unsavedChangesReducer";
 
 // File content is uploaded before the document references are saved with the
 // section. Do not let an in-flight upload finish in a different questionnaire.
 export default function useAttachmentUpload(cohortId, updateMessage) {
-  const dispatch = useDispatch();
   const [loading, setLoading] = useState(null);
   const pending = useRef(null);
 
@@ -50,7 +47,6 @@ export default function useAttachmentUpload(cohortId, updateMessage) {
           status: 1,
         })),
       );
-      dispatch(setHasUnsavedChanges(true));
     } catch {
       if (!controller.signal.aborted) warn("The upload failed. Please try again.");
     } finally {
